@@ -20,6 +20,7 @@ Template: [0000-template.md](0000-template.md).
 | [0012](0012-apache-2-license.md) | License under Apache-2.0 | Accepted |
 | [0013](0013-developer-tooling.md) | Developer tooling: uv, pnpm, Ruff, mypy, ESLint, Prettier | Accepted |
 | [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed |
+| [0015](0015-local-dev-environment.md) | Containerized local development on multi-arch images | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

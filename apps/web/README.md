@@ -3,8 +3,11 @@
 React + TypeScript (strict) + Vite, Tailwind CSS, shadcn/ui, globe.gl,
 TanStack Query. See [ARCHITECTURE.md §6](../../docs/architecture/ARCHITECTURE.md#6-frontend-architecture).
 
-**Status: Phase 0.** Directory structure only; the Vite project is scaffolded
-in Phase 1.
+**Status: Phase 1.** Vite + React + TypeScript (strict) shell with ESLint,
+Prettier and Vitest. Tailwind, shadcn/ui and TanStack Query come later in
+Phase 1. Run through the root `Makefile` (see
+[docs/development.md](../../docs/development.md)); scripts are in
+`package.json`, exact versions in `pnpm-lock.yaml`.
 
 ```
 src/
