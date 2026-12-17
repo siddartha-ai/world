@@ -1,0 +1,157 @@
+# WorldNexus Development Roadmap
+
+| | |
+|---|---|
+| Last updated | 2026-12-17 |
+| Current phase | **Phase 0 complete → Phase 1 next** |
+
+Each phase delivers a usable, tested increment and ends only when its exit
+criteria are met **and verified by actually running the checks**. Modules are
+created when their phase begins, never earlier. Dates are intentionally
+omitted until the team's capacity is known; phases are ordered by dependency.
+
+Data sources named below are **candidates**. Each must pass the data-source
+review in [docs/data-sources](data-sources/README.md) (license, terms,
+attribution, rate limits) before a connector is written.
+
+---
+
+## Phase 0: Engineering foundation ✅
+
+- Architecture document, 14 ADRs, roadmap
+- Monorepo directory structure
+- CLAUDE.md, README, CONTRIBUTING, SECURITY, Code of Conduct, Apache-2.0 LICENSE + NOTICE
+- `docker-compose.yml` with PostGIS and Redis; `.env.example`; `.editorconfig`; `.gitignore`
+- Issue and pull request templates
+
+**Exit criteria:** documents reviewed; `docker compose config` validates; initial commit made.
+
+---
+
+## Phase 1: Walking skeleton
+
+Goal: a thin, end-to-end slice through every layer, with CI, but no domain features.
+
+Backend (`apps/api`)
+- `pyproject.toml` with uv, Ruff, mypy strict, Pytest
+- `core/settings.py` (pydantic-settings), structured logging, error handling (Problem Details)
+- `db/` async + sync session factories (psycopg 3), declarative base with naming conventions
+- Alembic initialized; first migration verifies the `postgis` extension
+- `create_app()` factory; `/health/live` and `/health/ready` (checks Postgres and Redis)
+- Celery app factory with one no-op health task; beat configured
+- Test asserting `.env.example` matches `Settings` fields
+
+Frontend (`apps/web`)
+- Vite + React + TypeScript strict; Tailwind; shadcn/ui initialized
+- App shell (header, side panel, main area), error boundary, theme
+- OpenAPI client generation script; health status shown in the UI from the real API
+- Vitest + Testing Library configured with one component test
+
+Platform
+- Dockerfiles for api and web in `infra/docker/`; compose services `api`, `worker`, `beat`, `web`
+- GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
+- Secret scanning and dependency audit in CI
+- Playwright configured with one smoke test: the app loads and shows API health
+- Routing library decision (ADR)
+
+**Exit criteria:** `docker compose up` brings up the full stack; CI is green on
+`main`; Playwright smoke test passes in CI; README commands are real.
+
+---
+
+## Phase 2: Events core and the globe
+
+Goal: real global events, from one public source, on a 3D globe.
+
+- `sources` module: source registry (license, terms, schedule, host allowlist, health)
+- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`
+- First connector. Candidate: USGS earthquake GeoJSON feeds (pending data-source review)
+- Raw payload retention and quarantine for invalid records
+- API: list events by bbox/time/category (GeoJSON), event detail with attribution
+- Frontend: `features/globe` with globe.gl (lazy-loaded), `features/events` list + detail panel, time filter, accessible table view
+- Import-contract check for module boundaries enabled in CI
+- Coverage floor set for service and parser code
+
+**Exit criteria:** events from the live source appear on the globe within one
+polling interval, each linked to its original record; contract tests use
+recorded real responses; e2e test covers "open globe → select event → see source".
+
+---
+
+## Phase 3: News and geospatial context
+
+- `geo` module: places, administrative boundaries, gazetteer, reverse geocoding
+- `news` module: articles, publishers, article ↔ event linking
+- Candidate sources to evaluate: GDELT, publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
+- Globe layers: country boundaries, choropleth by event density
+- Server-side clustering approach decided by measurement (ADR)
+
+**Exit criteria:** an event shows related news with publisher attribution;
+boundary layers render; licensing reviewed for every source.
+
+---
+
+## Phase 4: Weather
+
+- `weather` module: observations, forecasts, official alerts as events
+- Candidate sources: NOAA/NWS APIs, Open-Meteo, national meteorological services (terms to be reviewed)
+- Time-series storage strategy measured and decided (ADR)
+- Globe: alert polygons; panel: forecast for a selected place
+
+**Exit criteria:** weather alerts appear as events with source links; query
+performance measured and documented.
+
+---
+
+## Phase 5: Financial information
+
+- `markets` module: instruments, indicators, time series
+- Candidate sources: central bank and statistics-agency open data (e.g. FRED, ECB, World Bank); market price sources only where terms allow redistribution
+- Clear labelling of data delay and timestamp on every value
+
+**Exit criteria:** indicators displayed with source, timestamp and delay;
+no source used in breach of its terms.
+
+---
+
+## Phase 6: Cybersecurity intelligence
+
+- `cyber` module: vulnerabilities (CVE), advisories, known-exploited flags
+- Candidate sources: NVD, CISA Known Exploited Vulnerabilities catalog, vendor advisories
+- Cyber incidents with geographic attribution shown on the globe only when the source provides a location (never inferred without labelling precision)
+
+**Exit criteria:** vulnerabilities and advisories searchable with source links;
+location precision visible in UI.
+
+---
+
+## Phase 7: AI-powered event analysis
+
+- Finalize [ADR-0014](decisions/0014-ai-analysis-boundary.md): provider(s), local-model option, cost limits
+- `analysis` module: event summaries, related-event clustering, cross-domain correlation, Q&A over stored records
+- Every AI output labelled, versioned (model + prompt), and cited back to source records
+- Prompt-injection defenses for ingested content; evaluation set built from real stored records
+
+**Exit criteria:** AI summaries shown only with citations; evaluation results
+documented; analysis queue isolated from ingestion.
+
+---
+
+## Phase 8: Hardening and release
+
+- `identity` module: accounts, API keys, roles (if the feature set requires protection)
+- OpenTelemetry tracing and metrics; dashboards for source health
+- Performance work on globe rendering and spatial queries, guided by profiling
+- Production deployment target decided (ADR) and documented
+- Security review; dependency and license audit; 1.0 release process
+
+**Exit criteria:** documented deployment; security review findings resolved;
+first tagged release.
+
+---
+
+## How to update this roadmap
+
+Mark a phase complete only after its exit criteria have been verified. Move
+items between phases in the same PR that changes the plan, and note why.
+Update the "Current phase" line here and in CLAUDE.md together.

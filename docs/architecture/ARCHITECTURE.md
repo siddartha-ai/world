@@ -1,0 +1,453 @@
+# WorldNexus Architecture
+
+| | |
+|---|---|
+| Status | Living document. Phase 0 (foundation). |
+| Last updated | 2026-12-17 |
+| Owners | WorldNexus maintainers |
+| Related | [Roadmap](../roadmap.md), [Decision records](../decisions/README.md), [Data source policy](../data-sources/README.md) |
+
+> **Implementation status.** As of Phase 0 the repository holds documentation,
+> directory structure and local infrastructure configuration only. No
+> application code exists yet. Every section below describes the *target*
+> design. Where something is implemented, it is marked **(implemented)**.
+> Keep this marker honest: update it in the same change that implements the
+> component.
+
+---
+
+## 1. Purpose and scope
+
+WorldNexus is an open-source global intelligence platform. It collects
+information about what is happening in the world from public, attributable
+sources, normalizes it into a common event model, places it on a 3D globe and
+in time, and helps people understand it with AI-assisted analysis.
+
+Information domains, in planned order of delivery:
+
+1. **Global events** (natural hazards, conflicts, incidents, announcements)
+2. **News** (articles linked to events and places)
+3. **Geospatial context** (places, boundaries, layers)
+4. **Weather** (observations, forecasts, alerts)
+5. **Financial information** (market indicators, macro data)
+6. **Cybersecurity intelligence** (vulnerabilities, advisories, incidents)
+7. **AI-powered event analysis** (summaries, clustering, correlation, Q&A)
+
+### 1.1 Goals
+
+- **Trustworthy.** Every datum is traceable to a named source, a URL and a
+  fetch time. The platform never fabricates or simulates live data.
+- **Spatial and temporal first.** Location and time are first-class on every
+  record, so any domain can be shown on the globe and on a timeline.
+- **Simple to run.** One `docker compose up` gives a contributor the full stack.
+- **Simple to change.** A modular monolith with strict module boundaries keeps
+  the codebase understandable for a small team.
+- **Open.** Apache-2.0, documented decisions, reproducible builds.
+
+### 1.2 Non-goals (for now)
+
+- Microservices, Kubernetes, multi-region deployment.
+- Real-time sub-second streaming. Minute-level freshness is the target.
+- Proprietary or paywalled data feeds bundled with the project.
+- Building our own LLM. AI analysis uses pluggable external or local models.
+
+### 1.3 Quality attributes (priority order)
+
+1. Data integrity and provenance
+2. Security (no leaked credentials, least privilege, safe handling of untrusted feed content)
+3. Maintainability (clear boundaries, typed code, tests)
+4. Performance on the globe (thousands of features at interactive frame rates)
+5. Operability (health checks, structured logs, metrics)
+
+---
+
+## 2. System context
+
+```
+                 ┌──────────────────────────────────────────┐
+  Users ───────▶ │  Web client (React + globe.gl, browser)  │
+                 └───────────────────┬──────────────────────┘
+                                     │ HTTPS, JSON (REST /api/v1)
+                 ┌───────────────────▼──────────────────────┐
+                 │            WorldNexus backend            │
+                 │    (FastAPI app + Celery workers/beat)   │
+                 │        one codebase, modular monolith    │
+                 └──┬───────────────┬───────────────┬───────┘
+                    │               │               │
+           ┌────────▼───────┐ ┌─────▼─────┐  ┌──────▼──────────────┐
+           │ PostgreSQL     │ │  Redis    │  │ External sources    │
+           │ + PostGIS      │ │ broker,   │  │ (public feeds/APIs, │
+           │ system of      │ │ cache,    │  │  AI model providers)│
+           │ record         │ │ locks     │  └─────────────────────┘
+           └────────────────┘ └───────────┘
+```
+
+External sources are pulled by background workers on a schedule. The web
+client never calls third-party data sources directly; it only talks to the
+WorldNexus API. That keeps credentials server-side and gives one place to
+enforce attribution, rate limits and caching.
+
+---
+
+## 3. Containers (runtime processes)
+
+All backend processes run the **same Python package** (`worldnexus`) with
+different entry points. This is what makes it a monolith: one codebase, one
+version, one deployable image, several process roles.
+
+| Process | Entry point (planned) | Responsibility |
+|---|---|---|
+| `api` | `uvicorn worldnexus.main:app` | HTTP API, request validation, auth, read models for the UI |
+| `worker` | `celery -A worldnexus.workers.celery_app worker` | Ingestion, normalization, enrichment, AI analysis jobs |
+| `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) |
+| `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application |
+| `db` | `postgis/postgis:18-3.7` | PostgreSQL 18 with PostGIS 3.7 **(implemented in docker-compose.yml)** |
+| `redis` | `redis:8-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
+
+Production deployment topology is deliberately undecided until Phase 8. The
+design keeps it open: the backend is stateless apart from Postgres and Redis,
+so it can run on a single VM or on a container platform.
+
+---
+
+## 4. Backend architecture
+
+### 4.1 Modular monolith
+
+The backend is divided into **modules**, one per bounded context. A module
+owns its database tables, its business rules and its HTTP routes. Modules
+talk to each other only through each other's **public interface**, never
+through each other's tables or internal files.
+
+Planned modules (created only when their roadmap phase starts):
+
+| Module | Owns | Phase |
+|---|---|---|
+| `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
+| `events` | Canonical `Event` model, de-duplication, timelines, spatial queries | 2 |
+| `news` | Articles, publishers, article ↔ event links | 3 |
+| `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
+| `weather` | Observations, forecasts, weather alerts | 4 |
+| `markets` | Instruments, indicators, time series | 5 |
+| `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
+| `analysis` | AI summaries, clustering, correlation, Q&A with citations | 7 |
+| `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
+
+Cross-cutting, non-domain code lives outside `modules/`:
+
+- `core/`: settings, logging, error types, time and ID utilities, security helpers
+- `db/`: engine and session factories, declarative base, naming conventions
+- `workers/`: Celery application factory and beat schedule registration
+
+### 4.2 Module internal layout
+
+Every module follows the same shape so a contributor can find things
+without reading docs:
+
+```
+modules/<name>/
+  __init__.py      # Public interface: re-exports the service facade and public schemas ONLY
+  router.py        # FastAPI APIRouter: HTTP concerns only (parse, call service, map errors)
+  schemas.py       # Pydantic v2 models: request/response DTOs and public data contracts
+  models.py        # SQLAlchemy 2 ORM models (Mapped[...] typed); private to the module
+  repository.py    # Data access: all SQL for this module lives here; private
+  service.py       # Business logic; depends on repository and other modules' public interfaces
+  tasks.py         # Celery tasks: thin wrappers that call the service
+  connectors/      # (ingesting modules only) one file per external source adapter
+```
+
+Dependency direction inside a module:
+
+```
+router.py ─┐
+tasks.py  ─┼──▶ service.py ──▶ repository.py ──▶ models.py ──▶ db/
+           │        │
+           │        └──▶ other modules' public interface (worldnexus.modules.<other>)
+           └──▶ schemas.py
+```
+
+Rules:
+
+1. A module may import another module **only** via `worldnexus.modules.<other>`
+   (its `__init__.py`), never `worldnexus.modules.<other>.models` or
+   `.repository`. This will be enforced in CI with an import-contract linter
+   when the first two modules exist (Phase 2).
+2. No foreign keys between tables owned by different modules **except** to the
+   `events` and `geo` modules, which are the shared spine of the platform.
+   Other cross-module references are by ID and resolved through the owning
+   module's service.
+3. Routers contain no business logic and no SQL. Services contain no HTTP
+   types (`Request`, `HTTPException`).
+4. `core/` and `db/` never import from `modules/`.
+5. Cyclic dependencies between modules are not allowed. If two modules need
+   each other, the shared concept belongs in a third module or in `events`.
+
+Rationale and alternatives: [ADR-0002](../decisions/0002-modular-monolith.md).
+
+### 4.3 API design
+
+- REST over HTTPS with JSON bodies, versioned under `/api/v1`.
+- FastAPI's generated OpenAPI document is the contract. The TypeScript client
+  in the web app is generated from it, never hand-written.
+- Spatial responses use **GeoJSON** (RFC 7946) `FeatureCollection`s with
+  coordinates in WGS 84 (`[longitude, latitude]`).
+- All timestamps are ISO 8601 in UTC with an explicit `Z` offset.
+- List endpoints are paginated (cursor-based) and filterable by bounding box,
+  time range and category.
+- Errors use RFC 9457 Problem Details (`application/problem+json`).
+- Health endpoints: `/health/live` (process up) and `/health/ready`
+  (database and Redis reachable).
+
+Details: [ADR-0008](../decisions/0008-api-design.md).
+
+### 4.4 Data access
+
+- SQLAlchemy 2.x with typed `Mapped[]` declarations.
+- One driver, **psycopg 3**, for both the async API (`create_async_engine`) and
+  synchronous Celery tasks (`create_engine`). URL scheme `postgresql+psycopg://`.
+- GeoAlchemy2 for PostGIS geometry columns.
+- Alembic for every schema change; migrations are reviewed like code and are
+  forward-only in production (down-migrations exist for local development).
+- A single Alembic history for the whole monolith, with tables named
+  `<module>_<entity>` so ownership is visible in the schema.
+
+Details: [ADR-0004](../decisions/0004-backend-stack.md),
+[ADR-0005](../decisions/0005-postgresql-postgis.md).
+
+### 4.5 Background processing
+
+- Celery with Redis as broker. Celery beat schedules each source's poll.
+- Tasks are **idempotent**: re-running an ingestion for the same window never
+  creates duplicates (upserts on `(source_id, external_id)`).
+- Each poll takes a Redis lock per source so two workers never fetch the same
+  source at once.
+- Retries use exponential backoff with jitter and respect `Retry-After`.
+- Long-running AI jobs go to a separate queue so they cannot starve ingestion.
+
+Details: [ADR-0006](../decisions/0006-redis-celery.md).
+
+---
+
+## 5. Data architecture
+
+### 5.1 Ingestion pipeline
+
+```
+ fetch ──▶ store raw ──▶ parse & validate ──▶ normalize ──▶ enrich ──▶ upsert ──▶ index/cache
+ (connector)  (payload    (Pydantic schema    (to canonical  (geocode,  (domain     (invalidate
+              + metadata)  per source)         model)         classify)  tables)     API cache)
+```
+
+- **Connectors** are small adapters, one per source, implementing a common
+  `Connector` protocol (`fetch(window) -> RawBatch`, `parse(raw) -> list[...]`).
+- **Raw payloads are retained** (with a retention policy per source) so that
+  normalization can be replayed after a bug fix, and so every record can be
+  audited against what the source actually published.
+- **Validation failures are quarantined**, logged with the source and reason,
+  and never silently dropped or "fixed up" with guessed values.
+
+### 5.2 Canonical event model (initial sketch, to be finalized in Phase 2)
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID v7 | Time-ordered, generated server-side |
+| `category` | enum | e.g. `earthquake`, `storm`, `conflict`, `cyber_incident` |
+| `title` | text | From source; never AI-generated in this field |
+| `occurred_at` | timestamptz | When it happened (source-reported) |
+| `occurred_until` | timestamptz, nullable | For events with duration |
+| `geometry` | `geometry(Geometry, 4326)` | Point, line or polygon; nullable if not locatable |
+| `location_precision` | enum | `exact`, `city`, `region`, `country`, `unknown` |
+| `severity` | numeric, nullable | Source-native scale stored alongside a normalized 0–1 value |
+| `source_id` | FK → `sources_source` | Mandatory |
+| `external_id` | text | Source's own identifier; unique with `source_id` |
+| `source_url` | text | Link to the original record |
+| `fetched_at` | timestamptz | When WorldNexus retrieved it |
+| `attributes` | JSONB | Category-specific data, validated by a per-category schema |
+
+### 5.3 Provenance and integrity rules
+
+These are non-negotiable and apply to every module:
+
+1. Every stored record has `source_id`, `source_url` (when the source offers
+   one) and `fetched_at`.
+2. **No invented live data.** Demo, seed and test data is clearly labelled
+   (`source = "fixture"`), lives only under test or fixture directories, and
+   is never loaded by a production code path.
+3. AI-generated content is stored separately from source data, labelled as
+   AI-generated in the API and UI, records the model and prompt version used,
+   and cites the source records it was derived from.
+4. Each source's license and terms of use are recorded in the source registry
+   and in [docs/data-sources](../data-sources/README.md) **before** the
+   connector is merged.
+
+Details: [ADR-0010](../decisions/0010-data-provenance.md).
+
+### 5.4 Storage
+
+| Store | Holds | Notes |
+|---|---|---|
+| PostgreSQL + PostGIS | All domain data, raw payload metadata, source registry, job audit | GiST indexes on geometry, BRIN/B-tree on time columns |
+| Redis | Celery broker/results, HTTP response cache, locks, rate-limit counters | Treated as disposable; losing it loses no domain data |
+| Object storage (later) | Large raw payloads if Postgres becomes unsuitable | Deferred until measured need |
+
+Time-series volume (weather, markets) will be evaluated in Phases 4–5. Native
+Postgres partitioning is the first option; a time-series extension is
+considered only if measurements show the need.
+
+---
+
+## 6. Frontend architecture
+
+### 6.1 Stack
+
+React with TypeScript (strict mode), built with Vite. Tailwind CSS for
+styling, shadcn/ui for accessible primitives (copied into the repo, so they
+are our code and carry no runtime dependency on a component library).
+globe.gl (built on Three.js) renders the 3D globe. TanStack Query manages
+server state (fetching, caching, refetch intervals). Details:
+[ADR-0007](../decisions/0007-frontend-stack.md).
+
+### 6.2 Layout
+
+```
+apps/web/src/
+  app/              # App shell, providers (QueryClient, theme), routing, error boundaries
+  components/
+    ui/             # shadcn/ui primitives (generated, then owned by us)
+    *.tsx           # Shared composite components used by 2+ features
+  features/
+    <feature>/      # One folder per user-facing feature (globe, events, timeline, ...)
+      components/   # Feature-specific components
+      hooks/        # Feature-specific hooks (data fetching via the generated client)
+      types.ts      # Feature-local types (API types come from the generated client)
+      index.ts      # Public exports of the feature
+  lib/
+    api/            # Generated OpenAPI client + thin fetch wrapper
+    utils.ts        # Small pure helpers (e.g. shadcn's cn())
+  styles/           # Tailwind entry CSS, design tokens
+```
+
+Rules: features do not import from other features' internals (only their
+`index.ts`); `components/ui` has no knowledge of the domain; data fetching
+goes through hooks that wrap the generated client.
+
+### 6.3 Globe rendering
+
+- The globe component is isolated in `features/globe` and receives plain,
+  typed data (points, arcs, polygons); it does not fetch data itself.
+- Large datasets are requested by viewport (bounding box) and zoom level, and
+  aggregated server-side (clustering or hex-binning) above a threshold.
+- The globe is lazy-loaded so the rest of the UI is usable before WebGL starts.
+- An accessible, non-WebGL list/table view of the same data is always available.
+
+---
+
+## 7. Cross-cutting concerns
+
+### 7.1 Configuration and secrets
+
+- All configuration comes from environment variables, loaded and validated by
+  a typed `Settings` class (pydantic-settings). The app refuses to start on
+  missing or invalid required settings.
+- `.env.example` documents every variable with safe placeholder values.
+  `.env` is git-ignored. No credential is ever committed, logged or sent to the browser.
+- The web app only receives variables prefixed `VITE_`, and none of them may be secret.
+
+Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
+
+### 7.2 Security
+
+- Feed content is untrusted input: validated with Pydantic, length-limited,
+  and HTML is sanitized before display. The frontend never uses
+  `dangerouslySetInnerHTML` on source content.
+- Outbound fetches use explicit timeouts, size limits and an allowlist of
+  source hosts held in the source registry (mitigates SSRF).
+- Dependencies are pinned through lockfiles (`uv.lock`, `pnpm-lock.yaml`) and
+  scanned in CI.
+- Security reporting process: [SECURITY.md](../../SECURITY.md).
+
+### 7.3 Observability
+
+- Structured JSON logs with request IDs and task IDs.
+- Per-source ingestion metrics: last success, records fetched, failures, latency.
+- OpenTelemetry instrumentation is planned for Phase 8; the logging format is
+  chosen now so adding it later is not a rewrite.
+
+### 7.4 Time and location conventions
+
+- Store and transmit UTC; convert to local time only in the UI.
+- Coordinates are WGS 84 (SRID 4326). GeoJSON order is `[lon, lat]`.
+  Code that accepts `lat, lon` arguments must name them explicitly.
+
+---
+
+## 8. Testing strategy
+
+| Layer | Tool | Scope | Runs against |
+|---|---|---|---|
+| Backend unit | Pytest | Services, parsers, normalizers (pure logic) | No I/O |
+| Backend integration | Pytest | Repositories, migrations, API routes | Real PostGIS + Redis from Docker Compose |
+| Connector contract | Pytest | Each connector parses recorded real responses | Recorded fixtures, labelled with capture date and source |
+| Frontend unit/component | Vitest + Testing Library | Hooks, components | jsdom |
+| End-to-end | Playwright | Critical user journeys | Full stack via Docker Compose |
+
+Rules: no test reaches a live third-party source in CI; database tests use a
+real PostGIS (spatial behavior cannot be mocked faithfully); a test is only
+reported as passing after it has actually been executed.
+Details: [ADR-0009](../decisions/0009-testing-strategy.md).
+
+---
+
+## 9. Repository layout
+
+```
+worldnexus/
+├── apps/
+│   ├── api/                 # Python backend (FastAPI + Celery), package `worldnexus`
+│   │   ├── src/worldnexus/
+│   │   │   ├── core/        # settings, logging, errors, shared utilities
+│   │   │   ├── db/          # engine, sessions, Base, naming conventions
+│   │   │   ├── modules/     # bounded-context modules (created per roadmap phase)
+│   │   │   └── workers/     # Celery app and beat schedule
+│   │   ├── alembic/         # migrations (initialized in Phase 1)
+│   │   └── tests/{unit,integration}/
+│   └── web/                 # React + TypeScript + Vite frontend
+│       ├── src/{app,components/ui,features,lib,styles}/
+│       ├── public/
+│       └── tests/
+├── e2e/                     # Playwright end-to-end tests (whole-system)
+├── docs/
+│   ├── architecture/        # this document and diagrams
+│   ├── decisions/           # architecture decision records (ADRs)
+│   ├── data-sources/        # per-source license, terms and provenance notes
+│   └── roadmap.md
+├── infra/
+│   ├── docker/              # Dockerfiles (Phase 1)
+│   └── postgres/            # database init scripts
+├── scripts/                 # developer scripts (bootstrap, codegen)
+├── .github/                 # issue and PR templates (CI workflows in Phase 1)
+├── docker-compose.yml       # local infrastructure: PostGIS + Redis
+├── .env.example             # every config variable, safe placeholders
+├── CLAUDE.md                # engineering instructions for AI assistants and humans
+└── README.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, LICENSE, NOTICE
+```
+
+Rationale: [ADR-0003](../decisions/0003-monorepo-layout.md).
+
+---
+
+## 10. Decision index
+
+See [docs/decisions/README.md](../decisions/README.md) for the full list of
+architecture decision records and their status.
+
+## 11. Open questions
+
+| # | Question | Decide by |
+|---|---|---|
+| 1 | Which first event source? (Candidate: USGS earthquake GeoJSON feeds, public domain. Terms to be confirmed when the connector is written.) | Phase 2 start |
+| 2 | Server-side clustering approach for the globe (PostGIS `ST_ClusterDBSCAN` vs. H3 hex-binning) | Phase 2, after measuring |
+| 3 | Which news sources have licenses compatible with storing and displaying excerpts | Phase 3 start |
+| 4 | Market data source: free sources are limited and often restrict redistribution | Phase 5 start |
+| 5 | AI model provider(s) and whether a local-model option is required | Phase 7 start |
+| 6 | Production hosting target | Phase 8 start |
