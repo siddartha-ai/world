@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 0 (foundation) complete; Phase 1 (walking skeleton) next.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -110,19 +110,22 @@ Update this line when the phase changes.
 
 ## 6. Commands
 
-Phase 0 has only infrastructure. Commands below marked *(Phase 1)* do not
-exist yet; do not pretend they work.
+All commands run inside docker compose (see [docs/development.md](docs/development.md)).
+Commands marked *(Phase 1)* do not exist yet; do not pretend they work.
 
 ```bash
-cp .env.example .env              # once; then edit values locally
-docker compose up -d db redis     # start PostGIS + Redis
-docker compose ps                 # check health
-docker compose down               # stop (add -v to delete local data)
+cp .env.example .env    # once; then set your own local password
+make dev                # build + start db, redis, api, web; waits for health checks
+make migrate            # alembic upgrade head
+make test               # pytest (unit + integration, real PostGIS/Redis) + vitest
+make lint               # ruff check, ruff format --check, mypy strict; eslint, prettier --check, tsc
+make format             # ruff fix + format; prettier --write
+make down               # stop (docker compose down -v also deletes local data)
 
-# (Phase 1) backend
-cd apps/api && uv sync && uv run pytest && uv run ruff check . && uv run mypy src
-# (Phase 1) frontend
-cd apps/web && pnpm install && pnpm test && pnpm lint && pnpm typecheck
+# Single commands inside the containers:
+docker compose run --rm --no-deps api pytest tests/unit
+docker compose run --rm --no-deps web pnpm test
+
 # (Phase 1) e2e
 cd e2e && pnpm exec playwright test
 ```

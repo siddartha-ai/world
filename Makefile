@@ -1,0 +1,62 @@
+# WorldNexus developer commands. Everything runs inside docker compose, so the
+# only host requirements are Docker (with Compose v2) and make.
+# Run `make help` for the list.
+
+COMPOSE ?= docker compose
+API_RUN := $(COMPOSE) run --rm --no-deps api
+WEB_RUN := $(COMPOSE) run --rm --no-deps web
+
+.DEFAULT_GOAL := help
+.PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
+	format format-api format-web check-env
+
+help: ## Show available commands
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+check-env:
+	@test -f .env || { echo "Missing .env. Run: cp .env.example .env  (then set your own local password)"; exit 1; }
+
+dev: check-env ## Build and start db, redis, api and web; wait until all are healthy
+	$(COMPOSE) up --build --detach --wait --renew-anon-volumes
+	@echo ""
+	@echo "  Web:  http://localhost:5173  (or WEB_PORT from .env)"
+	@echo "  API:  http://localhost:8000/docs  (or API_PORT; readiness: /health/ready)"
+	@echo "  Logs: make logs    Stop: make down"
+
+down: ## Stop and remove containers (named data volumes are kept)
+	$(COMPOSE) down
+
+logs: ## Follow logs from all services
+	$(COMPOSE) logs --follow
+
+ps: ## Show service status and health
+	$(COMPOSE) ps
+
+migrate: check-env ## Apply database migrations (alembic upgrade head)
+	$(COMPOSE) up --detach --wait db
+	$(API_RUN) alembic upgrade head
+
+test: test-api test-web ## Run backend (unit + integration) and frontend tests
+
+test-api: migrate
+	$(COMPOSE) up --detach --wait redis
+	$(API_RUN) pytest
+
+test-web: check-env
+	$(WEB_RUN) pnpm test
+
+lint: lint-api lint-web ## Lint, format-check and type-check backend and frontend
+
+lint-api: check-env
+	$(API_RUN) sh -c "ruff check . && ruff format --check . && mypy"
+
+lint-web: check-env
+	$(WEB_RUN) sh -c "pnpm lint && pnpm format:check && pnpm typecheck"
+
+format: format-api format-web ## Auto-format backend (Ruff) and frontend (Prettier)
+
+format-api: check-env
+	$(API_RUN) sh -c "ruff check --fix . && ruff format ."
+
+format-web: check-env
+	$(WEB_RUN) pnpm format

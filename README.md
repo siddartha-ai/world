@@ -5,11 +5,10 @@ global events, news, geospatial data, weather, financial information and
 cybersecurity intelligence on an interactive 3D globe, with AI-assisted
 analysis that always cites its sources.
 
-> **Project status: Phase 0, foundation.** This repository currently contains
-> the architecture, decision records, roadmap, contributor guidelines and local
-> infrastructure (PostGIS + Redis). There is no application code yet, so there
-> is nothing to run beyond the database and cache. See the
-> [roadmap](docs/roadmap.md) for what comes next.
+> **Project status: Phase 1, walking skeleton (in progress).** The local
+> development environment runs: PostGIS, Redis, a FastAPI backend with health
+> endpoints and migrations, and a React + Vite frontend shell. There are no
+> domain features or data yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 
@@ -25,7 +24,7 @@ analysis that always cites its sources.
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui |
 | Globe | globe.gl on Three.js |
 | Backend | Python 3.13, FastAPI, Pydantic v2 |
-| Data | PostgreSQL 18 + PostGIS 3.7, SQLAlchemy 2, Alembic |
+| Data | PostgreSQL 18 + PostGIS (3.6 locally, see ADR-0015), SQLAlchemy 2, Alembic |
 | Background work | Celery + Redis |
 | Testing | Pytest, Vitest, Playwright |
 | Local environment | Docker Compose |
@@ -47,24 +46,34 @@ Full structure and rationale: [docs/architecture/ARCHITECTURE.md](docs/architect
 
 ## Getting started
 
-Prerequisites: Git, Docker with Compose v2. From Phase 1 you will also need
-[uv](https://docs.astral.sh/uv/) (Python) and [pnpm](https://pnpm.io/) (Node.js).
+Prerequisites: Git, `make`, and Docker with Compose v2 (Docker Desktop on
+macOS, including Apple Silicon). Everything else runs in containers.
 
 ```bash
-git clone <repository-url> worldnexus
+git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
-cp .env.example .env        # then set your own local passwords in .env
-docker compose up -d        # starts PostGIS and Redis
-docker compose ps           # both services should report "healthy"
+cp .env.example .env        # then set your own local password in .env
+make dev                    # build and start db, redis, api, web; waits until healthy
+make migrate                # apply database migrations
 ```
 
-Stop with `docker compose down`. Add `-v` to also delete local data volumes.
+Then open http://localhost:5173 (web) and http://localhost:8000/docs (API).
 
-Backend, frontend and test commands arrive in Phase 1 and will be documented
-here when they exist.
+| Command | What it does |
+|---|---|
+| `make dev` | Build and start all services |
+| `make test` | Backend (Pytest, real PostGIS + Redis) and frontend (Vitest) tests |
+| `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
+| `make format` | Ruff and Prettier auto-format |
+| `make migrate` | Apply Alembic migrations |
+| `make down` | Stop containers (data volumes are kept) |
+
+Full installation guide, ports and troubleshooting:
+[docs/development.md](docs/development.md).
 
 ## Documentation
 
+- [Local development](docs/development.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Architecture decision records](docs/decisions/README.md)
 - [Roadmap](docs/roadmap.md)

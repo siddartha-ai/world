@@ -13,7 +13,7 @@ must not run inside API request handlers.
 ## Decision
 
 - **Celery** for background tasks and **Celery beat** for schedules.
-- **Redis** (`redis:8-alpine` locally) as broker, result backend, cache and
+- **Redis** (`redis:8.12-alpine` locally) as broker, result backend, cache and
   lock store.
 - Queues: `ingest` (source polling), `default` (enrichment, housekeeping),
   `analysis` (AI jobs, isolated so they cannot starve ingestion).
