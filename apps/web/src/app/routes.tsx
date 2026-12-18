@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { AppShell, ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
 import { SECTIONS, sectionById } from "./navigation";
-import { DevelopersPage } from "./pages";
+import { DevelopersPage, OverviewPage } from "./pages";
 
 /*
  * Route table. Every page except the shell is lazy-loaded, so a section's code
@@ -13,6 +13,7 @@ import { DevelopersPage } from "./pages";
  */
 
 const PAGES: Partial<Record<string, ReactNode>> = {
+  overview: <OverviewPage />,
   developers: <DevelopersPage />,
 };
 

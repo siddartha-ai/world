@@ -82,6 +82,9 @@ When `make dev` returns, open:
 | API readiness (Postgres + Redis) | http://localhost:8000/api/v1/health/ready |
 | Data provider status | http://localhost:8000/api/v1/providers (metadata, terms, budgets and health of each provider; see [providers.md](providers.md)) |
 | Countries (ISO 3166-1) | http://localhost:8000/api/v1/countries |
+| Events (search, filters, cursor pages) | http://localhost:8000/api/v1/events |
+| Event points for the globe (GeoJSON) | http://localhost:8000/api/v1/events/points |
+| Event categories | http://localhost:8000/api/v1/events/categories |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 

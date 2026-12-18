@@ -18,6 +18,13 @@ from worldnexus.modules.sources.ingestion import (
     store_raw_record,
     sync_source,
 )
+from worldnexus.modules.sources.provenance import (
+    RecordProvenance,
+    SourceSummary,
+    record_ids_from_sources,
+    record_provenance,
+    source_summaries,
+)
 from worldnexus.modules.sources.providers.base import (
     BaseProvider,
     FetchWindow,
@@ -122,6 +129,7 @@ __all__ = [
     "RawRecord",
     "RecordKey",
     "RecordOutcome",
+    "RecordProvenance",
     "RecordSnapshot",
     "RecordVersion",
     "RedisHealthStore",
@@ -130,6 +138,7 @@ __all__ = [
     "ResponseIssue",
     "ResponseTooLargeError",
     "RunSummary",
+    "SourceSummary",
     "StoredRecord",
     "UnknownProviderError",
     "build_provider",
@@ -140,10 +149,13 @@ __all__ = [
     "previous_window_end",
     "quarantine_record",
     "recent_runs",
+    "record_ids_from_sources",
     "record_keys_for_ids",
+    "record_provenance",
     "record_snapshots",
     "record_versions_changed_since",
     "resolve_valid_record_ids",
+    "source_summaries",
     "start_ingestion_run",
     "store_raw_record",
     "sync_source",

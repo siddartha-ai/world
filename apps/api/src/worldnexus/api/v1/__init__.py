@@ -8,6 +8,7 @@ from fastapi import APIRouter
 from worldnexus.api.responses import PROBLEM_RESPONSES
 from worldnexus.api.v1 import health
 from worldnexus.modules.analysis import router as analysis_router
+from worldnexus.modules.events import router as events_router
 from worldnexus.modules.geo import router as geo_router
 from worldnexus.modules.sources import router as sources_router
 
@@ -18,3 +19,4 @@ router.include_router(health.router)
 router.include_router(sources_router.router)
 router.include_router(analysis_router.router)
 router.include_router(geo_router.router)
+router.include_router(events_router.router)

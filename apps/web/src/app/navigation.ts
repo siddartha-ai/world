@@ -31,9 +31,8 @@ export const SECTIONS: readonly Section[] = [
     label: "Global Overview",
     icon: Earth,
     group: "monitor",
-    status: "coming-soon",
+    status: "available",
     summary: "The globe, the latest events and the state of every data source at a glance.",
-    roadmap: "Phase 2: events core and the globe",
   },
   {
     id: "live",
