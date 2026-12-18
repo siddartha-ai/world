@@ -1,6 +1,6 @@
 # ADR-0017: Initial domain schema
 
-- **Status:** Accepted
+- **Status:** Accepted (decision 1's "tables stay empty" amended by [ADR-0018](0018-canonical-event-format.md): the event taxonomy is seeded)
 - **Date:** 2026-12-18
 - **Deciders:** WorldNexus maintainers (requested by the project owner)
 

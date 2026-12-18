@@ -33,8 +33,8 @@ def _module(table_name: str) -> str:
     return table_name.split("_", 1)[0]
 
 
-def test_fifteen_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 15
+def test_sixteen_tables_all_module_prefixed() -> None:
+    assert len(TABLES) == 16
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

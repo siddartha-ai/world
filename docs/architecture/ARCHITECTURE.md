@@ -10,8 +10,10 @@
 > **Implementation status.** Phase 1 in progress: the local development
 > environment, the API factory, settings, health endpoints and Alembic exist.
 > The database schema for the `identity`, `geo`, `sources`, `events` and
-> `analysis` modules exists (models and repositories only, no routes or
-> services; see [database.md](database.md) and ADR-0017). Every section below describes the *target*
+> `analysis` modules exists (models and repositories; see [database.md](database.md)
+> and ADR-0017). The canonical event format, its validation and its storage
+> service exist (see [canonical-events.md](canonical-events.md) and ADR-0018);
+> there are still no routes or connectors. Every section below describes the *target*
 > design. Where something is implemented, it is marked **(implemented)**.
 > Keep this marker honest: update it in the same change that implements the
 > component.
@@ -276,7 +278,8 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
 
 ### 5.2 Canonical event model
 
-**Implemented and superseded** by [database.md](database.md) (ADR-0017). The
+**Implemented and superseded** by [canonical-events.md](canonical-events.md)
+(the format, ADR-0018) and [database.md](database.md) (the tables, ADR-0017). The
 differences from the sketch below: provenance moved to `events_event_source`
 (an event can cite several source records, exactly one as `origin`), and the
 point lives in `events_event_location` as `geography(Point, 4326)`. The

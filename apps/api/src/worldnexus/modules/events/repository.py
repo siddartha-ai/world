@@ -19,9 +19,11 @@ from worldnexus.db.repository import Repository
 from worldnexus.db.spatial import WGS84_SRID, geography_point, validate_lat_lon
 from worldnexus.modules.events.models import (
     Entity,
+    EntityType,
     Event,
     EventCategory,
     EventEntity,
+    EventEvidence,
     EventLocation,
     EventRelationship,
     EventSource,
@@ -89,6 +91,17 @@ class CategoryRepository(Repository[EventCategory]):
     async def get_by_slug(self, slug: str) -> EventCategory | None:
         return await self.session.scalar(select(EventCategory).where(EventCategory.slug == slug))
 
+    async def get_by_slugs(self, slugs: Sequence[str]) -> dict[str, EventCategory]:
+        if not slugs:
+            return {}
+        statement = select(EventCategory).where(EventCategory.slug.in_(slugs))
+        return {category.slug: category for category in await self.session.scalars(statement)}
+
+    async def list_all(self) -> Sequence[EventCategory]:
+        return (
+            await self.session.scalars(select(EventCategory).order_by(EventCategory.slug))
+        ).all()
+
     async def list_children(self, parent_id: uuid.UUID) -> Sequence[EventCategory]:
         statement = (
             select(EventCategory)
@@ -130,6 +143,11 @@ class EventRepository(Repository[Event]):
         await self.session.flush()
         return location
 
+    async def add_evidence(self, evidence: EventEvidence) -> EventEvidence:
+        self.session.add(evidence)
+        await self.session.flush()
+        return evidence
+
     async def link_source_record(
         self, event: Event, *, source_record_id: uuid.UUID, role: EventSourceRole
     ) -> EventSource:
@@ -141,18 +159,29 @@ class EventRepository(Repository[Event]):
     # --- reads ------------------------------------------------------------
 
     async def get_with_details(self, event_id: uuid.UUID) -> Event | None:
-        """The event with its category, locations, sources and entities loaded."""
+        """The event with its categories, locations, sources, entities and evidence loaded."""
         statement = (
             select(Event)
             .where(Event.id == event_id)
             .options(
                 selectinload(Event.category),
+                selectinload(Event.subcategory),
+                selectinload(Event.evidence),
                 selectinload(Event.locations),
                 selectinload(Event.sources),
                 selectinload(Event.entity_links).selectinload(EventEntity.entity),
             )
         )
         return await self.session.scalar(statement)
+
+    async def location_lat_lon(self, location_id: uuid.UUID) -> tuple[float, float] | None:
+        """``(lat, lon)`` of a stored location."""
+        geometry = _location_geometry()
+        statement = select(func.ST_Y(geometry), func.ST_X(geometry)).where(
+            EventLocation.id == location_id
+        )
+        row = (await self.session.execute(statement)).one_or_none()
+        return None if row is None else (float(row[0]), float(row[1]))
 
     async def find_by_source_record(self, source_record_id: uuid.UUID) -> Sequence[Event]:
         statement = (
@@ -260,7 +289,7 @@ class EventRepository(Repository[Event]):
         if filters.category_id is not None:
             conditions.append(Event.category_id == filters.category_id)
         if not filters.include_retracted:
-            conditions.append(Event.status == EventStatus.ACTIVE)
+            conditions.append(Event.status != EventStatus.RETRACTED)
         return conditions
 
 
@@ -269,6 +298,16 @@ class EntityRepository(Repository[Entity]):
 
     async def get_by_wikidata_id(self, wikidata_id: str) -> Entity | None:
         return await self.session.scalar(select(Entity).where(Entity.wikidata_id == wikidata_id))
+
+    async def find_by_type_and_name(self, entity_type: EntityType, name: str) -> Entity | None:
+        """The oldest entity of this type whose name matches case-insensitively."""
+        statement = (
+            select(Entity)
+            .where(Entity.entity_type == entity_type, func.lower(Entity.name) == name.lower())
+            .order_by(Entity.created_at, Entity.id)
+            .limit(1)
+        )
+        return await self.session.scalar(statement)
 
     async def link_to_event(self, link: EventEntity) -> EventEntity:
         self.session.add(link)

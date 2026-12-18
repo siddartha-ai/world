@@ -9,7 +9,10 @@ Problem Details errors, CORS, async DB + Redis via dependency injection,
 `/api/v1/health` and `/api/v1/health/ready`, Alembic, and the initial
 database schema with repositories
 ([database.md](../../docs/architecture/database.md),
-[ADR-0017](../../docs/decisions/0017-initial-domain-schema.md)). Conventions:
+[ADR-0017](../../docs/decisions/0017-initial-domain-schema.md)), and the
+canonical event format with validation and storage
+([canonical-events.md](../../docs/architecture/canonical-events.md),
+[ADR-0018](../../docs/decisions/0018-canonical-event-format.md)). Conventions:
 [ADR-0016](../../docs/decisions/0016-api-foundation-conventions.md).
 Run everything through the root `Makefile` (see
 [docs/development.md](../../docs/development.md)). Config: `pyproject.toml`
@@ -23,7 +26,8 @@ src/worldnexus/
   db/         engine + session factories, declarative Base, column mixins,
               spatial helpers, Repository base (never imports modules/)
   modules/    one package per bounded context: identity, geo, sources, events,
-              analysis (models.py + repository.py so far)
+              analysis (models.py + repository.py; events also has the
+              canonical schemas.py, taxonomy.py and service.py)
   schema.py   imports every module's models for Alembic and tests only
   workers/    Celery app factory and beat schedule (later in Phase 1)
   main.py     create_app() factory
@@ -33,4 +37,5 @@ tests/
   unit/         pure logic, no I/O
   integration/  real PostGIS + Redis from docker compose
     db/         schema tests on a throwaway, freshly migrated database
+  fixtures/     test data; synthetic_events.py is SYNTHETIC, labelled fixture
 ```
