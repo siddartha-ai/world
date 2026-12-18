@@ -1,0 +1,158 @@
+import {
+  BrainCircuit,
+  CloudLightning,
+  Code,
+  Cpu,
+  Earth,
+  FlaskConical,
+  History,
+  Landmark,
+  Network,
+  Radio,
+  ShieldAlert,
+  Ship,
+  TrendingUp,
+} from "lucide-react";
+import type { Section } from "@/features/shell";
+
+/*
+ * The application's sections, in navigation order. `status` says whether the
+ * section is built: a "coming-soon" section renders an honest placeholder page
+ * (what it will hold and where it is on the roadmap) and never sample data.
+ *
+ * To ship a section: set its status to "available" and add its lazy page in
+ * routes.tsx.
+ */
+
+export const SECTIONS: readonly Section[] = [
+  {
+    id: "overview",
+    path: "/",
+    label: "Global Overview",
+    icon: Earth,
+    group: "monitor",
+    status: "coming-soon",
+    summary: "The globe, the latest events and the state of every data source at a glance.",
+    roadmap: "Phase 2: events core and the globe",
+  },
+  {
+    id: "live",
+    path: "/live",
+    label: "Live Intelligence",
+    icon: Radio,
+    group: "monitor",
+    status: "coming-soon",
+    summary: "Search, filter and inspect every ingested event and its source records.",
+    roadmap: "Phase 2: events core and the globe",
+  },
+  {
+    id: "geopolitics",
+    path: "/geopolitics",
+    label: "Geopolitics",
+    icon: Landmark,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Conflicts, diplomacy and political events with linked news coverage.",
+    roadmap: "Phase 3: news and geospatial context",
+  },
+  {
+    id: "finance",
+    path: "/finance",
+    label: "Finance",
+    icon: TrendingUp,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Economic indicators and market data, each value labelled with its source and delay.",
+    roadmap: "Phase 5: financial information",
+  },
+  {
+    id: "cyber",
+    path: "/cyber",
+    label: "Cyber Intelligence",
+    icon: ShieldAlert,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Vulnerabilities, advisories and known-exploited flags with source links.",
+    roadmap: "Phase 6: cybersecurity intelligence",
+  },
+  {
+    id: "climate",
+    path: "/climate",
+    label: "Climate & Disasters",
+    icon: CloudLightning,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Official weather alerts, forecasts and natural hazards.",
+    roadmap: "Phase 4: weather",
+  },
+  {
+    id: "maritime",
+    path: "/maritime",
+    label: "Maritime & Trade",
+    icon: Ship,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Shipping, ports and trade flows.",
+  },
+  {
+    id: "infrastructure",
+    path: "/infrastructure",
+    label: "Infrastructure",
+    icon: Network,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Energy, transport and communications infrastructure and their disruptions.",
+  },
+  {
+    id: "technology",
+    path: "/technology",
+    label: "Technology",
+    icon: Cpu,
+    group: "domains",
+    status: "coming-soon",
+    summary: "Technology sector developments and outages.",
+  },
+  {
+    id: "ai-intelligence",
+    path: "/ai-intelligence",
+    label: "AI Intelligence",
+    icon: BrainCircuit,
+    group: "analysis",
+    status: "coming-soon",
+    summary: "Questions answered from stored source records, with citations and stated limits.",
+    roadmap: "Phase 7: AI-powered event analysis",
+  },
+  {
+    id: "scenario-lab",
+    path: "/scenario-lab",
+    label: "Scenario Lab",
+    icon: FlaskConical,
+    group: "analysis",
+    status: "coming-soon",
+    summary: "Explore what-if scenarios built on recorded events.",
+  },
+  {
+    id: "replay",
+    path: "/replay",
+    label: "Historical Replay",
+    icon: History,
+    group: "analysis",
+    status: "coming-soon",
+    summary: "Replay how events unfolded over a chosen period.",
+  },
+  {
+    id: "developers",
+    path: "/developers",
+    label: "Developer Platform",
+    icon: Code,
+    group: "platform",
+    status: "available",
+    summary: "The WorldNexus REST API: its contract, interactive documentation and status.",
+  },
+];
+
+export function sectionById(id: string): Section {
+  const section = SECTIONS.find((s) => s.id === id);
+  if (!section) throw new Error(`Unknown section: ${id}`);
+  return section;
+}

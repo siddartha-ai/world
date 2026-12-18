@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication and the frontend design system done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system and the application shell done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -55,8 +55,8 @@ Frontend (`apps/web`)
 - ✅ Vite + React + TypeScript strict; ESLint + Prettier
 - ✅ Tailwind; shadcn/ui initialized
 - ✅ Design system pulled forward at the project owner's request: dark-first tokens and light theme, type scale, status, severity and chart color systems, buttons, badges, cards, tooltips, data table, dialog, drawer, loading/skeleton/empty/error states, keyboard and focus support, contrast tests ([ADR-0022](decisions/0022-frontend-design-system.md), [design-system.md](frontend/design-system.md))
-- App shell (header, side panel, main area), error boundary, theme
-- OpenAPI client generation script; health status shown in the UI from the real API
+- ✅ App shell pulled forward at the project owner's request: sidebar, top bar, global search, country and time-range selectors (URL state), system notifications, theme and motion preferences, route error boundary, responsive navigation, thirteen routed and lazy-loaded sections with honest coming-soon pages ([ADR-0023](decisions/0023-routing-server-state-and-app-shell.md))
+- ✅ OpenAPI client generation (`make api-client`, openapi-typescript + openapi-fetch); health and provider status shown in the UI from the real API (Developer Platform page)
 - ✅ Vitest + Testing Library configured with one component test
 
 Platform
@@ -66,7 +66,7 @@ Platform
 - GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
 - Secret scanning and dependency audit in CI
 - Playwright configured with one smoke test: the app loads and shows API health
-- Routing library decision (ADR)
+- ✅ Routing library decision: React Router ([ADR-0023](decisions/0023-routing-server-state-and-app-shell.md))
 
 **Exit criteria:** `docker compose up` brings up the full stack; CI is green on
 `main`; Playwright smoke test passes in CI; README commands are real.
