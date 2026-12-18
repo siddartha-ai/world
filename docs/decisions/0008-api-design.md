@@ -1,6 +1,6 @@
 # ADR-0008: REST API conventions
 
-- **Status:** Accepted
+- **Status:** Accepted; health endpoint paths amended by [ADR-0016](0016-api-foundation-conventions.md)
 - **Date:** 2026-12-17
 - **Deciders:** WorldNexus maintainers
 
@@ -19,7 +19,9 @@ API with spatial and temporal querying.
 - Cursor pagination for lists; common filters `bbox`, `start`, `end`,
   `category`.
 - Errors as RFC 9457 Problem Details.
-- `/health/live` and `/health/ready` outside the versioned prefix.
+- ~~`/health/live` and `/health/ready` outside the versioned prefix.~~
+  Amended by [ADR-0016](0016-api-foundation-conventions.md): health is
+  `/api/v1/health` and `/api/v1/health/ready`.
 - Every response that contains source data includes attribution fields.
 
 ## Consequences

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from worldnexus.core.settings import Environment, Settings
+from worldnexus.core.settings import Environment, LogLevel, Settings
 
 
 def _env_example_keys(path: Path) -> set[str]:
@@ -38,3 +38,30 @@ def test_settings_reject_invalid_database_url() -> None:
             database_url="not-a-url",
             redis_url="redis://localhost:6379/0",
         )
+
+
+_DATABASE_URL = "postgresql+psycopg://user:placeholder@localhost:5432/db"
+_REDIS_URL = "redis://localhost:6379/0"
+
+
+def test_cors_origins_default_to_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CORS_ALLOW_ORIGINS", raising=False)
+    assert Settings(database_url=_DATABASE_URL, redis_url=_REDIS_URL).cors_allow_origins == []
+
+
+def test_cors_origins_parse_from_comma_separated_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATABASE_URL", _DATABASE_URL)
+    monkeypatch.setenv("REDIS_URL", _REDIS_URL)
+    monkeypatch.setenv("CORS_ALLOW_ORIGINS", "http://localhost:5173, https://app.example.org/")
+    monkeypatch.setenv("LOG_LEVEL", "debug")
+
+    settings = Settings()
+
+    assert settings.cors_allow_origins == ["http://localhost:5173", "https://app.example.org"]
+    assert settings.log_level is LogLevel.DEBUG
+
+
+@pytest.mark.parametrize("origin", ["*", "localhost:5173", "http://host/path", "ftp://host"])
+def test_cors_origins_reject_wildcards_and_non_origins(origin: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(database_url=_DATABASE_URL, redis_url=_REDIS_URL, cors_allow_origins=[origin])

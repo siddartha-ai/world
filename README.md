@@ -57,7 +57,7 @@ make dev                    # build and start db, redis, api, web; waits until h
 make migrate                # apply database migrations
 ```
 
-Then open http://localhost:5173 (web) and http://localhost:8000/docs (API).
+Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API).
 
 | Command | What it does |
 |---|---|

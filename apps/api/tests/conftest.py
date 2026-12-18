@@ -1,12 +1,24 @@
-"""Shared fixtures."""
+"""Shared fixtures and helpers."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx2
 import pytest
+from fastapi import FastAPI
+
+from worldnexus.core.settings import Settings
 
 # Inside docker compose the repository root is not mounted; the api service
 # mounts the root .env.example read-only at this path instead.
 _CONTAINER_ENV_EXAMPLE = Path("/workspace/.env.example")
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    """Run ``@pytest.mark.anyio`` tests on asyncio (the server's event loop)."""
+    return "asyncio"
 
 
 @pytest.fixture
@@ -18,3 +30,30 @@ def env_example_path() -> Path:
         if candidate.is_file():
             return candidate
     pytest.fail(".env.example not found (expected at the repository root)")
+
+
+@pytest.fixture
+def offline_settings() -> Settings:
+    """Settings whose services are unreachable on purpose (port 1 is closed).
+
+    For tests that must prove they never touch PostgreSQL or Redis.
+    """
+    return Settings(
+        database_url="postgresql+psycopg://user:placeholder@127.0.0.1:1/db",
+        redis_url="redis://127.0.0.1:1/0",
+        environment="test",
+        # Explicit, so the host's or container's environment can't change results.
+        cors_allow_origins=[],
+    )
+
+
+@asynccontextmanager
+async def api_client(app: FastAPI) -> AsyncIterator[httpx2.AsyncClient]:
+    """An HTTPX client calling ``app`` in-process, with its lifespan running."""
+    async with (
+        app.router.lifespan_context(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        yield client
