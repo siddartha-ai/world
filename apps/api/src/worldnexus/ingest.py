@@ -9,6 +9,11 @@ limits or terms.
     python -m worldnexus.ingest run usgs-earthquakes # one or more slugs
     python -m worldnexus.ingest run --all            # every enabled event provider
     python -m worldnexus.ingest runs gdelt-events    # recent runs and their statistics
+    python -m worldnexus.ingest enrich               # enrich + deduplicate events never processed
+    python -m worldnexus.ingest enrich --stale       # ...and those from an older pipeline version
+
+Ingestion enriches and deduplicates new and changed events itself (ADR-0021);
+``enrich`` is for events stored before that, or after a pipeline version change.
 """
 
 import argparse
@@ -24,7 +29,12 @@ from worldnexus.core.logging import configure_logging
 from worldnexus.core.settings import Settings, get_settings
 from worldnexus.db.engine import create_async_db_engine
 from worldnexus.db.session import create_async_session_factory
-from worldnexus.modules.events import event_provider, event_providers, run_ingestion
+from worldnexus.modules.events import (
+    event_provider,
+    event_providers,
+    run_enrichment,
+    run_ingestion,
+)
 from worldnexus.modules.sources import load_provider_config, recent_runs
 
 
@@ -91,6 +101,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     runs = commands.add_parser("runs", help="show a provider's recent ingestion runs")
     runs.add_argument("slug")
     runs.add_argument("--limit", type=int, default=10)
+    enrich = commands.add_parser("enrich", help="enrich and deduplicate unprocessed events")
+    enrich.add_argument("--limit", type=int, default=10_000, help="at most this many events")
+    enrich.add_argument(
+        "--stale", action="store_true", help="also events enriched by an older version"
+    )
     args = parser.parse_args(argv)
 
     settings = get_settings()
@@ -101,6 +116,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not args.slugs and not args.all:
             parser.error("name at least one provider, or use --all")
         return _run(settings, args.slugs, args.all)
+    if args.command == "enrich":
+        totals = asyncio.run(
+            run_enrichment(settings=settings, limit=args.limit, reprocess_stale=args.stale)
+        )
+        print(json.dumps({"processed": 0, "grouped": 0, **totals}))
+        return 0
     return asyncio.run(_runs(settings, args.slug, args.limit))
 
 

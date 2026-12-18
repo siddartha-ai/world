@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework and first ingestion pipeline done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline and event enrichment/deduplication done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -45,6 +45,7 @@ Backend (`apps/api`)
 - ✅ `create_app()` factory; `/api/v1/health` and `/api/v1/health/ready` (checks Postgres and Redis); OpenAPI at `/api/v1/openapi.json`
 - ✅ Celery app factory with one no-op health task (`workers.ping`); beat configured from enabled providers ([ADR-0020](decisions/0020-ingestion-pipeline.md))
 - ✅ First ingestion pipeline pulled forward at the project owner's request: GDELT events, USGS earthquakes and Open-Meteo forecasts; raw records, event create/update/retract, de-duplication, run statistics, Celery tasks and `python -m worldnexus.ingest` ([ADR-0020](decisions/0020-ingestion-pipeline.md), [data sources](data-sources/README.md))
+- ✅ Event enrichment and deterministic deduplication pulled forward at the project owner's request: ISO 3166 country normalization (`geo_country` loaded from Debian iso-codes), place-name country resolution, coordinate checks, category identification, entity extraction, fingerprints, rule-based duplicate detection with stored decisions and rationale, report clusters, last-seen timestamps and processing history ([ADR-0021](decisions/0021-enrichment-and-deduplication.md), [enrichment.md](architecture/enrichment.md))
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 - ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
@@ -92,7 +93,7 @@ recorded real responses; e2e test covers "open globe → select event → see so
 
 ## Phase 3: News and geospatial context
 
-- `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), empty until a documented source is chosen.*
+- `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), loaded with ISO 3166-1 and used for country normalization (ADR-0021).*
 - `news` module: articles, publishers, article ↔ event linking
 - Candidate sources to evaluate: GDELT DOC article API (the GDELT Event Database already feeds events, ADR-0020), publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
 - Globe layers: country boundaries, choropleth by event density
@@ -140,7 +141,7 @@ location precision visible in UI.
 ## Phase 7: AI-powered event analysis
 
 - Finalize [ADR-0014](decisions/0014-ai-analysis-boundary.md): provider(s), local-model option, cost limits
-- `analysis` module: event summaries, related-event clustering, cross-domain correlation, Q&A over stored records. *Summary, claim and evidence tables exist (ADR-0017).*
+- `analysis` module: event summaries, related-event clustering (deterministic duplicate grouping already exists, ADR-0021), cross-domain correlation, Q&A over stored records. *Summary, claim and evidence tables exist (ADR-0017).*
 - Every AI output labelled, versioned (model + prompt), and cited back to source records
 - Prompt-injection defenses for ingested content; evaluation set built from real stored records
 

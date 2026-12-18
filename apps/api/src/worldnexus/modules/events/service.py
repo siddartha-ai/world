@@ -301,6 +301,8 @@ async def _resolve(session: AsyncSession, canonical: CanonicalEvent) -> _Resolve
 def _event_row(canonical: CanonicalEvent, resolved: _Resolved) -> Event:
     event = Event()
     _apply_columns(event, canonical, resolved)
+    # Seen when first seen; the ingestion pipeline moves it on (ADR-0021).
+    event.last_seen_at = canonical.first_seen_at
     return event
 
 

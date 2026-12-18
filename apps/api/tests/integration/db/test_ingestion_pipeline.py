@@ -375,3 +375,137 @@ async def test_forecast_hazards_are_retracted_when_the_forecast_drops_them(
         ("Forecast: heavy rain in FIXTURE Atlantic on 2026-12-19", "retracted"),
         ("Forecast: thunderstorm with heavy hail in FIXTURE Atlantic on 2026-12-20", "active"),
     ]
+
+
+# --- enrichment, grouping, last seen and history (ADR-0021) ---------------------------
+
+
+async def test_ingested_events_are_enriched_grouped_and_have_a_history(pipeline: Pipeline) -> None:
+    report = await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+
+    assert (report.events_created, report.events_enriched, report.enrichment_failed) == (2, 2, 0)
+    assert await pipeline.rows("SELECT count(*) FROM events_event_enrichment") == [(2,)]
+    clusters = await pipeline.rows(
+        "SELECT c.report_count, m.decision_id FROM events_event_cluster c"
+        " JOIN events_event_cluster_member m ON m.cluster_id = c.id"
+    )
+    assert clusters == [(1, None), (1, None)]  # two different earthquakes: one group each
+    steps = await pipeline.rows(
+        "SELECT e.title, array_agg(p.step ORDER BY p.created_at, p.id)"
+        " FROM events_processing_step p JOIN events_event e ON e.id = p.event_id"
+        " GROUP BY e.title ORDER BY e.title"
+    )
+    for _, history in steps:
+        assert history[0] == "created"
+        assert history[1:3] == ["enriched", "deduplicated"]
+        assert history[-1] == "cluster_created"
+    run = await pipeline.rows("SELECT stats FROM sources_ingestion_run")
+    assert run[0][0]["events_enriched"] == 2
+    assert run[0][0]["enrichment_failed"] == 0
+    identifiers = await pipeline.rows(
+        "SELECT identifiers FROM events_event_enrichment ORDER BY normalized_title"
+    )
+    assert all(any(i.startswith("usgs:") for i in row[0]) for row in identifiers)
+
+
+async def test_unchanged_records_move_last_seen_on(pipeline: Pipeline) -> None:
+    await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+    before = await pipeline.rows(
+        "SELECT e.id, e.last_seen_at, e.last_updated_at, c.last_seen_at FROM events_event e"
+        " JOIN events_event_cluster_member m ON m.event_id = e.id"
+        " JOIN events_event_cluster c ON c.id = m.cluster_id ORDER BY e.id"
+    )
+
+    report = await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+
+    assert report.records_unchanged == 4
+    after = await pipeline.rows(
+        "SELECT e.id, e.last_seen_at, e.last_updated_at, c.last_seen_at FROM events_event e"
+        " JOIN events_event_cluster_member m ON m.event_id = e.id"
+        " JOIN events_event_cluster c ON c.id = m.cluster_id ORDER BY e.id"
+    )
+    for old, new in zip(before, after, strict=True):
+        assert new[1] > old[1]  # seen again
+        assert new[2] == old[2]  # but nothing changed
+        assert new[3] == new[1]  # the group was seen too
+    # Seeing a record again is not a processing step.
+    assert await pipeline.rows(
+        "SELECT count(*) FROM events_processing_step WHERE step = 'enriched'"
+    ) == [(2,)]
+
+
+async def test_retraction_is_recorded_in_the_history(pipeline: Pipeline) -> None:
+    await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+    revised = copy.deepcopy(USGS_FEED)
+    revised["features"][1]["properties"]["status"] = "deleted"
+
+    await pipeline.run(UsgsEarthquakesProvider, json_response(revised))
+
+    history = await pipeline.rows(
+        "SELECT p.step, p.summary FROM events_processing_step p"
+        " JOIN events_event e ON e.id = p.event_id WHERE e.status = 'retracted'"
+        " ORDER BY p.created_at, p.id"
+    )
+    steps = [row[0] for row in history]
+    assert steps[:4] == ["created", "enriched", "deduplicated", "cluster_created"]
+    assert "retracted" in steps
+    assert "usgs-earthquakes/fx0002" in dict(history)["retracted"]
+
+
+async def test_recorded_gdelt_export_is_enriched_and_grouped_consistently(
+    pipeline: Pipeline,
+) -> None:
+    report = await pipeline.run(GdeltEventsProvider, gdelt_files)
+
+    assert report.events_created > 0
+    assert report.events_enriched == report.events_created
+    assert report.enrichment_failed == 0
+    totals = await pipeline.rows(
+        "SELECT (SELECT count(*) FROM events_event),"
+        " (SELECT sum(report_count) FROM events_event_cluster),"
+        " (SELECT count(*) FROM events_event_cluster_member)"
+    )
+    assert totals[0][0] == totals[0][1] == totals[0][2]
+    # A group never mixes subcategories, and every grouping has a stored decision.
+    mixed = await pipeline.rows(
+        "SELECT m.cluster_id FROM events_event_cluster_member m"
+        " JOIN events_event e ON e.id = m.event_id"
+        " GROUP BY m.cluster_id HAVING count(DISTINCT e.subcategory_id) > 1"
+    )
+    assert mixed == []
+    unexplained = await pipeline.rows(
+        "SELECT count(*) FROM events_event_cluster_member m"
+        " JOIN events_event_cluster c ON c.id = m.cluster_id"
+        " WHERE c.report_count > 1 AND m.decision_id IS NULL"
+        " AND c.representative_event_id <> m.event_id"
+    )
+    assert unexplained[0][0] <= totals[0][0]
+    # GDELT location countries are FIPS codes and are never read as ISO: countries come
+    # from the place name instead.
+    sources = await pipeline.rows(
+        "SELECT DISTINCT primary_country_method FROM events_event_enrichment"
+        " WHERE primary_country_code IS NOT NULL"
+    )
+    assert {row[0] for row in sources} <= {"place_name"}
+    assert await pipeline.rows(
+        "SELECT count(*) FROM events_dedup_decision WHERE grouped"
+        " AND outcome NOT IN ('duplicate', 'near_duplicate')"
+    ) == [(0,)]
+
+
+async def test_an_enrichment_failure_keeps_the_event_and_is_recorded(
+    pipeline: Pipeline, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("fixture: simulated enrichment bug")
+
+    monkeypatch.setattr("worldnexus.modules.events.ingestion.process_event", broken)
+    report = await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+
+    assert report.status == "succeeded"
+    assert (report.events_created, report.events_enriched, report.enrichment_failed) == (2, 0, 2)
+    assert await pipeline.rows("SELECT count(*) FROM events_event") == [(2,)]
+    steps = await pipeline.rows(
+        "SELECT step, summary FROM events_processing_step WHERE step = 'failed'"
+    )
+    assert steps == [("failed", "enrichment failed: RuntimeError")] * 2

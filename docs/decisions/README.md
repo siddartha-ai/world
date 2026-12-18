@@ -26,6 +26,7 @@ Template: [0000-template.md](0000-template.md).
 | [0018](0018-canonical-event-format.md) | Canonical event format | Accepted |
 | [0019](0019-provider-framework.md) | External data provider framework | Accepted |
 | [0020](0020-ingestion-pipeline.md) | Ingestion pipeline and the first three providers | Accepted |
+| [0021](0021-enrichment-and-deduplication.md) | Event enrichment and deterministic deduplication | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.
