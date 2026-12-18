@@ -6,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from worldnexus.core.settings import Settings
 
 _CONNECT_TIMEOUT_SECONDS = 2
+# Every session reads and writes timestamptz in UTC, whatever the server default.
+UTC_SESSION_OPTIONS = "-c timezone=UTC"
 
 
 def create_async_db_engine(settings: Settings) -> AsyncEngine:
@@ -13,7 +15,7 @@ def create_async_db_engine(settings: Settings) -> AsyncEngine:
     return create_async_engine(
         str(settings.database_url),
         pool_pre_ping=True,
-        connect_args={"connect_timeout": _CONNECT_TIMEOUT_SECONDS},
+        connect_args={"connect_timeout": _CONNECT_TIMEOUT_SECONDS, "options": UTC_SESSION_OPTIONS},
     )
 
 

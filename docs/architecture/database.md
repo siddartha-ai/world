@@ -1,0 +1,333 @@
+# WorldNexus database
+
+| | |
+|---|---|
+| Status | **Implemented** (migration `0002`, [ADR-0017](../decisions/0017-initial-domain-schema.md)) |
+| Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
+| Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
+| Migrations | `apps/api/alembic/versions/` |
+
+Tables are named `<module>_<entity>` so you can see which module owns each one.
+The tables ship empty. Rows come only from documented sources ([ADR-0010](../decisions/0010-data-provenance.md)).
+
+## Conventions (every table)
+
+- **Primary key** `id uuid`, filled in by PostgreSQL 18's `uuidv7()`. The ids sort by creation time.
+- **Timestamps** are `timestamptz` and every connection sets `timezone=UTC`.
+  `created_at` defaults to `now()`. Where a table has `updated_at`, the
+  `set_updated_at` trigger keeps it current on every `UPDATE`, including raw SQL writes.
+- **Enumerations** are `varchar` columns with a named CHECK constraint (`ck_<table>_<column>`).
+  The Python `StrEnum`s in each `models.py` list the allowed values.
+- **Constraint names** follow `pk_<table>`, `fk_<table>_<column>`, `uq_<table>_<column>`,
+  `ck_<table>_<rule>` and `ix_<table>_<column>`. An error message names the exact rule that was broken.
+- **Coordinates** are WGS 84 (SRID 4326). Code takes `lat=`/`lon=` keyword arguments, and WKT/GeoJSON order is `lon lat`.
+- **Foreign keys** always state their `ON DELETE` rule and always have an index on their leading column.
+- **Across modules**, a foreign key may only point into the spine modules `events`, `geo` and `sources`.
+  Declarations use the table name; no module imports another module's classes.
+
+## ER diagram
+
+```mermaid
+erDiagram
+    identity_user {
+        uuid id PK
+        varchar email "unique on lower(email)"
+        varchar display_name
+        varchar role "viewer | analyst | admin"
+        bool is_active
+        timestamptz last_login_at
+    }
+
+    geo_country {
+        uuid id PK
+        char2 iso_alpha2 UK
+        char3 iso_alpha3 UK
+        char3 iso_numeric UK
+        varchar name
+    }
+
+    sources_source {
+        uuid id PK
+        varchar slug UK
+        varchar kind "api | feed | dataset | manual"
+        varchar license
+        text attribution
+        text_array allowed_hosts
+        int poll_interval_seconds
+        int rate_limit_per_minute
+        bool is_enabled
+    }
+
+    sources_ingestion_run {
+        uuid id PK
+        uuid source_id FK
+        varchar status "running | succeeded | partial | failed"
+        varchar task_id UK
+        timestamptz started_at
+        timestamptz finished_at
+        int records_fetched
+    }
+
+    sources_source_record {
+        uuid id PK
+        uuid source_id FK
+        uuid ingestion_run_id FK
+        varchar external_id "unique with source_id"
+        text source_url
+        timestamptz fetched_at
+        varchar content_hash
+        jsonb payload
+        varchar status "valid | quarantined"
+        jsonb validation_errors
+    }
+
+    events_category {
+        uuid id PK
+        varchar slug UK
+        uuid parent_id FK
+    }
+
+    events_event {
+        uuid id PK
+        uuid category_id FK
+        varchar title
+        varchar status "active | retracted"
+        timestamptz occurred_at
+        timestamptz occurred_until
+        numeric severity_native
+        numeric severity_normalized "0..1"
+        jsonb attributes
+    }
+
+    events_event_location {
+        uuid id PK
+        uuid event_id FK
+        geography location "Point, 4326"
+        varchar precision
+        varchar role
+        bool is_primary "one per event"
+        uuid country_id FK
+    }
+
+    events_event_source {
+        uuid id PK
+        uuid event_id FK
+        uuid source_record_id FK
+        varchar role "origin | corroborating | update"
+    }
+
+    events_entity {
+        uuid id PK
+        varchar entity_type
+        varchar name
+        text_array aliases
+        varchar wikidata_id UK
+        uuid country_id FK
+    }
+
+    events_event_entity {
+        uuid id PK
+        uuid event_id FK
+        uuid entity_id FK
+        varchar role
+        numeric confidence
+        uuid source_record_id FK
+    }
+
+    events_event_relationship {
+        uuid id PK
+        uuid from_event_id FK
+        uuid to_event_id FK
+        varchar relationship_type
+        varchar method "source | rule | manual | ai"
+    }
+
+    analysis_event_summary {
+        uuid id PK
+        uuid event_id FK
+        varchar language
+        text summary_text
+        varchar producer "ai | human"
+        varchar model_name
+        varchar prompt_version
+        bool is_current "one per event+language"
+    }
+
+    analysis_claim {
+        uuid id PK
+        uuid event_id FK
+        uuid summary_id FK
+        text statement
+        varchar status "unverified | supported | disputed | refuted"
+        varchar producer
+    }
+
+    analysis_claim_evidence {
+        uuid id PK
+        uuid claim_id FK
+        uuid source_record_id FK
+        varchar stance "supports | refutes | context"
+        text excerpt
+    }
+
+    sources_source ||--o{ sources_source_record : "publishes (RESTRICT)"
+    sources_source ||--o{ sources_ingestion_run : "polled by (RESTRICT)"
+    sources_ingestion_run |o--o{ sources_source_record : "fetched (SET NULL)"
+    events_category |o--o{ events_category : "parent of (RESTRICT)"
+    events_category ||--o{ events_event : "classifies (RESTRICT)"
+    events_event ||--o{ events_event_location : "located at (CASCADE)"
+    geo_country |o--o{ events_event_location : "contains (SET NULL)"
+    events_event ||--o{ events_event_source : "reported by (CASCADE)"
+    sources_source_record ||--o{ events_event_source : "cited by (RESTRICT)"
+    events_event ||--o{ events_event_entity : "involves (CASCADE)"
+    events_entity ||--o{ events_event_entity : "appears in (CASCADE)"
+    sources_source_record |o--o{ events_event_entity : "mentions (SET NULL)"
+    geo_country |o--o{ events_entity : "based in (SET NULL)"
+    events_event ||--o{ events_event_relationship : "from (CASCADE)"
+    events_event ||--o{ events_event_relationship : "to (CASCADE)"
+    events_event ||--o{ analysis_event_summary : "summarised by (CASCADE)"
+    events_event ||--o{ analysis_claim : "claims about (CASCADE)"
+    analysis_event_summary |o--o{ analysis_claim : "states (SET NULL)"
+    analysis_claim ||--o{ analysis_claim_evidence : "backed by (CASCADE)"
+    sources_source_record ||--o{ analysis_claim_evidence : "cited as (RESTRICT)"
+```
+
+`identity_user` has no relationships yet. Its first links (API keys, roles) arrive with Phase 8.
+
+## Tables
+
+### identity: who can sign in
+
+**`identity_user`** (requested as *users*). Holds email, display name, role
+(`viewer`, `analyst`, `admin`), `is_active` and `last_login_at`. Email is
+unique regardless of case (unique index on `lower(email)`) and must look like
+`local@domain`. There is no credential column on purpose: the authentication
+method is decided in Phase 8, and a password hash that nothing writes would be dead schema.
+
+### geo: places
+
+**`geo_country`** (*countries*). One row per ISO 3166-1 country: alpha-2,
+alpha-3 and numeric codes (each unique, format-checked) and a name. Rows must
+come from a documented source. Boundaries are not stored yet; they arrive in
+Phase 3 with a boundary dataset. Event locations and entities point here with `SET NULL`.
+
+### sources: where data comes from
+
+**`sources_source`** (*sources*). The source registry: one row per external
+provider. It records the provider's `slug` (unique), kind, license, terms
+URL, attribution text, `allowed_hosts` (the SSRF allowlist for outbound
+fetches), poll interval and rate limit. An enabled source must list at least
+one allowed host. A source that still has records or runs cannot be deleted (`RESTRICT`).
+
+**`sources_source_record`** (*source_records*). One item exactly as a
+provider published it: the raw `payload` (JSONB), `external_id` (the
+provider's own id, **unique per source**), `source_url`, `published_at`,
+`source_updated_at`, `fetched_at` and a SHA-256 `content_hash` for change
+detection. Re-ingesting the same item upserts this row. A record that fails
+validation is kept with `status = 'quarantined'` and its `validation_errors`.
+The database requires errors on quarantined rows and forbids them on valid
+ones. A record cited by an event or a claim cannot be deleted.
+
+**`sources_ingestion_run`** (*ingestion_runs*). An audit row for each run of an
+ingestion job: status, Celery `task_id` (unique), time window, start and
+finish times, and counts (fetched, created, updated, quarantined). CHECK
+constraints keep each run consistent: a run is `running` exactly when
+`finished_at` is null, a failed run has an `error_message`, counts are never
+negative, and created + updated + quarantined never exceeds fetched. If a run
+is deleted, its records stay, with `ingestion_run_id` set to null.
+
+### events: what happened, where, involving whom
+
+**`events_category`** (*event_categories*). The event taxonomy, as a tree
+(`parent_id`, which may not point at the row itself). A slug such as
+`earthquake` is unique. A category that is in use cannot be deleted.
+
+**`events_event`** (*events*). The canonical event: category, title (never
+blank), description, status (`active` or `retracted`), `occurred_at` and an
+optional `occurred_until` (which must not come before `occurred_at`). Severity
+is stored on the source's own scale (`severity_native` + `severity_unit`) and
+as a 0–1 `severity_normalized`. Category-specific fields go in `attributes`,
+a JSONB object. Indexes cover time, category + time, and active events by time.
+
+**`events_event_location`** (*event_locations*). The points of an event,
+stored as `geography(Point, 4326)` with a precision (`exact`, `city`,
+`region`, `country`), a role (`primary`, `origin`, `affected`, `mentioned`),
+an optional elevation, place name and country. A partial unique index allows
+at most one `is_primary` point per event; that point is the one drawn on the
+globe. There are two GiST indexes, one on `location` (radius and nearest
+neighbour) and one on `location::geometry` (lat/lon bounding boxes). Locations are deleted with their event.
+
+**`events_event_source`** (*event_sources*). Provenance. Each row links an
+event to a source record that reports it, with role `origin`,
+`corroborating` or `update`. The same record can be linked to an event only
+once, and each event has at most one `origin`.
+
+**`events_entity`** (*entities*). People, organizations, groups, facilities
+and products that events involve. It holds type, name, `aliases` (`text[]`),
+description, an optional country and an optional Wikidata id (`Q…`, unique),
+which is the provider identifier used to merge duplicates.
+
+**`events_event_entity`** (*event_entities*). An entity's role in an event
+(`actor`, `target`, `affected`, `mentioned`), with an optional 0–1 confidence
+and the source record that says so. A row is unique per event, entity and role.
+It is deleted when either the event or the entity is deleted.
+
+**`events_event_relationship`** (*event_relationships*). A directed link:
+*from* `duplicate_of` / `part_of` / `caused_by` / `follows` / `related_to`
+*to*. It records how the link was made (`source`, `rule`, `manual`, `ai`) and
+an optional confidence. An event cannot relate to itself, and a row is unique
+per pair and type.
+
+### analysis: derived content, kept apart from source data
+
+**`analysis_event_summary`** (*event_summaries*). The summary text for an
+event in one language (BCP 47 tag, at most 20,000 characters), with its
+producer (`ai` or `human`). An AI summary **must** record `model_name` and
+`prompt_version` (CHECK). Older summaries are kept for audit. A partial
+unique index allows one `is_current` summary per event and language.
+
+**`analysis_claim`** (*claims*). A single checkable statement about an event,
+optionally taken from a summary, with a status (`unverified`, `supported`,
+`disputed`, `refuted`), a producer and an optional confidence. AI claims must
+name their model and prompt. If the summary is deleted, the claim stays and `summary_id` is set to null.
+
+**`analysis_claim_evidence`** (*claim_evidence*). A source record cited for
+(`supports`), against (`refutes`) or alongside (`context`) a claim, with an
+optional quoted excerpt of at most 2,000 characters. A row is unique per claim
+and record. A record used as evidence cannot be deleted.
+
+## Delete behaviour at a glance
+
+| Rule | Used for |
+|---|---|
+| `CASCADE` | Rows that only describe their parent: locations, event↔source/entity links, relationships, summaries, claims, evidence |
+| `RESTRICT` | Provenance and meaning: a source with records or runs, a record cited by an event or claim, a category in use or with children |
+| `SET NULL` | Optional context: country, ingestion run, a claim's summary, the record behind an entity mention |
+
+## Querying from code
+
+Repositories are the only place SQL is written. They flush but do not
+commit, so the caller owns the transaction. Spatial helpers live in
+`EventRepository`:
+
+| Method | Uses | Notes |
+|---|---|---|
+| `list_within_radius(lat=, lon=, radius_m=, filters=)` | `ST_DWithin` on geography | Metres on the spheroid; matches any location of an event |
+| `list_in_bbox(BoundingBox(...), filters)` | `ST_Intersects` with `geometry(location)` | `min_lon > max_lon` means the box crosses the antimeridian |
+| `nearest(lat=, lon=, filters=)` | KNN `<->` on primary locations | Returns `(event, distance_m)` |
+
+`EventFilter` adds a half-open time window `[start, end)`, a category, a
+limit, and whether to include retracted events.
+
+PostGIS silently wraps out-of-range coordinates (latitude 95 becomes 85), so
+`worldnexus.db.spatial.geography_point` rejects them before they reach the database.
+
+## Testing
+
+`apps/api/tests/integration/db/` creates a fresh database for each test run,
+migrates it with Alembic, and runs every test inside a transaction that is
+rolled back. It covers model creation, relationships and delete rules, every
+CHECK and unique constraint (written with raw SQL so the database, not Python,
+does the rejecting), spatial queries and their index use, and migration
+upgrade, downgrade and models-match-migration (`alembic check`). Test rows are
+labelled `fixture`; country codes come from the ISO user-assigned range (`XA`–`XZ`).
