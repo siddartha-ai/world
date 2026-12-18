@@ -5,13 +5,15 @@ Each subdirectory is one bounded context of the modular monolith
 Modules are created when their roadmap phase begins. The exception is the
 database schema, which was built early for five modules at the project
 owner's request ([ADR-0017](../../../../../docs/decisions/0017-initial-domain-schema.md)),
-and the canonical event format, also at the owner's request
-([ADR-0018](../../../../../docs/decisions/0018-canonical-event-format.md)).
+the canonical event format, also at the owner's request
+([ADR-0018](../../../../../docs/decisions/0018-canonical-event-format.md)),
+and the external data provider framework in `sources`
+([ADR-0019](../../../../../docs/decisions/0019-provider-framework.md)).
 So far those modules have `models.py` and `repository.py`, plus:
 
 | Module | Phase | Exists today |
 |---|---|---|
-| `sources` | 2 | tables + repositories; `service.py` with record key ↔ id lookups for other modules |
+| `sources` | 2 | tables + repositories; `service.py` with record key ↔ id lookups and provider status; `providers/` framework, `router.py` (`/providers`), `schemas.py` ([ADR-0019](../../../../../docs/decisions/0019-provider-framework.md)) |
 | `events` | 2 | tables + repositories; `schemas.py` (canonical event), `taxonomy.py`, `service.py` (store/load canonical events) |
 | `geo` | 3 | `geo_country` + repository; `service.py` with country code ↔ id lookups |
 | `news` | 3 | |

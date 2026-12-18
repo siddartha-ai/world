@@ -9,8 +9,10 @@ analysis that always cites its sources.
 > development environment runs: PostGIS, Redis, a FastAPI backend with health
 > endpoints and migrations, the initial database schema
 > ([database.md](docs/architecture/database.md)), the canonical event format
-> ([canonical-events.md](docs/architecture/canonical-events.md)), and a React +
-> Vite frontend shell. There are no domain features or data yet. See the [roadmap](docs/roadmap.md).
+> ([canonical-events.md](docs/architecture/canonical-events.md)), the external
+> data provider framework with a provider status endpoint
+> ([providers.md](docs/providers.md)), and a React + Vite frontend shell.
+> There are no domain features, registered providers or data yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 

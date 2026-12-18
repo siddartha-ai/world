@@ -18,6 +18,10 @@ from worldnexus.core.settings import LogLevel
 # the request middleware's access record, which includes the request ID.
 _SILENCED_LOGGERS: Final = ("uvicorn.access",)
 _ROUTED_LOGGERS: Final = ("uvicorn", "uvicorn.error")
+# HTTP client libraries log full request URLs at INFO/DEBUG, and provider API
+# keys can travel in query strings. Only their warnings are let through; the
+# provider client logs its own requests with the query string removed (ADR-0019).
+_URL_LOGGING_LOGGERS: Final = ("httpx2", "httpcore2")
 _MAX_MESSAGE_LENGTH: Final = 8_192
 _HANDLER_NAME: Final = "worldnexus-json"
 
@@ -69,3 +73,5 @@ def configure_logging(level: LogLevel) -> None:
         silenced = logging.getLogger(name)
         silenced.handlers = []
         silenced.propagate = False
+    for name in _URL_LOGGING_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)

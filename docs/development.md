@@ -34,6 +34,11 @@ make migrate            # applies database migrations
 
 `.env` is git-ignored. Never commit it.
 
+The `api` service also reads `.env`, so data provider settings
+(`PROVIDERS_*`, `PROVIDER_<SLUG>_*`; see [providers.md](providers.md)) set there
+reach it. After adding a provider entry point, rebuild the image (`make dev`)
+so it is installed.
+
 When `make dev` returns, open:
 
 | What | URL |
@@ -43,6 +48,7 @@ When `make dev` returns, open:
 | OpenAPI document | http://localhost:8000/api/v1/openapi.json (or `make openapi`) |
 | API liveness | http://localhost:8000/api/v1/health |
 | API readiness (Postgres + Redis) | http://localhost:8000/api/v1/health/ready |
+| Data provider status | http://localhost:8000/api/v1/providers (empty until a provider is added; see [providers.md](providers.md)) |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 
