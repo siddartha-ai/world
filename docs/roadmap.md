@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema and canonical event format done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format and provider framework done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -47,6 +47,7 @@ Backend (`apps/api`)
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 - ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
+- ✅ External data provider framework pulled forward at the project owner's request: `BaseProvider`, entry-point registry, async HTTP client (auth, timeouts, retries with backoff, Redis-shared request budgets, response validation, size limits, host allowlist), passive health, env configuration and `GET /api/v1/providers`; no real provider yet ([ADR-0019](decisions/0019-provider-framework.md), [providers.md](providers.md))
 
 Frontend (`apps/web`)
 - ✅ Vite + React + TypeScript strict; ESLint + Prettier
@@ -73,7 +74,7 @@ Platform
 
 Goal: real global events, from one public source, on a 3D globe.
 
-- `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017); service, tasks and health remain.*
+- `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017). The provider framework, with per-provider health and the status endpoint, exists (ADR-0019); syncing provider metadata into `sources_source`, Celery tasks, raw record storage and ingestion runs remain.*
 - `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017). The canonical event format (Pydantic schema, validation rules, ten-category taxonomy, evidence and confidence) and its storage service exist ([ADR-0018](decisions/0018-canonical-event-format.md), [spec](architecture/canonical-events.md)); updating existing events, de-duplication and routes remain.*
 - First connector. Candidate: USGS earthquake GeoJSON feeds (pending data-source review)
 - Raw payload retention and quarantine for invalid records

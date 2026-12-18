@@ -46,6 +46,20 @@ class Settings(BaseSettings):
         description="Comma-separated browser origins allowed to call the API. Empty: no CORS.",
     )
 
+    # External data providers (ADR-0019). Defaults for every provider; each
+    # provider reads its own PROVIDER_<SLUG>_* variables on top of these.
+    providers_default_timeout_seconds: float = Field(default=10.0, gt=0, le=300)
+    providers_default_max_retries: int = Field(default=3, ge=0, le=10)
+    providers_backoff_base_seconds: float = Field(default=1.0, gt=0, le=60)
+    providers_backoff_max_seconds: float = Field(default=60.0, gt=0, le=3600)
+    providers_max_response_bytes: int = Field(default=10 * 1024 * 1024, gt=0, le=512 * 1024 * 1024)
+    providers_rate_limit_max_wait_seconds: float = Field(
+        default=30.0,
+        ge=0,
+        le=3600,
+        description="Longest wait for request budget or Retry-After before giving up the fetch.",
+    )
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
