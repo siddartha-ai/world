@@ -47,8 +47,8 @@ apps/web/
   src/lib/severity.ts          severity scale: levels, labels, ranks
   src/lib/sort.ts              stable sorting helpers used by DataTable
   src/components/ui/           domain-free primitives (button, badge, card, tooltip,
-                               dialog, drawer, data-table, skeleton, spinner,
-                               states, kbd)
+                               dialog, drawer, popover, dropdown-menu, data-table,
+                               skeleton, spinner, states, kbd)
   src/components/severity.tsx  SeverityBadge, SeverityMeter (shared composite)
   tests/design-tokens.test.ts  WCAG contrast checks for every token pairing
 ```
@@ -234,7 +234,9 @@ standalone figures keep proportional figures.
 - **Motion:** `animate-fade-in/out` (140/100 ms) for overlays and tooltips,
   `animate-slide-in/out-{right,left,bottom}` (180/140 ms) for drawers,
   `animate-pulse-subtle` for skeletons, `animate-spin` for spinners. All use
-  `--ease-standard`. Under `prefers-reduced-motion: reduce` every animation
+  `--ease-standard`. Under `prefers-reduced-motion: reduce`, or when the user
+  picks "Reduce motion" in WorldNexus preferences (`html[data-motion=reduce]`,
+  `useReducedMotion()` in code), every animation
   and transition is cut to 1 ms.
 
 ## 8. Components
@@ -327,6 +329,21 @@ Same parts with `Drawer` prefixes. `side`: `right` (default), `left`,
 `bottom`; `size`: `sm`, `md` (default), `lg`. Side drawers are full width
 below 640 px. Use a drawer for detail views and filters that keep the page in
 view. Same focus and Escape behavior as the dialog.
+
+### Popover — `components/ui/popover.tsx`
+
+`Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverClose`. A non-modal
+panel anchored to its trigger, for pickers and short lists (the country
+selector, notifications). Escape and an outside click close it; focus
+returns to the trigger. Give `PopoverContent` an `aria-label`.
+
+### Dropdown menu — `components/ui/dropdown-menu.tsx`
+
+`DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`,
+`DropdownMenuItem`, `DropdownMenuRadioGroup` + `DropdownMenuRadioItem`,
+`DropdownMenuLabel`, `DropdownMenuSeparator`. For commands and exclusive
+choices (preferences). Arrow keys move, typing jumps to an item, Escape
+closes.
 
 ### Loading, skeleton, empty and error states — `components/ui/states.tsx`, `skeleton.tsx`, `spinner.tsx`
 
