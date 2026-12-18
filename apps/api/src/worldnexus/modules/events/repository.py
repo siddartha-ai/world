@@ -12,16 +12,32 @@ from datetime import datetime
 from decimal import Decimal
 
 from geoalchemy2 import Geography, Geometry
-from sqlalchemy import ColumnElement, and_, delete, func, or_, select, type_coerce
-from sqlalchemy.orm import selectinload
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    delete,
+    func,
+    literal,
+    or_,
+    select,
+    type_coerce,
+    update,
+)
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, selectinload
 
 from worldnexus.db.repository import Repository
 from worldnexus.db.spatial import WGS84_SRID, geography_point, validate_lat_lon
 from worldnexus.modules.events.models import (
+    DedupDecision,
     Entity,
     EntityType,
     Event,
     EventCategory,
+    EventCluster,
+    EventClusterMember,
+    EventEnrichment,
     EventEntity,
     EventEvidence,
     EventLocation,
@@ -31,6 +47,7 @@ from worldnexus.modules.events.models import (
     EventStatus,
     LocationPrecision,
     LocationRole,
+    ProcessingStep,
 )
 
 
@@ -344,3 +361,286 @@ class EntityRepository(Repository[Entity]):
             .order_by(EventEntity.created_at)
         )
         return (await self.session.scalars(statement)).all()
+
+
+# --- enrichment, deduplication and processing history (ADR-0021) --------------------
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateRow:
+    """An enriched event that might report the same thing as the one being processed."""
+
+    event_id: uuid.UUID
+    category: str
+    occurred_at: datetime
+    enrichment: EventEnrichment
+    lat: float | None
+    lon: float | None
+    precision: LocationPrecision | None
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateQuery:
+    """Where to look for candidates. Time bounds are inclusive."""
+
+    event_id: uuid.UUID
+    category_id: uuid.UUID
+    start: datetime
+    end: datetime
+    title_key: str
+    identifiers: Sequence[str]
+    country_codes: Sequence[str]
+    # A point and radius when the event has one usable for proximity; otherwise
+    # reports sharing a country are also fetched, only to record why they differ.
+    lat: float | None = None
+    lon: float | None = None
+    radius_m: float | None = None
+    limit: int = 25
+
+
+class EnrichmentRepository(Repository[EventEnrichment]):
+    model = EventEnrichment
+
+    async def upsert(self, event_id: uuid.UUID, values: dict[str, object]) -> None:
+        """Insert or replace the enrichment row of ``event_id``."""
+        statement = pg_insert(EventEnrichment).values(event_id=event_id, **values)
+        statement = statement.on_conflict_do_update(
+            index_elements=[EventEnrichment.event_id], set_=values
+        )
+        await self.session.execute(statement)
+        await self.session.flush()
+
+    async def get_for_event(self, event_id: uuid.UUID) -> EventEnrichment | None:
+        return await self.session.scalar(
+            select(EventEnrichment).where(EventEnrichment.event_id == event_id)
+        )
+
+    async def find_candidates(self, query: CandidateQuery) -> list[CandidateRow]:
+        """Enriched, non-retracted events of the same category in the time window that
+        are near the point, share the normalized title or a provider identifier (or,
+        without a usable point, share a country). Nearest in time first."""
+        primary = aliased(EventLocation)
+        geometry = type_coerce(func.geometry(primary.location), Geometry)
+        matches: list[ColumnElement[bool]] = [EventEnrichment.title_key == query.title_key]
+        if query.identifiers:
+            matches.append(EventEnrichment.identifiers.overlap(list(query.identifiers)))
+        if query.lat is not None and query.lon is not None and query.radius_m is not None:
+            matches.append(
+                func.ST_DWithin(
+                    primary.location, _point(lat=query.lat, lon=query.lon), query.radius_m
+                )
+            )
+        elif query.country_codes:
+            matches.append(EventEnrichment.country_codes.overlap(list(query.country_codes)))
+        statement = (
+            select(
+                Event.id,
+                EventCategory.slug,
+                Event.occurred_at,
+                EventEnrichment,
+                func.ST_Y(geometry),
+                func.ST_X(geometry),
+                primary.precision,
+            )
+            .join(EventEnrichment, EventEnrichment.event_id == Event.id)
+            .join(EventCategory, EventCategory.id == Event.category_id)
+            .outerjoin(primary, and_(primary.event_id == Event.id, primary.is_primary))
+            .where(
+                Event.id != query.event_id,
+                Event.category_id == query.category_id,
+                Event.status != EventStatus.RETRACTED,
+                Event.occurred_at.between(query.start, query.end),
+                or_(*matches),
+            )
+            .order_by(
+                func.abs(
+                    func.extract("epoch", Event.occurred_at)
+                    - func.extract("epoch", literal(query.start + (query.end - query.start) / 2))
+                ),
+                Event.id,
+            )
+            .limit(query.limit)
+        )
+        return [
+            CandidateRow(
+                event_id=row[0],
+                category=row[1],
+                occurred_at=row[2],
+                enrichment=row[3],
+                lat=None if row[4] is None else float(row[4]),
+                lon=None if row[5] is None else float(row[5]),
+                precision=row[6],
+            )
+            for row in (await self.session.execute(statement)).all()
+        ]
+
+
+class ClusterRepository(Repository[EventCluster]):
+    model = EventCluster
+
+    async def membership(self, event_id: uuid.UUID) -> EventClusterMember | None:
+        return await self.session.scalar(
+            select(EventClusterMember).where(EventClusterMember.event_id == event_id)
+        )
+
+    async def memberships(self, event_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
+        """event id -> cluster id, for the events that have one."""
+        if not event_ids:
+            return {}
+        statement = select(EventClusterMember.event_id, EventClusterMember.cluster_id).where(
+            EventClusterMember.event_id.in_(event_ids)
+        )
+        return {row[0]: row[1] for row in (await self.session.execute(statement)).all()}
+
+    async def member_ids(self, cluster_id: uuid.UUID) -> list[uuid.UUID]:
+        statement = (
+            select(EventClusterMember.event_id)
+            .where(EventClusterMember.cluster_id == cluster_id)
+            .order_by(EventClusterMember.event_id)
+        )
+        return list((await self.session.scalars(statement)).all())
+
+    async def create_for(self, event: Event) -> EventCluster:
+        """A new cluster whose only member is ``event`` (moved out of any cluster it was in;
+        the caller refreshes that one)."""
+        cluster = await self.add(
+            EventCluster(
+                category_id=event.category_id,
+                representative_event_id=event.id,
+                report_count=1,
+                first_occurred_at=event.occurred_at,
+                first_seen_at=event.first_seen_at,
+                last_seen_at=event.last_seen_at,
+            )
+        )
+        await self.move(event.id, cluster.id, None)
+        return cluster
+
+    async def move(
+        self, event_id: uuid.UUID, cluster_id: uuid.UUID, decision_id: uuid.UUID | None
+    ) -> uuid.UUID | None:
+        """Put ``event_id`` in ``cluster_id``. Returns the cluster it left, if any."""
+        member = await self.membership(event_id)
+        if member is None:
+            self.session.add(
+                EventClusterMember(
+                    cluster_id=cluster_id, event_id=event_id, decision_id=decision_id
+                )
+            )
+            await self.session.flush()
+            return None
+        previous = member.cluster_id
+        member.cluster_id = cluster_id
+        member.decision_id = decision_id
+        await self.session.flush()
+        return previous
+
+    async def refresh(self, cluster_id: uuid.UUID) -> None:
+        """Recompute a cluster's counts, times and representative; delete it if empty."""
+        members = (
+            select(Event.id, Event.occurred_at, Event.first_seen_at, Event.last_seen_at)
+            .join(EventClusterMember, EventClusterMember.event_id == Event.id)
+            .where(EventClusterMember.cluster_id == cluster_id)
+            .subquery()
+        )
+        stats = (
+            await self.session.execute(
+                select(
+                    func.count(),
+                    func.min(members.c.occurred_at),
+                    func.min(members.c.first_seen_at),
+                    func.max(members.c.last_seen_at),
+                )
+            )
+        ).one()
+        if stats[0] == 0:
+            await self.session.execute(delete(EventCluster).where(EventCluster.id == cluster_id))
+            await self.session.flush()
+            return
+        representative = await self.session.scalar(
+            select(members.c.id).order_by(members.c.first_seen_at, members.c.id).limit(1)
+        )
+        await self.session.execute(
+            update(EventCluster)
+            .where(EventCluster.id == cluster_id)
+            .values(
+                report_count=stats[0],
+                first_occurred_at=stats[1],
+                first_seen_at=stats[2],
+                last_seen_at=stats[3],
+                representative_event_id=representative,
+            )
+        )
+        await self.session.flush()
+
+    async def touch_last_seen(self, event_id: uuid.UUID, seen_at: datetime) -> None:
+        """Raise the event's cluster's ``last_seen_at`` to ``seen_at`` if it is later."""
+        cluster_ids = select(EventClusterMember.cluster_id).where(
+            EventClusterMember.event_id == event_id
+        )
+        await self.session.execute(
+            update(EventCluster)
+            .where(EventCluster.id.in_(cluster_ids))
+            .values(last_seen_at=func.greatest(EventCluster.last_seen_at, seen_at))
+        )
+        await self.session.flush()
+
+
+class DedupDecisionRepository(Repository[DedupDecision]):
+    model = DedupDecision
+
+    async def for_event(self, event_id: uuid.UUID) -> Sequence[DedupDecision]:
+        statement = (
+            select(DedupDecision)
+            .where(
+                or_(
+                    DedupDecision.event_id == event_id, DedupDecision.candidate_event_id == event_id
+                )
+            )
+            .order_by(DedupDecision.created_at, DedupDecision.id)
+        )
+        return (await self.session.scalars(statement)).all()
+
+
+class ProcessingStepRepository(Repository[ProcessingStep]):
+    model = ProcessingStep
+
+    async def for_event(self, event_id: uuid.UUID) -> Sequence[ProcessingStep]:
+        statement = (
+            select(ProcessingStep)
+            .where(ProcessingStep.event_id == event_id)
+            .order_by(ProcessingStep.created_at, ProcessingStep.id)
+        )
+        return (await self.session.scalars(statement)).all()
+
+
+async def mark_seen(session: AsyncSession, event_id: uuid.UUID, seen_at: datetime) -> None:
+    """Raise an event's ``last_seen_at`` to ``seen_at`` if later (never below first_seen_at)."""
+    await session.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(last_seen_at=func.greatest(Event.last_seen_at, Event.first_seen_at, seen_at))
+    )
+    await session.flush()
+
+
+async def events_without_enrichment(
+    session: AsyncSession, *, limit: int, include_stale_version: str | None = None
+) -> list[uuid.UUID]:
+    """Non-retracted events with no enrichment row (or an older version), oldest first."""
+    statement = (
+        select(Event.id)
+        .outerjoin(EventEnrichment, EventEnrichment.event_id == Event.id)
+        .where(Event.status != EventStatus.RETRACTED)
+    )
+    if include_stale_version is not None:
+        statement = statement.where(
+            or_(
+                EventEnrichment.id.is_(None),
+                EventEnrichment.version != include_stale_version,
+            )
+        )
+    else:
+        statement = statement.where(EventEnrichment.id.is_(None))
+    statement = statement.order_by(Event.occurred_at, Event.id).limit(limit)
+    return list((await session.scalars(statement)).all())

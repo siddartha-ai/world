@@ -10,6 +10,7 @@ Severity comes only from the USGS PAGER alert level when USGS published one;
 the magnitude is kept as the native value and never turned into a score.
 """
 
+import re
 from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -263,6 +264,9 @@ class UsgsEarthquakesProvider(BaseProvider[CanonicalEvent | None]):
             "pager_alert": props.alert,
             "network": props.net,
             "source_updated_at": updated_at.isoformat(),
+            # Every network's id for this earthquake ("usgs:<id>"), so reports of it from
+            # another record can be matched (ADR-0021).
+            "cross_reference_ids": _cross_reference_ids(record.external_id, props.ids) or None,
         }
         return CanonicalEvent.model_validate(
             {
@@ -289,6 +293,14 @@ class UsgsEarthquakesProvider(BaseProvider[CanonicalEvent | None]):
                 "attributes": {k: v for k, v in attributes.items() if v is not None},
             }
         )
+
+
+def _cross_reference_ids(external_id: str, ids: str | None) -> list[str]:
+    """USGS's comma-separated ``ids`` (",ci1,us2,") plus the record's own id, namespaced."""
+    found = {external_id, *(part.strip() for part in (ids or "").split(","))}
+    return sorted(
+        f"usgs:{value}" for value in found if re.fullmatch(r"[A-Za-z0-9._-]{1,128}", value)
+    )[:50]
 
 
 __all__ = ["UsgsEarthquakesProvider", "UsgsEarthquakesSettings"]

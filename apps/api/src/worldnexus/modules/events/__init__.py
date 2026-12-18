@@ -10,6 +10,13 @@ from worldnexus.modules.events.ingestion import (
     ingest_provider,
     run_ingestion,
 )
+from worldnexus.modules.events.processing import (
+    PIPELINE_VERSION,
+    ProcessingResult,
+    process_event,
+    process_pending,
+    run_enrichment,
+)
 from worldnexus.modules.events.schemas import (
     CANONICAL_SCHEMA_VERSION,
     CanonicalEvent,
@@ -28,11 +35,13 @@ from worldnexus.modules.events.taxonomy import TAXONOMY, CategoryCode
 
 __all__ = [
     "CANONICAL_SCHEMA_VERSION",
+    "PIPELINE_VERSION",
     "TAXONOMY",
     "CanonicalEvent",
     "CanonicalRuleCode",
     "CategoryCode",
     "IngestionReport",
+    "ProcessingResult",
     "UnresolvedReference",
     "UnresolvedReferencesError",
     "ValidationIssue",
@@ -41,7 +50,10 @@ __all__ = [
     "ingest_provider",
     "load_canonical_event",
     "parse_canonical_event",
+    "process_event",
+    "process_pending",
     "record_canonical_event",
+    "run_enrichment",
     "run_ingestion",
     "validation_issues",
 ]

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0004`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md)) |
+| Status | **Implemented** (migrations `0002`–`0005`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -10,7 +10,9 @@
 
 Tables are named `<module>_<entity>` so you can see which module owns each one.
 The tables ship empty except `events_category`, which migration `0003` seeds with
-WorldNexus's own event taxonomy (ten categories and their subcategories; ADR-0018).
+WorldNexus's own event taxonomy (ten categories and their subcategories; ADR-0018),
+and `geo_country`, which migration `0005` loads with ISO 3166-1
+([iso-3166.md](../data-sources/iso-3166.md); ADR-0021).
 All other rows come only from documented sources ([ADR-0010](../decisions/0010-data-provenance.md)).
 
 ## Conventions (every table)
@@ -101,6 +103,7 @@ erDiagram
         timestamptz occurred_until
         timestamptz first_seen_at
         timestamptz last_updated_at
+        timestamptz last_seen_at
         varchar severity_level "unknown..extreme"
         numeric severity_native
         numeric severity_normalized "0..1"
@@ -163,6 +166,57 @@ erDiagram
         varchar method "source | rule | manual | ai"
     }
 
+    events_event_enrichment {
+        uuid id PK
+        uuid event_id FK "unique"
+        varchar version
+        varchar normalized_title
+        varchar fingerprint "sha256"
+        text_array country_codes
+        varchar primary_country_code
+        varchar location_status
+        text_array identifiers
+        jsonb details
+    }
+
+    events_event_cluster {
+        uuid id PK
+        uuid category_id FK
+        uuid representative_event_id FK
+        int report_count
+        timestamptz first_seen_at
+        timestamptz last_seen_at
+    }
+
+    events_event_cluster_member {
+        uuid id PK
+        uuid cluster_id FK
+        uuid event_id FK "unique"
+        uuid decision_id FK
+    }
+
+    events_dedup_decision {
+        uuid id PK
+        uuid event_id FK
+        uuid candidate_event_id FK
+        varchar outcome "duplicate | near_duplicate | possible_duplicate | distinct"
+        varchar rule
+        numeric score "0..1"
+        jsonb signals
+        varchar rationale
+        bool grouped
+    }
+
+    events_processing_step {
+        uuid id PK
+        uuid event_id FK
+        varchar step
+        varchar pipeline_version
+        varchar summary
+        jsonb details
+        uuid ingestion_run_id FK
+    }
+
     analysis_event_summary {
         uuid id PK
         uuid event_id FK
@@ -210,6 +264,16 @@ erDiagram
     geo_country |o--o{ events_entity : "based in (SET NULL)"
     events_event ||--o{ events_event_relationship : "from (CASCADE)"
     events_event ||--o{ events_event_relationship : "to (CASCADE)"
+    events_event ||--o| events_event_enrichment : "enriched as (CASCADE)"
+    events_event ||--o| events_event_cluster_member : "grouped by (CASCADE)"
+    events_event_cluster ||--o{ events_event_cluster_member : "groups (CASCADE)"
+    events_category ||--o{ events_event_cluster : "classifies (RESTRICT)"
+    events_event |o--o{ events_event_cluster : "represents (SET NULL)"
+    events_dedup_decision |o--o{ events_event_cluster_member : "explains (SET NULL)"
+    events_event ||--o{ events_dedup_decision : "subject / candidate (CASCADE)"
+    events_event ||--o{ events_processing_step : "history (CASCADE)"
+    sources_ingestion_run |o--o{ events_processing_step : "during (SET NULL)"
+    sources_ingestion_run |o--o{ events_dedup_decision : "during (SET NULL)"
     events_event ||--o{ analysis_event_summary : "summarised by (CASCADE)"
     events_event ||--o{ analysis_claim : "claims about (CASCADE)"
     analysis_event_summary |o--o{ analysis_claim : "states (SET NULL)"
@@ -232,8 +296,9 @@ method is decided in Phase 8, and a password hash that nothing writes would be d
 ### geo: places
 
 **`geo_country`** (*countries*). One row per ISO 3166-1 country: alpha-2,
-alpha-3 and numeric codes (each unique, format-checked) and a name. Rows must
-come from a documented source. Boundaries are not stored yet; they arrive in
+alpha-3 and numeric codes (each unique, format-checked) and a name. Migration
+`0005` loads the 249 ISO 3166-1 countries from Debian iso-codes via `pycountry`
+([iso-3166.md](../data-sources/iso-3166.md)), inserting only missing rows. Boundaries are not stored yet; they arrive in
 Phase 3 with a boundary dataset. Event locations and entities point here with `SET NULL`.
 
 ### sources: where data comes from
@@ -276,8 +341,9 @@ subcategory (a composite foreign key `(subcategory_id, category_id) →
 events_category(id, parent_id)` keeps the subcategory inside its category),
 title (never blank), description, status (`active`, `resolved` or
 `retracted`), `occurred_at` and an optional `occurred_until` (which must not
-come before `occurred_at`), `first_seen_at` and `last_updated_at` (which must
-not come before `first_seen_at`) and an optional country. Severity is a
+come before `occurred_at`), `first_seen_at`, `last_updated_at` and `last_seen_at` (when any record of
+the event was last received, changed or not; neither may come before
+`first_seen_at`) and an optional country. Severity is a
 canonical `severity_level` plus the source's own scale (`severity_native` +
 `severity_unit`) and a 0–1 `severity_normalized`; when the score is set the
 level must be its band. Confidence is `confidence_score`, `confidence_level`
@@ -324,6 +390,36 @@ per event), with optional title, publisher, `retrieved_at`, SHA-256
 `content_hash` and the source record the reference came from (`SET NULL`).
 Deleted with its event.
 
+**`events_event_enrichment`** (*event enrichment*). Facts derived from an
+event by the enrichment pipeline, one row per event (ADR-0021,
+[enrichment.md](enrichment.md)): normalized title, its tokens and SHA-256
+`title_key`, the event `fingerprint`, ISO `country_codes`, the event's
+`primary_country_code` and how it was found, `location_status` and
+`usable_for_proximity`, `day_precision`, a source- or rule-identified
+`subcategory`, `organizations`, `persons`, `named_locations`, provider
+`identifiers` (GIN-indexed, like `country_codes`), the rationale in `details`
+(JSONB) and the pipeline `version`. Derived, never source-stated: the event's
+own columns are not changed.
+
+**`events_event_cluster`** (*event clusters*). A group of reports of the same
+real-world event: category, representative (earliest-seen) event,
+`report_count`, `first_occurred_at`, `first_seen_at`, `last_seen_at`.
+**`events_event_cluster_member`** puts each enriched event in exactly one
+cluster (unique `event_id`) and points at the decision that put it there
+(`SET NULL`). Reports keep their own event and source records.
+
+**`events_dedup_decision`** (*deduplication decisions*). Append-only: every
+comparison of an event with a candidate, with `outcome`, the `rule` that
+decided, a 0–1 `score`, the measured `signals` (JSONB), a `rationale`
+sentence, whether it `grouped` the pair (only duplicates and near duplicates
+can), the engine version and the ingestion run.
+
+**`events_processing_step`** (*processing history*). Append-only: one row per
+step an event went through (`created`, `updated`, `retracted`, `enriched`,
+`deduplicated`, `cluster_created` / `_joined` / `_kept` / `_left`, `failed`)
+with the pipeline version, a summary, step `details` (JSONB) and the
+ingestion run.
+
 ### analysis: derived content, kept apart from source data
 
 **`analysis_event_summary`** (*event_summaries*). The summary text for an
@@ -346,9 +442,9 @@ and record. A record used as evidence cannot be deleted.
 
 | Rule | Used for |
 |---|---|
-| `CASCADE` | Rows that only describe their parent: locations, event↔source/entity links, event evidence, relationships, summaries, claims, claim evidence |
+| `CASCADE` | Rows that only describe their parent: locations, event↔source/entity links, event evidence, relationships, enrichment, cluster memberships, dedup decisions, processing history, summaries, claims, claim evidence |
 | `RESTRICT` | Provenance and meaning: a source with records or runs, a record cited by an event or claim, a category in use or with children |
-| `SET NULL` | Optional context: country, ingestion run, a claim's summary, the record behind an entity mention or an evidence reference |
+| `SET NULL` | Optional context: country, ingestion run, a claim's summary, the record behind an entity mention or an evidence reference, a cluster's representative, a membership's decision |
 
 ## Querying from code
 

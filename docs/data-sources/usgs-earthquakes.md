@@ -36,6 +36,10 @@
 ## Notes
 
 - Earthquakes outside the United States are generally listed only from about M4.
+- One earthquake can carry several network ids (USGS `ids`, e.g. `,ci1,us2,`); they
+  are kept as `attributes.cross_reference_ids` (`usgs:<id>`) so the deduplication
+  engine can match reports of it under another id
+  ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)).
 - Automatic solutions are revised (magnitude, location) and later reviewed; each
   revision changes the record's content hash and updates the event in place.
 - **Fixtures:** the sandbox that built the connector could not reach
