@@ -28,16 +28,33 @@ git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
 cp .env.example .env    # then edit .env and set your own POSTGRES_PASSWORD
                         # (URL-safe characters only; also update DATABASE_URL to match)
-make dev                # builds images, starts db, redis, api, web; waits until healthy
+make dev                # builds images, starts db, redis, api, worker, beat, web; waits until healthy
 make migrate            # applies database migrations
 ```
 
 `.env` is git-ignored. Never commit it.
 
-The `api` service also reads `.env`, so data provider settings
-(`PROVIDERS_*`, `PROVIDER_<SLUG>_*`; see [providers.md](providers.md)) set there
-reach it. After adding a provider entry point, rebuild the image (`make dev`)
-so it is installed.
+The `api`, `worker` and `beat` services also read `.env`, so data provider
+settings (`PROVIDERS_*`, `PROVIDER_<SLUG>_*`; see [providers.md](providers.md))
+set there reach them. After adding a provider entry point, rebuild the image
+(`make dev`) so it is installed.
+
+### Ingesting data
+
+Every provider is **off** until you enable it in `.env`, for example
+`PROVIDER_USGS_EARTHQUAKES_ENABLED=true` (the three providers and their terms
+are listed in [data-sources](data-sources/README.md); Open-Meteo's free API is
+for non-commercial use only). Then either:
+
+- restart the background services (`docker compose up -d worker beat`): beat
+  polls each enabled provider on its interval (USGS 5 min, GDELT 15 min,
+  Open-Meteo 1 h) and the worker ingests it; or
+- ingest by hand now: `make ingest SOURCE=usgs-earthquakes` (`SOURCE=--all` for
+  every enabled provider, `ARGS=list` to see them, `ARGS="runs usgs-earthquakes"`
+  for recent runs and their statistics).
+
+Nothing is fetched when the web app or the API is used. A provider that
+returns nothing produces nothing: no placeholder events are ever created.
 
 When `make dev` returns, open:
 
@@ -48,7 +65,7 @@ When `make dev` returns, open:
 | OpenAPI document | http://localhost:8000/api/v1/openapi.json (or `make openapi`) |
 | API liveness | http://localhost:8000/api/v1/health |
 | API readiness (Postgres + Redis) | http://localhost:8000/api/v1/health/ready |
-| Data provider status | http://localhost:8000/api/v1/providers (empty until a provider is added; see [providers.md](providers.md)) |
+| Data provider status | http://localhost:8000/api/v1/providers (metadata, terms, budgets and health of each provider; see [providers.md](providers.md)) |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 
@@ -65,11 +82,15 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make format` | Ruff fix + format; Prettier write |
 | `make migrate` | `alembic upgrade head` |
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
+| `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
+| `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
+| `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
 | `make down` | Stop and remove containers. Data volumes are kept |
 | `make logs` / `make ps` | Follow logs / show status and health |
 
-Editing files under `apps/api/src` reloads the API; editing `apps/web/src`
-hot-reloads the browser.
+Editing files under `apps/api/src` reloads the API (restart `worker` and
+`beat` to pick up changes there); editing `apps/web/src` hot-reloads the
+browser.
 
 After changing dependencies (`pyproject.toml`/`uv.lock` or
 `package.json`/`pnpm-lock.yaml`), run `make dev` again: it rebuilds the images

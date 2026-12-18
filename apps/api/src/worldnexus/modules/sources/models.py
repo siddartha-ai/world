@@ -114,6 +114,11 @@ class IngestionRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     records_updated: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     records_quarantined: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     error_message: Mapped[str | None] = mapped_column(Text)
+    # Any: extra per-run counters (events created/updated/retracted, unchanged
+    # records, duration); a flat JSON object of numbers written by the pipeline.
+    stats: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
 
     source: Mapped[Source] = relationship(back_populates="ingestion_runs")
 
@@ -140,6 +145,7 @@ class IngestionRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "records_created + records_updated + records_quarantined <= records_fetched",
             name="counts_within_fetched",
         ),
+        CheckConstraint("jsonb_typeof(stats) = 'object'", name="stats_object"),
     )
 
 

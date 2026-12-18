@@ -12,7 +12,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from geoalchemy2 import Geography, Geometry
-from sqlalchemy import ColumnElement, and_, func, or_, select, type_coerce
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, type_coerce
 from sqlalchemy.orm import selectinload
 
 from worldnexus.db.repository import Repository
@@ -156,7 +156,29 @@ class EventRepository(Repository[Event]):
         await self.session.flush()
         return link
 
+    async def clear_details(self, event_id: uuid.UUID) -> None:
+        """Delete an event's locations, evidence and entity links before they are rewritten."""
+        for model in (EventLocation, EventEvidence, EventEntity):
+            await self.session.execute(delete(model).where(model.event_id == event_id))
+        await self.session.flush()
+
+    async def linked_source_record_ids(self, event_id: uuid.UUID) -> set[uuid.UUID]:
+        statement = select(EventSource.source_record_id).where(EventSource.event_id == event_id)
+        return set((await self.session.scalars(statement)).all())
+
     # --- reads ------------------------------------------------------------
+
+    async def find_by_origin_record(self, source_record_id: uuid.UUID) -> Event | None:
+        """The event created from this record, if any (at most one: ADR-0020)."""
+        statement = (
+            select(Event)
+            .join(EventSource, EventSource.event_id == Event.id)
+            .where(
+                EventSource.source_record_id == source_record_id,
+                EventSource.role == EventSourceRole.ORIGIN,
+            )
+        )
+        return await self.session.scalar(statement)
 
     async def get_with_details(self, event_id: uuid.UUID) -> Event | None:
         """The event with its categories, locations, sources, entities and evidence loaded."""

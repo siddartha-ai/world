@@ -5,6 +5,19 @@ Provider implementations (``<module>/connectors/<source>.py``) import the
 framework names below; see docs/providers.md.
 """
 
+from worldnexus.modules.sources.ingestion import (
+    RecordOutcome,
+    RunSummary,
+    StoredRecord,
+    content_hash,
+    finish_ingestion_run,
+    previous_window_end,
+    quarantine_record,
+    recent_runs,
+    start_ingestion_run,
+    store_raw_record,
+    sync_source,
+)
 from worldnexus.modules.sources.providers.base import (
     BaseProvider,
     FetchWindow,
@@ -44,6 +57,7 @@ from worldnexus.modules.sources.providers.metadata import (
     AuthKind,
     AuthSpec,
     ProviderDomain,
+    ProviderKind,
     ProviderMetadata,
     RateWindow,
 )
@@ -90,6 +104,7 @@ __all__ = [
     "ProviderDomain",
     "ProviderError",
     "ProviderHTTPError",
+    "ProviderKind",
     "ProviderMetadata",
     "ProviderNotConfiguredError",
     "ProviderRateLimitedError",
@@ -102,15 +117,26 @@ __all__ = [
     "RateWindow",
     "RawRecord",
     "RecordKey",
+    "RecordOutcome",
     "RedisHealthStore",
     "RedisRateLimitBackend",
     "RejectedRecord",
     "ResponseIssue",
     "ResponseTooLargeError",
+    "RunSummary",
+    "StoredRecord",
     "UnknownProviderError",
     "build_provider",
+    "content_hash",
+    "finish_ingestion_run",
     "get_provider_registry",
     "load_provider_config",
+    "previous_window_end",
+    "quarantine_record",
+    "recent_runs",
     "record_keys_for_ids",
     "resolve_valid_record_ids",
+    "start_ingestion_run",
+    "store_raw_record",
+    "sync_source",
 ]

@@ -25,6 +25,8 @@ must not run inside API request handlers.
 
 - Mature, well-documented tooling with retries, routing, and scheduling.
 - Celery is synchronous; tasks use the sync SQLAlchemy engine (see ADR-0004).
+  *Superseded by [ADR-0020](0020-ingestion-pipeline.md): tasks run the async
+  pipeline with `asyncio.run` and the async engine.*
 - Beat must run as a single instance to avoid duplicate schedules.
 
 ## Alternatives considered

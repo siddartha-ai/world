@@ -105,8 +105,8 @@ version, one deployable image, several process roles.
 | Process | Entry point (planned) | Responsibility |
 |---|---|---|
 | `api` | `uvicorn worldnexus.main:create_app --factory` | HTTP API, request validation, auth, read models for the UI **(implemented: dev service in docker-compose.yml)** |
-| `worker` | `celery -A worldnexus.workers.celery_app worker` | Ingestion, normalization, enrichment, AI analysis jobs |
-| `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) |
+| `worker` | `celery -A worldnexus.workers.celery_app worker -Q ingest,default` | Ingestion, normalization, enrichment, AI analysis jobs **(implemented: ingestion, ADR-0020)** |
+| `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider)** |
 | `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
@@ -150,7 +150,7 @@ Cross-cutting, non-domain code lives outside `modules/`:
 - `api/`: app-wide HTTP concerns (middleware, error handlers, response envelope,
   dependencies) and the versioned routers (`api/v1/`) that include module routers
 - `db/`: engine and session factories, declarative base, naming conventions
-- `workers/`: Celery application factory and beat schedule registration
+- `workers/`: Celery application factory and beat schedule registration **(implemented, ADR-0020)**
 
 ### 4.2 Module internal layout
 
@@ -231,8 +231,10 @@ Details: [ADR-0008](../decisions/0008-api-design.md),
 ### 4.4 Data access
 
 - SQLAlchemy 2.x with typed `Mapped[]` declarations.
-- One driver, **psycopg 3**, for both the async API (`create_async_engine`) and
-  synchronous Celery tasks (`create_engine`). URL scheme `postgresql+psycopg://`.
+- One driver, **psycopg 3**, with the async engine (`create_async_engine`) in
+  both the API and Celery tasks, which run the async pipeline with
+  `asyncio.run` ([ADR-0020](../decisions/0020-ingestion-pipeline.md) supersedes the
+  planned sync engine for tasks). URL scheme `postgresql+psycopg://`.
 - GeoAlchemy2 for PostGIS geometry columns. **(implemented)**
 - Schema, ER diagram and table reference: [database.md](database.md)
   **(implemented: migration `0002`)**. UUID v7 keys, UTC `timestamptz`,
@@ -250,10 +252,13 @@ Details: [ADR-0004](../decisions/0004-backend-stack.md),
 ### 4.5 Background processing
 
 - Celery with Redis as broker. Celery beat schedules each source's poll.
+  **(Implemented: one `events.ingest_provider` task per enabled event provider
+  every `poll_interval_seconds`, on the `ingest` queue; ADR-0020.)**
 - Tasks are **idempotent**: re-running an ingestion for the same window never
-  creates duplicates (upserts on `(source_id, external_id)`).
+  creates duplicates (upserts on `(source_id, external_id)`). **(Implemented,
+  plus one event per origin record enforced by a unique index.)**
 - Each poll takes a Redis lock per source so two workers never fetch the same
-  source at once.
+  source at once. **(Implemented.)**
 - Retries use exponential backoff with jitter and respect `Retry-After`.
   **(Implemented in the provider HTTP client, together with per-provider
   request budgets shared through Redis; ADR-0019.)**
@@ -282,6 +287,12 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
   audited against what the source actually published.
 - **Validation failures are quarantined**, logged with the source and reason,
   and never silently dropped or "fixed up" with guessed values.
+- **(Implemented as `ingest_provider` in `modules/events/ingestion.py`,
+  [ADR-0020](../decisions/0020-ingestion-pipeline.md).)** Fetch, validate and
+  normalize per provider; store raw records (unchanged ones skipped, rejected
+  ones quarantined); create, update or retract the record's event; record run
+  statistics in `sources_ingestion_run`. No enrichment step yet. Run by Celery
+  beat or by hand with `python -m worldnexus.ingest`.
 
 ### 5.2 Canonical event model
 

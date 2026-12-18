@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0003`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md)) |
+| Status | **Implemented** (migrations `0002`–`0004`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -69,6 +69,7 @@ erDiagram
         timestamptz started_at
         timestamptz finished_at
         int records_fetched
+        jsonb stats
     }
 
     sources_source_record {
@@ -257,8 +258,11 @@ ingestion job: status, Celery `task_id` (unique), time window, start and
 finish times, and counts (fetched, created, updated, quarantined). CHECK
 constraints keep each run consistent: a run is `running` exactly when
 `finished_at` is null, a failed run has an `error_message`, counts are never
-negative, and created + updated + quarantined never exceeds fetched. If a run
-is deleted, its records stay, with `ingestion_run_id` set to null.
+negative, and created + updated + quarantined never exceeds fetched. `stats`
+(migration `0004`) is a JSON object of further counters written by the
+ingestion pipeline: unchanged records, events created, updated and retracted,
+and duration (ADR-0020). If a run is deleted, its records stay, with
+`ingestion_run_id` set to null.
 
 ### events: what happened, where, involving whom
 
@@ -294,7 +298,9 @@ neighbour) and one on `location::geometry` (lat/lon bounding boxes). Locations a
 **`events_event_source`** (*event_sources*). Provenance. Each row links an
 event to a source record that reports it, with role `origin`,
 `corroborating` or `update`. The same record can be linked to an event only
-once, and each event has at most one `origin`.
+once, and each event has at most one `origin`. A source record is the `origin`
+of at most one event (`uq_events_event_source_origin_record`, migration `0004`),
+so re-ingesting a record can never create a second event.
 
 **`events_entity`** (*entities*). People, organizations, groups, facilities
 and products that events involve. It holds type, name, `aliases` (`text[]`),

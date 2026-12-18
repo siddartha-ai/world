@@ -30,6 +30,16 @@ class SourceRepository(Repository[Source]):
         statement = select(Source).where(Source.is_enabled.is_(True)).order_by(Source.slug)
         return (await self.session.scalars(statement)).all()
 
+    async def upsert_by_slug(self, values: dict[str, Any]) -> uuid.UUID:
+        """Insert the source or update it in place by ``slug``; returns its id."""
+        insert_statement = insert(Source).values(values)
+        statement = insert_statement.on_conflict_do_update(
+            index_elements=[Source.slug],
+            set_={k: insert_statement.excluded[k] for k in values if k != "slug"},
+        ).returning(Source.id)
+        source_id: uuid.UUID = (await self.session.execute(statement)).scalar_one()
+        return source_id
+
 
 @dataclass(frozen=True, slots=True)
 class RunCounts:
@@ -65,20 +75,48 @@ class IngestionRunRepository(Repository[IngestionRun]):
         status: RunStatus,
         counts: RunCounts,
         error_message: str | None = None,
+        stats: dict[str, int] | None = None,
     ) -> IngestionRun:
         """Close a run. The database rejects inconsistent states (see the CHECKs)."""
         if status is RunStatus.RUNNING:
             msg = "finish() needs a terminal status"
             raise ValueError(msg)
+        # Read the clock before changing the row, so an autoflush cannot write a
+        # half-finished run that the CHECK constraints reject.
+        finished_at = await self.session.scalar(select(func.now()))
         run.status = status
-        run.finished_at = await self.session.scalar(select(func.now()))
+        run.finished_at = finished_at
         run.records_fetched = counts.fetched
         run.records_created = counts.created
         run.records_updated = counts.updated
         run.records_quarantined = counts.quarantined
         run.error_message = error_message
+        run.stats = dict(stats or {})
         await self.session.flush()
         return run
+
+    async def last_completed_window_end(self, source_id: uuid.UUID) -> datetime | None:
+        """``window_end`` of the newest run that finished with data (succeeded or partial)."""
+        statement = (
+            select(IngestionRun.window_end)
+            .where(
+                IngestionRun.source_id == source_id,
+                IngestionRun.status.in_([RunStatus.SUCCEEDED, RunStatus.PARTIAL]),
+                IngestionRun.window_end.is_not(None),
+            )
+            .order_by(IngestionRun.started_at.desc())
+            .limit(1)
+        )
+        return await self.session.scalar(statement)
+
+    async def list_recent(self, source_id: uuid.UUID, *, limit: int = 20) -> Sequence[IngestionRun]:
+        statement = (
+            select(IngestionRun)
+            .where(IngestionRun.source_id == source_id)
+            .order_by(IngestionRun.started_at.desc())
+            .limit(limit)
+        )
+        return (await self.session.scalars(statement)).all()
 
     async def latest_for_source(self, source_id: uuid.UUID) -> IngestionRun | None:
         statement = (
@@ -143,6 +181,25 @@ class SourceRecordRepository(Repository[SourceRecord]):
             msg = "upserted source record vanished"
             raise RuntimeError(msg)
         return stored, bool(inserted)
+
+    async def hash_and_status(
+        self, *, source_id: uuid.UUID, external_id: str
+    ) -> tuple[uuid.UUID, str, RecordStatus] | None:
+        """``(id, content_hash, status)`` of a stored record, without loading its payload."""
+        statement = select(SourceRecord.id, SourceRecord.content_hash, SourceRecord.status).where(
+            SourceRecord.source_id == source_id, SourceRecord.external_id == external_id
+        )
+        row = (await self.session.execute(statement)).one_or_none()
+        return None if row is None else (row[0], row[1], row[2])
+
+    async def quarantine(self, record_id: uuid.UUID, errors: list[dict[str, Any]]) -> None:
+        record = await self.session.get(SourceRecord, record_id)
+        if record is None:
+            msg = f"source record {record_id} does not exist"
+            raise LookupError(msg)
+        record.status = RecordStatus.QUARANTINED
+        record.validation_errors = errors
+        await self.session.flush()
 
     async def get_by_external_id(
         self, *, source_id: uuid.UUID, external_id: str

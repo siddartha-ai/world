@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format and provider framework done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework and first ingestion pipeline done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -40,10 +40,11 @@ Backend (`apps/api`)
 - ✅ Structured JSON logging, request ID middleware, centralized error handling (Problem Details), CORS from settings ([ADR-0016](decisions/0016-api-foundation-conventions.md))
 - ✅ `db/` async engine (psycopg 3), declarative base with naming conventions
 - ✅ Async session factory and dependency injection for the API (settings, DB session, Redis)
-- Sync session factory for Celery (with the Celery app)
+- ✅ ~~Sync session factory for Celery~~ Celery tasks run the async pipeline with `asyncio.run` and the async engine instead ([ADR-0020](decisions/0020-ingestion-pipeline.md))
 - ✅ Alembic initialized; first migration ensures the `postgis` extension
 - ✅ `create_app()` factory; `/api/v1/health` and `/api/v1/health/ready` (checks Postgres and Redis); OpenAPI at `/api/v1/openapi.json`
-- Celery app factory with one no-op health task; beat configured
+- ✅ Celery app factory with one no-op health task (`workers.ping`); beat configured from enabled providers ([ADR-0020](decisions/0020-ingestion-pipeline.md))
+- ✅ First ingestion pipeline pulled forward at the project owner's request: GDELT events, USGS earthquakes and Open-Meteo forecasts; raw records, event create/update/retract, de-duplication, run statistics, Celery tasks and `python -m worldnexus.ingest` ([ADR-0020](decisions/0020-ingestion-pipeline.md), [data sources](data-sources/README.md))
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 - ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
@@ -59,7 +60,7 @@ Frontend (`apps/web`)
 Platform
 - ✅ Dev Dockerfiles for api and web in `infra/docker/`; compose services `api`, `web` with health checks ([ADR-0015](decisions/0015-local-dev-environment.md))
 - ✅ `Makefile`: `dev`, `test`, `lint`, `format`, `migrate`, `down`; install guide in `docs/development.md`
-- Compose services `worker`, `beat`
+- ✅ Compose services `worker`, `beat`
 - GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
 - Secret scanning and dependency audit in CI
 - Playwright configured with one smoke test: the app loads and shows API health
@@ -74,10 +75,10 @@ Platform
 
 Goal: real global events, from one public source, on a 3D globe.
 
-- `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017). The provider framework, with per-provider health and the status endpoint, exists (ADR-0019); syncing provider metadata into `sources_source`, Celery tasks, raw record storage and ingestion runs remain.*
-- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017). The canonical event format (Pydantic schema, validation rules, ten-category taxonomy, evidence and confidence) and its storage service exist ([ADR-0018](decisions/0018-canonical-event-format.md), [spec](architecture/canonical-events.md)); updating existing events, de-duplication and routes remain.*
-- First connector. Candidate: USGS earthquake GeoJSON feeds (pending data-source review)
-- Raw payload retention and quarantine for invalid records
+- `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017). The provider framework, with per-provider health and the status endpoint, exists (ADR-0019); syncing provider metadata into `sources_source`, Celery tasks, raw record storage and ingestion runs exist too (ADR-0020).*
+- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017). The canonical event format (Pydantic schema, validation rules, ten-category taxonomy, evidence and confidence) and its storage service exist ([ADR-0018](decisions/0018-canonical-event-format.md), [spec](architecture/canonical-events.md)); updating and retracting events from changed records and de-duplication exist (ADR-0020); routes remain.*
+- ✅ First connectors: USGS earthquake GeoJSON feeds, GDELT 2.0 events and Open-Meteo forecasts, reviewed in [data-sources](data-sources/README.md) (ADR-0020). Real recorded fixtures for USGS and Open-Meteo still to capture (`make record-fixtures`)
+- Raw payload retention policy (quarantine for invalid records exists, ADR-0020)
 - API: list events by bbox/time/category (GeoJSON), event detail with attribution
 - Frontend: `features/globe` with globe.gl (lazy-loaded), `features/events` list + detail panel, time filter, accessible table view
 - Import-contract check for module boundaries enabled in CI
@@ -93,7 +94,7 @@ recorded real responses; e2e test covers "open globe → select event → see so
 
 - `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), empty until a documented source is chosen.*
 - `news` module: articles, publishers, article ↔ event linking
-- Candidate sources to evaluate: GDELT, publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
+- Candidate sources to evaluate: GDELT DOC article API (the GDELT Event Database already feeds events, ADR-0020), publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
 - Globe layers: country boundaries, choropleth by event density
 - Server-side clustering approach decided by measurement (ADR)
 
@@ -105,7 +106,7 @@ boundary layers render; licensing reviewed for every source.
 ## Phase 4: Weather
 
 - `weather` module: observations, forecasts, official alerts as events
-- Candidate sources: NOAA/NWS APIs, Open-Meteo, national meteorological services (terms to be reviewed)
+- Candidate sources: NOAA/NWS APIs, Open-Meteo (its daily forecast already feeds hazard events, ADR-0020), national meteorological services (terms to be reviewed)
 - Time-series storage strategy measured and decided (ADR)
 - Globe: alert polygons; panel: forecast for a selected place
 

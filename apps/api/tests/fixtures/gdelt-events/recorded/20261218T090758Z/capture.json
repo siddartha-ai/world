@@ -1,0 +1,28 @@
+{
+  "provider": "gdelt-events",
+  "captured_at": "2026-12-18T09:07:58.785626+00:00",
+  "note": "Recorded real responses (ADR-0010) by tests/live --record-fixtures.",
+  "env": {
+    "PROVIDER_GDELT_EVENTS_ENABLED": "true"
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt",
+      "status": 200,
+      "content_type": "text/plain",
+      "file": "001.body",
+      "bytes": 319,
+      "sha256": "a24fa553a93798917db74dcb3a6a5aa508ad6282e829b57c0218eb087eb4f199"
+    },
+    {
+      "method": "GET",
+      "url": "https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/20261218091500.export.CSV.zip",
+      "status": 200,
+      "content_type": "application/zip",
+      "file": "002.body",
+      "bytes": 55750,
+      "sha256": "9b798ac6de935938fb996e5f1a9efcdbaa9ea294c74fd30ea97c5f44feca9229"
+    }
+  ]
+}
