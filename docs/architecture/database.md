@@ -2,13 +2,16 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migration `0002`, [ADR-0017](../decisions/0017-initial-domain-schema.md)) |
+| Status | **Implemented** (migrations `0002`–`0003`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md)) |
+| Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
 | Migrations | `apps/api/alembic/versions/` |
 
 Tables are named `<module>_<entity>` so you can see which module owns each one.
-The tables ship empty. Rows come only from documented sources ([ADR-0010](../decisions/0010-data-provenance.md)).
+The tables ship empty except `events_category`, which migration `0003` seeds with
+WorldNexus's own event taxonomy (ten categories and their subcategories; ADR-0018).
+All other rows come only from documented sources ([ADR-0010](../decisions/0010-data-provenance.md)).
 
 ## Conventions (every table)
 
@@ -89,14 +92,31 @@ erDiagram
 
     events_event {
         uuid id PK
-        uuid category_id FK
+        uuid category_id FK "top-level"
+        uuid subcategory_id FK "child of category"
         varchar title
-        varchar status "active | retracted"
+        varchar status "active | resolved | retracted"
         timestamptz occurred_at
         timestamptz occurred_until
+        timestamptz first_seen_at
+        timestamptz last_updated_at
+        varchar severity_level "unknown..extreme"
         numeric severity_native
         numeric severity_normalized "0..1"
+        numeric confidence_score "0..1"
+        varchar confidence_level
+        varchar confidence_method
+        uuid country_id FK
         jsonb attributes
+    }
+
+    events_event_evidence {
+        uuid id PK
+        uuid event_id FK
+        varchar kind
+        varchar uri "unique with event_id"
+        varchar content_hash
+        uuid source_record_id FK
     }
 
     events_event_location {
@@ -175,6 +195,10 @@ erDiagram
     sources_ingestion_run |o--o{ sources_source_record : "fetched (SET NULL)"
     events_category |o--o{ events_category : "parent of (RESTRICT)"
     events_category ||--o{ events_event : "classifies (RESTRICT)"
+    events_category |o--o{ events_event : "subcategory (RESTRICT)"
+    geo_country |o--o{ events_event : "in country (SET NULL)"
+    events_event ||--o{ events_event_evidence : "evidenced by (CASCADE)"
+    sources_source_record |o--o{ events_event_evidence : "cited in (SET NULL)"
     events_event ||--o{ events_event_location : "located at (CASCADE)"
     geo_country |o--o{ events_event_location : "contains (SET NULL)"
     events_event ||--o{ events_event_source : "reported by (CASCADE)"
@@ -242,12 +266,22 @@ is deleted, its records stay, with `ingestion_run_id` set to null.
 (`parent_id`, which may not point at the row itself). A slug such as
 `earthquake` is unique. A category that is in use cannot be deleted.
 
-**`events_event`** (*events*). The canonical event: category, title (never
-blank), description, status (`active` or `retracted`), `occurred_at` and an
-optional `occurred_until` (which must not come before `occurred_at`). Severity
-is stored on the source's own scale (`severity_native` + `severity_unit`) and
-as a 0–1 `severity_normalized`. Category-specific fields go in `attributes`,
-a JSONB object. Indexes cover time, category + time, and active events by time.
+**`events_event`** (*events*). The canonical event
+([specification](canonical-events.md)): a top-level category and an optional
+subcategory (a composite foreign key `(subcategory_id, category_id) →
+events_category(id, parent_id)` keeps the subcategory inside its category),
+title (never blank), description, status (`active`, `resolved` or
+`retracted`), `occurred_at` and an optional `occurred_until` (which must not
+come before `occurred_at`), `first_seen_at` and `last_updated_at` (which must
+not come before `first_seen_at`) and an optional country. Severity is a
+canonical `severity_level` plus the source's own scale (`severity_native` +
+`severity_unit`) and a 0–1 `severity_normalized`; when the score is set the
+level must be its band. Confidence is `confidence_score`, `confidence_level`
+(matching the score's band), `confidence_method` and `confidence_assessed_at`,
+all set or all null, with an optional rationale and a model name that AI
+assessments must give. Category-specific fields go in `attributes`, a JSONB
+object. Indexes cover time, category + time, subcategory, country, and
+non-retracted events by time.
 
 **`events_event_location`** (*event_locations*). The points of an event,
 stored as `geography(Point, 4326)` with a precision (`exact`, `city`,
@@ -278,6 +312,12 @@ It is deleted when either the event or the entity is deleted.
 an optional confidence. An event cannot relate to itself, and a row is unique
 per pair and type.
 
+**`events_event_evidence`** (*event evidence*). A web page, bulletin,
+document, image or dataset cited for an event by `uri` (http(s) only, unique
+per event), with optional title, publisher, `retrieved_at`, SHA-256
+`content_hash` and the source record the reference came from (`SET NULL`).
+Deleted with its event.
+
 ### analysis: derived content, kept apart from source data
 
 **`analysis_event_summary`** (*event_summaries*). The summary text for an
@@ -300,9 +340,9 @@ and record. A record used as evidence cannot be deleted.
 
 | Rule | Used for |
 |---|---|
-| `CASCADE` | Rows that only describe their parent: locations, event↔source/entity links, relationships, summaries, claims, evidence |
+| `CASCADE` | Rows that only describe their parent: locations, event↔source/entity links, event evidence, relationships, summaries, claims, claim evidence |
 | `RESTRICT` | Provenance and meaning: a source with records or runs, a record cited by an event or claim, a category in use or with children |
-| `SET NULL` | Optional context: country, ingestion run, a claim's summary, the record behind an entity mention |
+| `SET NULL` | Optional context: country, ingestion run, a claim's summary, the record behind an entity mention or an evidence reference |
 
 ## Querying from code
 
@@ -317,7 +357,11 @@ commit, so the caller owns the transaction. Spatial helpers live in
 | `nearest(lat=, lon=, filters=)` | KNN `<->` on primary locations | Returns `(event, distance_m)` |
 
 `EventFilter` adds a half-open time window `[start, end)`, a category, a
-limit, and whether to include retracted events.
+limit, and whether to include retracted events (resolved events are always included).
+
+Canonical events are written and read with `record_canonical_event` and
+`load_canonical_event` from `worldnexus.modules.events`, which map a
+`CanonicalEvent` to and from these rows ([canonical-events.md](canonical-events.md)).
 
 PostGIS silently wraps out-of-range coordinates (latitude 95 becomes 85), so
 `worldnexus.db.spatial.geography_point` rejects them before they reach the database.
