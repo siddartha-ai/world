@@ -8,7 +8,7 @@ WEB_RUN := $(COMPOSE) run --rm --no-deps web
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
-	format format-api format-web check-env
+	format format-api format-web openapi check-env
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -20,7 +20,7 @@ dev: check-env ## Build and start db, redis, api and web; wait until all are hea
 	$(COMPOSE) up --build --detach --wait --renew-anon-volumes
 	@echo ""
 	@echo "  Web:  http://localhost:5173  (or WEB_PORT from .env)"
-	@echo "  API:  http://localhost:8000/docs  (or API_PORT; readiness: /health/ready)"
+	@echo "  API:  http://localhost:8000/api/v1/docs  (or API_PORT; readiness: /api/v1/health/ready)"
 	@echo "  Logs: make logs    Stop: make down"
 
 down: ## Stop and remove containers (named data volumes are kept)
@@ -60,3 +60,6 @@ format-api: check-env
 
 format-web: check-env
 	$(WEB_RUN) pnpm format
+
+openapi: check-env ## Print the OpenAPI document (JSON) to stdout
+	@$(API_RUN) python -m worldnexus.openapi

@@ -40,7 +40,7 @@ under emulation: slow, and with platform warnings on every start.
    `pnpm` on the host are optional, for editor integration.
 4. **Health checks gate start-up.** `db` is healthy only when the real
    database answers a query over TCP; `redis` on `PING`; `api` on
-   `/health/live`; `web` on its index page. `api` waits for healthy `db` and
+   `/api/v1/health` (was `/health/live`; see ADR-0016); `web` on its index page. `api` waits for healthy `db` and
    `redis`; `make dev` waits for all four.
 5. Images are pinned to a minor version (`redis:8.12`, `python:3.13`,
    `node:24`); application dependencies are pinned exactly in `uv.lock` and

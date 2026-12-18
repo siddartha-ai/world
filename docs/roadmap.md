@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-17 |
-| Current phase | **Phase 1 in progress** (local dev environment done) |
+| Last updated | 2026-12-18 |
+| Current phase | **Phase 1 in progress** (local dev environment and API foundation done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -37,11 +37,12 @@ Goal: a thin, end-to-end slice through every layer, with CI, but no domain featu
 Backend (`apps/api`)
 - ✅ `pyproject.toml` with uv, Ruff, mypy strict, Pytest
 - ✅ `core/settings.py` (pydantic-settings)
-- Structured logging, error handling (Problem Details)
+- ✅ Structured JSON logging, request ID middleware, centralized error handling (Problem Details), CORS from settings ([ADR-0016](decisions/0016-api-foundation-conventions.md))
 - ✅ `db/` async engine (psycopg 3), declarative base with naming conventions
-- Session factories (async for the API, sync for Celery)
+- ✅ Async session factory and dependency injection for the API (settings, DB session, Redis)
+- Sync session factory for Celery (with the Celery app)
 - ✅ Alembic initialized; first migration ensures the `postgis` extension
-- ✅ `create_app()` factory; `/health/live` and `/health/ready` (checks Postgres and Redis)
+- ✅ `create_app()` factory; `/api/v1/health` and `/api/v1/health/ready` (checks Postgres and Redis); OpenAPI at `/api/v1/openapi.json`
 - Celery app factory with one no-op health task; beat configured
 - ✅ Test asserting `.env.example` matches `Settings` fields
 

@@ -13,7 +13,7 @@ Template: [0000-template.md](0000-template.md).
 | [0005](0005-postgresql-postgis.md) | PostgreSQL with PostGIS as the system of record | Accepted |
 | [0006](0006-redis-celery.md) | Redis and Celery for background work | Accepted |
 | [0007](0007-frontend-stack.md) | Frontend: React, TypeScript, Vite, Tailwind, shadcn/ui, globe.gl | Accepted |
-| [0008](0008-api-design.md) | REST API conventions | Accepted |
+| [0008](0008-api-design.md) | REST API conventions | Accepted (health paths amended by 0016) |
 | [0009](0009-testing-strategy.md) | Testing strategy: Pytest, Vitest, Playwright | Accepted |
 | [0010](0010-data-provenance.md) | Data provenance and the no-fabricated-data rule | Accepted |
 | [0011](0011-configuration-and-secrets.md) | Configuration and secrets via environment | Accepted |
@@ -21,6 +21,7 @@ Template: [0000-template.md](0000-template.md).
 | [0013](0013-developer-tooling.md) | Developer tooling: uv, pnpm, Ruff, mypy, ESLint, Prettier | Accepted |
 | [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed |
 | [0015](0015-local-dev-environment.md) | Containerized local development on multi-arch images | Accepted |
+| [0016](0016-api-foundation-conventions.md) | API foundation: responses, errors, request IDs, logging, DI | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.
