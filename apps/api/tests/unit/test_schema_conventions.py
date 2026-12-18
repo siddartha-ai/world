@@ -29,6 +29,12 @@ ALLOWED_JSONB = {
     ("events_event_enrichment", "details"),
     ("events_dedup_decision", "signals"),
     ("events_processing_step", "details"),
+    # Stage outputs and per-method facts of the processing pipeline (ADR-0024).
+    ("analysis_stage_run", "output"),
+    ("analysis_record_content", "original_fields"),
+    ("analysis_classification", "details"),
+    ("analysis_extracted_entity", "attributes"),
+    ("analysis_event_link", "evidence"),
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)
@@ -38,8 +44,8 @@ def _module(table_name: str) -> str:
     return table_name.split("_", 1)[0]
 
 
-def test_twenty_one_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 21
+def test_twenty_nine_tables_all_module_prefixed() -> None:
+    assert len(TABLES) == 29
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

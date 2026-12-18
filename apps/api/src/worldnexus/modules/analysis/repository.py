@@ -2,12 +2,33 @@
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, delete, func, or_, select, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from worldnexus.db.repository import Repository
-from worldnexus.modules.analysis.models import Claim, ClaimEvidence, EventSummary
+from worldnexus.modules.analysis.models import (
+    Claim,
+    ClaimEvidence,
+    Classification,
+    EventLink,
+    EventSummary,
+    EvidencePassage,
+    EvidenceStance,
+    ExtractedEntity,
+    JobStatus,
+    PipelineCursor,
+    ProcessingJob,
+    Producer,
+    RecordContent,
+    StageRun,
+    StageStatus,
+)
 
 
 class EventSummaryRepository(Repository[EventSummary]):
@@ -58,3 +79,455 @@ class ClaimRepository(Repository[Claim]):
             .order_by(Claim.created_at)
         )
         return (await self.session.scalars(statement)).all()
+
+
+# --- intelligence processing pipeline (ADR-0024) --------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class JobKey:
+    source_record_id: uuid.UUID
+    content_hash: str
+
+
+class CursorRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, name: str) -> tuple[datetime, uuid.UUID] | None:
+        row = await self.session.scalar(select(PipelineCursor).where(PipelineCursor.name == name))
+        if row is None or row.position_at is None or row.position_id is None:
+            return None
+        return (row.position_at, row.position_id)
+
+    async def set(self, name: str, position: tuple[datetime, uuid.UUID]) -> None:
+        statement = pg_insert(PipelineCursor).values(
+            name=name, position_at=position[0], position_id=position[1]
+        )
+        statement = statement.on_conflict_do_update(
+            index_elements=[PipelineCursor.name],
+            set_={
+                "position_at": statement.excluded.position_at,
+                "position_id": statement.excluded.position_id,
+            },
+        )
+        await self.session.execute(statement)
+
+
+class JobRepository(Repository[ProcessingJob]):
+    model = ProcessingJob
+
+    async def enqueue(
+        self, keys: Sequence[JobKey], *, pipeline_version: str, max_attempts: int, now: datetime
+    ) -> int:
+        """Insert a pending job per key unless one exists for that content and version."""
+        if not keys:
+            return 0
+        statement = (
+            pg_insert(ProcessingJob)
+            .values(
+                [
+                    {
+                        "source_record_id": key.source_record_id,
+                        "content_hash": key.content_hash,
+                        "pipeline_version": pipeline_version,
+                        "max_attempts": max_attempts,
+                        "next_attempt_at": now,
+                    }
+                    for key in keys
+                ]
+            )
+            .on_conflict_do_nothing(constraint="uq_analysis_processing_job_record_version")
+            .returning(ProcessingJob.id)
+        )
+        return len((await self.session.execute(statement)).all())
+
+    async def claim(
+        self, *, limit: int, now: datetime, worker: str, stale_after: timedelta
+    ) -> list[uuid.UUID]:
+        """Lock up to ``limit`` due jobs for this worker (``FOR UPDATE SKIP LOCKED``).
+
+        Due: pending or failed with ``next_attempt_at`` passed, or running but
+        locked longer than ``stale_after`` (a worker that died mid-job).
+        """
+        due = (
+            select(ProcessingJob.id)
+            .where(
+                or_(
+                    and_(
+                        ProcessingJob.status.in_([JobStatus.PENDING, JobStatus.FAILED]),
+                        ProcessingJob.next_attempt_at <= now,
+                    ),
+                    and_(
+                        ProcessingJob.status == JobStatus.RUNNING,
+                        ProcessingJob.locked_at < now - stale_after,
+                    ),
+                )
+            )
+            .order_by(ProcessingJob.next_attempt_at, ProcessingJob.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        )
+        statement = (
+            update(ProcessingJob)
+            .where(ProcessingJob.id.in_(due.scalar_subquery()))
+            .values(
+                status=JobStatus.RUNNING,
+                locked_at=now,
+                locked_by=worker[:200],
+                attempts=ProcessingJob.attempts + 1,
+                started_at=func.coalesce(ProcessingJob.started_at, now),
+            )
+            .returning(ProcessingJob.id)
+            .execution_options(synchronize_session=False)
+        )
+        return sorted(row[0] for row in (await self.session.execute(statement)).all())
+
+    async def finish(
+        self,
+        job_id: uuid.UUID,
+        *,
+        status: JobStatus,
+        now: datetime,
+        error: str | None = None,
+        error_stage: str | None = None,
+        next_attempt_at: datetime | None = None,
+    ) -> None:
+        values: dict[str, object] = {
+            "status": status,
+            "locked_at": None,
+            "locked_by": None,
+            "last_error": error,
+            "last_error_stage": error_stage,
+        }
+        if status in {JobStatus.SUCCEEDED, JobStatus.DEAD, JobStatus.SUPERSEDED}:
+            values["finished_at"] = now
+        if next_attempt_at is not None:
+            values["next_attempt_at"] = next_attempt_at
+        await self.session.execute(
+            update(ProcessingJob)
+            .where(ProcessingJob.id == job_id)
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def requeue(self, job_ids: Sequence[uuid.UUID], *, now: datetime) -> int:
+        """Failed or dead jobs back to pending, due now. Attempts start again."""
+        if not job_ids:
+            return 0
+        statement = (
+            update(ProcessingJob)
+            .where(
+                ProcessingJob.id.in_(list(job_ids)),
+                ProcessingJob.status.in_([JobStatus.FAILED, JobStatus.DEAD]),
+            )
+            .values(
+                status=JobStatus.PENDING,
+                attempts=0,
+                next_attempt_at=now,
+                finished_at=None,
+            )
+            .returning(ProcessingJob.id)
+            .execution_options(synchronize_session=False)
+        )
+        return len((await self.session.execute(statement)).all())
+
+    async def ids_with_status(self, status: JobStatus, *, limit: int) -> list[uuid.UUID]:
+        statement = (
+            select(ProcessingJob.id)
+            .where(ProcessingJob.status == status)
+            .order_by(ProcessingJob.updated_at, ProcessingJob.id)
+            .limit(limit)
+        )
+        return list((await self.session.scalars(statement)).all())
+
+    async def counts_by_status(self) -> dict[str, int]:
+        statement = select(ProcessingJob.status, func.count()).group_by(ProcessingJob.status)
+        return {row[0].value: row[1] for row in (await self.session.execute(statement)).all()}
+
+    async def oldest_due(self, now: datetime) -> datetime | None:
+        statement = select(func.min(ProcessingJob.created_at)).where(
+            ProcessingJob.status == JobStatus.PENDING, ProcessingJob.next_attempt_at <= now
+        )
+        return await self.session.scalar(statement)
+
+    async def finished_since(self, since: datetime) -> dict[str, int]:
+        statement = (
+            select(ProcessingJob.status, func.count())
+            .where(ProcessingJob.finished_at >= since)
+            .group_by(ProcessingJob.status)
+        )
+        return {row[0].value: row[1] for row in (await self.session.execute(statement)).all()}
+
+    async def last_finished(self, status: JobStatus) -> datetime | None:
+        return await self.session.scalar(
+            select(func.max(ProcessingJob.finished_at)).where(ProcessingJob.status == status)
+        )
+
+    async def page(
+        self,
+        *,
+        statuses: Sequence[JobStatus] | None,
+        before: tuple[datetime, uuid.UUID] | None,
+        limit: int,
+    ) -> Sequence[ProcessingJob]:
+        """Jobs newest change first, keyset-paginated on ``(updated_at, id)``."""
+        statement = select(ProcessingJob)
+        if statuses:
+            statement = statement.where(ProcessingJob.status.in_(list(statuses)))
+        if before is not None:
+            statement = statement.where(
+                tuple_(ProcessingJob.updated_at, ProcessingJob.id) < tuple_(*before)
+            )
+        statement = statement.order_by(
+            ProcessingJob.updated_at.desc(), ProcessingJob.id.desc()
+        ).limit(limit)
+        return (await self.session.scalars(statement)).all()
+
+
+class StageRunRepository(Repository[StageRun]):
+    model = StageRun
+
+    async def latest_successes(self, job_id: uuid.UUID) -> dict[str, StageRun]:
+        """The latest succeeded or skipped run of each stage of ``job_id``."""
+        statement = (
+            select(StageRun)
+            .where(
+                StageRun.job_id == job_id,
+                StageRun.status.in_([StageStatus.SUCCEEDED, StageStatus.SKIPPED]),
+            )
+            .order_by(StageRun.created_at, StageRun.id)
+        )
+        return {run.stage: run for run in (await self.session.scalars(statement)).all()}
+
+    async def for_job(self, job_id: uuid.UUID) -> Sequence[StageRun]:
+        statement = (
+            select(StageRun)
+            .where(StageRun.job_id == job_id)
+            .order_by(StageRun.created_at, StageRun.id)
+        )
+        return (await self.session.scalars(statement)).all()
+
+    async def failures_since(self, since: datetime) -> dict[str, int]:
+        statement = (
+            select(StageRun.stage, func.count())
+            .where(StageRun.status == StageStatus.FAILED, StageRun.created_at >= since)
+            .group_by(StageRun.stage)
+        )
+        return {row[0]: row[1] for row in (await self.session.execute(statement)).all()}
+
+    async def durations_since(self, since: datetime) -> dict[str, tuple[int, float]]:
+        """stage -> (runs, mean duration in ms) for successful runs since ``since``."""
+        statement = (
+            select(StageRun.stage, func.count(), func.avg(StageRun.duration_ms))
+            .where(StageRun.status == StageStatus.SUCCEEDED, StageRun.created_at >= since)
+            .group_by(StageRun.stage)
+        )
+        return {
+            row[0]: (row[1], float(row[2] or 0))
+            for row in (await self.session.execute(statement)).all()
+        }
+
+
+class ContentRepository:
+    """Record content and what was derived from it: classification and entities."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def store(
+        self,
+        *,
+        job_id: uuid.UUID,
+        source_record_id: uuid.UUID,
+        content_hash: str,
+        original_fields: list[dict[str, Any]],  # Any: JSON objects
+        normalized_text: str,
+        normalized_hash: str,
+        language: str,
+    ) -> RecordContent:
+        """Store the content of ``job_id`` (replacing a partial earlier attempt's) as the
+        record's current content; older contents of the record and their passages stop
+        being current."""
+        existing = await self.session.scalar(
+            select(RecordContent).where(RecordContent.job_id == job_id)
+        )
+        if existing is not None:
+            await self.session.delete(existing)
+            await self.session.flush()
+        await self.session.execute(
+            update(RecordContent)
+            .where(RecordContent.source_record_id == source_record_id, RecordContent.is_current)
+            .values(is_current=False)
+            .execution_options(synchronize_session=False)
+        )
+        await self.session.execute(
+            update(EvidencePassage)
+            .where(EvidencePassage.source_record_id == source_record_id, EvidencePassage.is_current)
+            .values(is_current=False)
+            .execution_options(synchronize_session=False)
+        )
+        content = RecordContent(
+            job_id=job_id,
+            source_record_id=source_record_id,
+            content_hash=content_hash,
+            original_fields=original_fields,
+            normalized_text=normalized_text,
+            normalized_hash=normalized_hash,
+            language=language,
+            is_current=True,
+        )
+        self.session.add(content)
+        await self.session.flush()
+        return content
+
+    async def get(self, content_id: uuid.UUID) -> RecordContent | None:
+        return await self.session.get(RecordContent, content_id)
+
+    async def store_classification(self, *, content_id: str, **values: Any) -> None:
+        statement = pg_insert(Classification).values(content_id=uuid.UUID(content_id), **values)
+        statement = statement.on_conflict_do_update(
+            index_elements=[Classification.content_id], set_=values
+        )
+        await self.session.execute(statement)
+
+    async def replace_entities(self, content_id: str, rows: Sequence[dict[str, Any]]) -> None:
+        key = uuid.UUID(content_id)
+        await self.session.execute(delete(ExtractedEntity).where(ExtractedEntity.content_id == key))
+        if rows:
+            await self.session.execute(
+                pg_insert(ExtractedEntity).values([{**row, "content_id": key} for row in rows])
+            )
+
+    async def records_with_text(
+        self, normalized_hash: str, *, exclude_record: uuid.UUID, limit: int = 50
+    ) -> list[uuid.UUID]:
+        statement = (
+            select(RecordContent.source_record_id)
+            .where(
+                RecordContent.normalized_hash == normalized_hash,
+                RecordContent.is_current,
+                RecordContent.source_record_id != exclude_record,
+            )
+            .order_by(RecordContent.source_record_id)
+            .limit(limit)
+        )
+        return list((await self.session.scalars(statement)).all())
+
+
+class PassageRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def replace_for_content(self, content_id: str, rows: Sequence[dict[str, Any]]) -> None:
+        key = uuid.UUID(content_id)
+        await self.session.execute(delete(EvidencePassage).where(EvidencePassage.content_id == key))
+        if rows:
+            await self.session.execute(
+                pg_insert(EvidencePassage).values([{**row, "content_id": key} for row in rows])
+            )
+
+    async def current_for_events(
+        self, event_ids: Sequence[uuid.UUID], *, limit: int
+    ) -> Sequence[EvidencePassage]:
+        if not event_ids:
+            return []
+        statement = (
+            select(EvidencePassage)
+            .where(EvidencePassage.event_id.in_(list(event_ids)), EvidencePassage.is_current)
+            .order_by(
+                EvidencePassage.published_at.desc().nulls_last(),
+                EvidencePassage.source_record_id,
+                EvidencePassage.passage_index,
+            )
+            .limit(limit)
+        )
+        return (await self.session.scalars(statement)).all()
+
+    async def for_content(self, content_id: uuid.UUID) -> Sequence[EvidencePassage]:
+        statement = (
+            select(EvidencePassage)
+            .where(EvidencePassage.content_id == content_id)
+            .order_by(EvidencePassage.passage_index)
+        )
+        return (await self.session.scalars(statement)).all()
+
+
+class LinkRepository(Repository[EventLink]):
+    model = EventLink
+
+    async def add_links(self, rows: Sequence[dict[str, Any]]) -> None:
+        """Insert links; a link already found by the same rule version is kept as it is."""
+        if not rows:
+            return
+        await self.session.execute(
+            pg_insert(EventLink)
+            .values(list(rows))
+            .on_conflict_do_nothing(constraint="uq_analysis_event_link_pair")
+        )
+
+    async def for_event(self, event_id: uuid.UUID) -> Sequence[EventLink]:
+        statement = (
+            select(EventLink)
+            .where(or_(EventLink.from_event_id == event_id, EventLink.to_event_id == event_id))
+            .order_by(EventLink.score.desc(), EventLink.id)
+        )
+        return (await self.session.scalars(statement)).all()
+
+
+class SummaryRepository:
+    """Summaries with one claim per sentence, each claim citing its source records."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def store(
+        self,
+        *,
+        event_id: uuid.UUID,
+        language: str,
+        producer: Producer,
+        model_provider: str | None,
+        model_name: str,
+        prompt_version: str,
+        generated_at: datetime,
+        sentences: Sequence[tuple[str, Sequence[tuple[uuid.UUID, str | None]]]],
+    ) -> EventSummary:
+        summary = await EventSummaryRepository(self.session).add_current(
+            EventSummary(
+                event_id=event_id,
+                language=language,
+                summary_text=" ".join(text for text, _ in sentences)[:20000],
+                producer=producer,
+                model_provider=model_provider,
+                model_name=model_name,
+                prompt_version=prompt_version,
+                generated_at=generated_at,
+            )
+        )
+        for text, citations in sentences:
+            claim = Claim(
+                event_id=event_id,
+                summary_id=summary.id,
+                statement=text[:2000],
+                producer=producer,
+                model_name=model_name,
+                prompt_version=prompt_version,
+            )
+            self.session.add(claim)
+            await self.session.flush()
+            seen: set[uuid.UUID] = set()
+            for record_id, excerpt in citations:
+                if record_id in seen:
+                    continue
+                seen.add(record_id)
+                self.session.add(
+                    ClaimEvidence(
+                        claim_id=claim.id,
+                        source_record_id=record_id,
+                        stance=EvidenceStance.SUPPORTS,
+                        excerpt=excerpt[:2000] if excerpt and excerpt.strip() else None,
+                    )
+                )
+        await self.session.flush()
+        return summary

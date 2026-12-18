@@ -3,12 +3,15 @@
 Started by the ``worker`` and ``beat`` compose services::
 
     celery -A worldnexus.workers.celery_app worker -Q ingest,default
+    celery -A worldnexus.workers.celery_app worker -Q analysis   # analysis-worker service
     celery -A worldnexus.workers.celery_app beat
 
 Tasks are defined with ``shared_task`` in each module's ``tasks.py`` and listed
 in ``TASK_MODULES``. Beat polls each **enabled** event provider every
 ``poll_interval_seconds`` (its metadata, or ``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``).
 Providers are polled only here, in the background, never from API requests.
+Beat also runs the intelligence processing pipeline every
+``ANALYSIS_PIPELINE_INTERVAL_SECONDS`` on the ``analysis`` queue (ADR-0024).
 """
 
 from typing import Any, Final
@@ -22,8 +25,14 @@ from worldnexus.core.settings import Settings, get_settings
 from worldnexus.modules.events import event_providers
 from worldnexus.modules.sources import load_provider_config
 
-TASK_MODULES: Final = ("worldnexus.workers.tasks", "worldnexus.modules.events.tasks")
+TASK_MODULES: Final = (
+    "worldnexus.workers.tasks",
+    "worldnexus.modules.events.tasks",
+    "worldnexus.modules.analysis.tasks",
+)
 INGEST_QUEUE: Final = "ingest"
+ANALYSIS_QUEUE: Final = "analysis"
+ANALYSIS_TASK: Final = "analysis.run_pipeline"
 DEFAULT_QUEUE: Final = "default"
 INGEST_TASK: Final = "events.ingest_provider"
 # A run that cannot finish in this time is stopped (budget waits and timeouts are bounded).
@@ -53,6 +62,13 @@ def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             # A poll that waited longer than one interval is pointless: the next one is due.
             "options": {"queue": INGEST_QUEUE, "expires": float(interval)},
         }
+    if settings.analysis_pipeline_enabled:
+        every = float(settings.analysis_pipeline_interval_seconds)
+        schedule["analysis:pipeline"] = {
+            "task": ANALYSIS_TASK,
+            "schedule": every,
+            "options": {"queue": ANALYSIS_QUEUE, "expires": every},
+        }
     return schedule
 
 
@@ -62,7 +78,10 @@ def celery_config(settings: Settings) -> dict[str, Any]:
         "broker_connection_retry_on_startup": True,
         "task_ignore_result": True,  # reports go to the ingestion run table and the logs
         "task_default_queue": DEFAULT_QUEUE,
-        "task_routes": {"events.*": {"queue": INGEST_QUEUE}},
+        "task_routes": {
+            "events.*": {"queue": INGEST_QUEUE},
+            "analysis.*": {"queue": ANALYSIS_QUEUE},
+        },
         "task_acks_late": True,
         "task_reject_on_worker_lost": True,
         "worker_prefetch_multiplier": 1,

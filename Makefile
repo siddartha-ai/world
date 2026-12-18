@@ -8,7 +8,7 @@ WEB_RUN := $(COMPOSE) run --rm --no-deps web
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
-	format format-api format-web openapi check-env ingest test-live record-fixtures
+	format format-api format-web openapi check-env ingest analyze test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -16,7 +16,7 @@ help: ## Show available commands
 check-env:
 	@test -f .env || { echo "Missing .env. Run: cp .env.example .env  (then set your own local password)"; exit 1; }
 
-dev: check-env ## Build and start db, redis, api, worker, beat and web; wait until all are healthy
+dev: check-env ## Build and start db, redis, api, worker, analysis-worker, beat and web; wait until all are healthy
 	$(COMPOSE) up --build --detach --wait --renew-anon-volumes
 	@echo ""
 	@echo "  Web:  http://localhost:5173  (or WEB_PORT from .env)"
@@ -68,6 +68,9 @@ openapi: check-env ## Print the OpenAPI document (JSON) to stdout
 ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or SOURCE=--all, or ARGS=list)
 	$(COMPOSE) up --detach --wait redis
 	$(API_RUN) python -m worldnexus.ingest $(if $(ARGS),$(ARGS),run $(or $(SOURCE),--all))
+
+analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead")
+	$(API_RUN) python -m worldnexus.analyze $(if $(ARGS),$(ARGS),run)
 
 test-live: check-env ## Optional: one real request to each provider (needs internet; spends quota)
 	$(API_RUN) pytest tests/live --run-live

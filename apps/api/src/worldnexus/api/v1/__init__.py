@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from worldnexus.api.responses import PROBLEM_RESPONSES
 from worldnexus.api.v1 import health
+from worldnexus.modules.analysis import router as analysis_router
 from worldnexus.modules.sources import router as sources_router
 
 API_V1_PREFIX = "/api/v1"
@@ -14,3 +15,4 @@ API_V1_PREFIX = "/api/v1"
 router = APIRouter(prefix=API_V1_PREFIX, responses=PROBLEM_RESPONSES)
 router.include_router(health.router)
 router.include_router(sources_router.router)
+router.include_router(analysis_router.router)

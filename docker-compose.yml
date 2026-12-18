@@ -98,7 +98,13 @@ services:
     <<: *backend
     command: ["celery", "-A", "worldnexus.workers.celery_app", "worker", "--queues", "ingest,default", "--concurrency", "2", "--loglevel", "INFO"]
 
-  # Schedules a poll for every enabled provider. Exactly one beat may run.
+  # The intelligence processing pipeline (ADR-0014, ADR-0024), on its own queue so
+  # slow analysis (or a slow language model) never delays ingestion.
+  analysis-worker:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "worker", "--queues", "analysis", "--concurrency", "1", "--loglevel", "INFO"]
+
+  # Schedules a poll for every enabled provider and the analysis pipeline. Exactly one beat may run.
   beat:
     <<: *backend
     command: ["celery", "-A", "worldnexus.workers.celery_app", "beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO"]
