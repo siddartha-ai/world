@@ -6,6 +6,7 @@ Foreign keys out of this module go only to the spine modules ``geo`` and
 ``sources``, by table name, without importing their classes.
 """
 
+import itertools
 import uuid
 from datetime import datetime
 from decimal import Decimal
@@ -18,6 +19,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Numeric,
     String,
@@ -33,8 +35,67 @@ from worldnexus.db.types import non_blank, text_enum, unit_interval
 
 
 class EventStatus(StrEnum):
-    ACTIVE = "active"
+    ACTIVE = "active"  # happening now, or still relevant
+    RESOLVED = "resolved"  # over: the source reports it ended or was lifted
     RETRACTED = "retracted"  # the source withdrew it; kept for audit, hidden by default
+
+
+class SeverityLevel(StrEnum):
+    """Canonical severity, after the OASIS CAP 1.2 severity scale.
+
+    When ``severity_normalized`` is known, the level must match its band
+    (see ``SEVERITY_BANDS``); the database enforces the same rule.
+    """
+
+    UNKNOWN = "unknown"
+    MINOR = "minor"
+    MODERATE = "moderate"
+    SEVERE = "severe"
+    EXTREME = "extreme"
+
+
+class ConfidenceLevel(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ConfidenceMethod(StrEnum):
+    SOURCE = "source"  # stated by the provider (e.g. a reviewed/automatic flag)
+    RULE = "rule"  # deterministic scoring rule, e.g. corroborating source count
+    MANUAL = "manual"  # set by a maintainer
+    AI = "ai"  # model-assessed; must name the model (ADR-0010)
+
+
+class EvidenceKind(StrEnum):
+    WEB_PAGE = "web_page"  # an official page about the event
+    BULLETIN = "bulletin"  # an official bulletin, advisory or warning
+    DOCUMENT = "document"  # a report or PDF
+    IMAGE = "image"  # a photo, map or satellite image
+    DATASET = "dataset"  # a data file or API resource
+
+
+# Lower bounds of each band on the 0-1 scale; a band runs up to the next bound.
+SEVERITY_BANDS: tuple[tuple[str, SeverityLevel], ...] = (
+    ("0", SeverityLevel.MINOR),
+    ("0.25", SeverityLevel.MODERATE),
+    ("0.5", SeverityLevel.SEVERE),
+    ("0.75", SeverityLevel.EXTREME),
+)
+CONFIDENCE_BANDS: tuple[tuple[str, ConfidenceLevel], ...] = (
+    ("0", ConfidenceLevel.LOW),
+    ("0.4", ConfidenceLevel.MEDIUM),
+    ("0.75", ConfidenceLevel.HIGH),
+)
+
+
+def band_case_sql(column: str, bands: tuple[tuple[str, StrEnum], ...]) -> str:
+    """SQL ``CASE`` mapping a 0-1 ``column`` to its band's level."""
+    whens = " ".join(
+        f"WHEN {column} < {upper} THEN '{level.value}'"
+        for (_, level), (upper, _) in itertools.pairwise(bands)
+    )
+    return f"CASE {whens} ELSE '{bands[-1][1].value}' END"
 
 
 class LocationPrecision(StrEnum):
@@ -89,7 +150,7 @@ class RelationshipMethod(StrEnum):
 
 
 class EventCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """The event taxonomy, e.g. ``natural-hazard`` > ``earthquake``."""
+    """The event taxonomy, e.g. ``natural-disaster`` > ``earthquake``."""
 
     __tablename__ = "events_category"
 
@@ -111,17 +172,27 @@ class EventCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("slug ~ '^[a-z0-9][a-z0-9-]*$'", name="slug_format"),
         CheckConstraint(non_blank("name"), name="name_not_blank"),
         CheckConstraint("parent_id IS NULL OR parent_id <> id", name="not_own_parent"),
+        # Target of events_event's (subcategory_id, category_id) foreign key, which
+        # guarantees an event's subcategory is a child of the event's category.
+        UniqueConstraint("id", "parent_id", name="uq_events_category_id_parent_id"),
     )
 
 
 class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """A canonical event. Provenance lives in ``events_event_source``."""
+    """A canonical event (docs/architecture/canonical-events.md).
+
+    Normalized data only: the provider's original payload stays untouched in
+    ``sources_source_record`` and is linked through ``events_event_source``.
+    """
 
     __tablename__ = "events_event"
 
+    # A top-level category (CategoryCode); the service checks it has no parent.
     category_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("events_category.id", ondelete="RESTRICT"), nullable=False
     )
+    # Must be a child of category_id: enforced by the composite foreign key below.
+    subcategory_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[EventStatus] = mapped_column(
@@ -129,16 +200,54 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     occurred_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When WorldNexus first ingested a record of this event, and when the event's
+    # information last changed at the source. Not the row's created_at/updated_at.
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    last_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    severity_level: Mapped[SeverityLevel] = mapped_column(
+        text_enum(SeverityLevel, "severity_level"),
+        nullable=False,
+        server_default=SeverityLevel.UNKNOWN.value,
+    )
     # The source's own scale (magnitude, category...) and a 0-1 normalization of it.
     severity_native: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
     severity_unit: Mapped[str | None] = mapped_column(String(32))
     severity_normalized: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    # Confidence metadata: all of score/level/method/assessed_at, or none of them.
+    confidence_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    confidence_level: Mapped[ConfidenceLevel | None] = mapped_column(
+        text_enum(ConfidenceLevel, "confidence_level")
+    )
+    confidence_method: Mapped[ConfidenceMethod | None] = mapped_column(
+        text_enum(ConfidenceMethod, "confidence_method")
+    )
+    confidence_rationale: Mapped[str | None] = mapped_column(String(2000))
+    confidence_model_name: Mapped[str | None] = mapped_column(String(200))
+    confidence_assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The country the event is in or mainly affects, when the source says so.
+    country_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("geo_country.id", ondelete="SET NULL"), index=True
+    )
     # Any: category-specific fields, validated by a per-category Pydantic schema.
     attributes: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
 
-    category: Mapped[EventCategory] = relationship()
+    category: Mapped[EventCategory] = relationship(
+        foreign_keys=[category_id], primaryjoin="Event.category_id == EventCategory.id"
+    )
+    subcategory: Mapped[EventCategory | None] = relationship(
+        foreign_keys=[subcategory_id],
+        primaryjoin="Event.subcategory_id == EventCategory.id",
+        viewonly=True,
+    )
+    evidence: Mapped[list["EventEvidence"]] = relationship(
+        back_populates="event", cascade="all, delete-orphan", passive_deletes=True
+    )
     locations: Mapped[list["EventLocation"]] = relationship(
         back_populates="event", cascade="all, delete-orphan", passive_deletes=True
     )
@@ -164,10 +273,11 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_events_event_occurred_at", "occurred_at"),
         Index("ix_events_event_category_occurred_at", "category_id", "occurred_at"),
+        # Default listings hide retracted events.
         Index(
-            "ix_events_event_active_occurred_at",
+            "ix_events_event_visible_occurred_at",
             "occurred_at",
-            postgresql_where=text("status = 'active'"),
+            postgresql_where=text("status <> 'retracted'"),
         ),
         CheckConstraint(non_blank("title"), name="title_not_blank"),
         CheckConstraint(
@@ -178,6 +288,77 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "severity_unit IS NULL OR severity_native IS NOT NULL", name="severity_unit_has_value"
         ),
         CheckConstraint("jsonb_typeof(attributes) = 'object'", name="attributes_object"),
+        ForeignKeyConstraint(
+            ["subcategory_id", "category_id"],
+            ["events_category.id", "events_category.parent_id"],
+            name="fk_events_event_subcategory_id",
+            ondelete="RESTRICT",
+        ),
+        Index("ix_events_event_subcategory_id", "subcategory_id"),
+        CheckConstraint("last_updated_at >= first_seen_at", name="updated_after_first_seen"),
+        CheckConstraint(
+            # Out-of-range scores are left to severity_normalized_range.
+            "severity_normalized IS NULL OR severity_normalized NOT BETWEEN 0 AND 1"
+            " OR severity_level = " + band_case_sql("severity_normalized", SEVERITY_BANDS),
+            name="severity_level_matches_score",
+        ),
+        CheckConstraint(unit_interval("confidence_score"), name="confidence_score_range"),
+        CheckConstraint(
+            "num_nonnulls(confidence_score, confidence_level, confidence_method,"
+            " confidence_assessed_at) IN (0, 4)",
+            name="confidence_complete",
+        ),
+        CheckConstraint(
+            "confidence_score IS NULL OR confidence_score NOT BETWEEN 0 AND 1"
+            " OR confidence_level = " + band_case_sql("confidence_score", CONFIDENCE_BANDS),
+            name="confidence_level_matches_score",
+        ),
+        CheckConstraint(
+            "confidence_method IS DISTINCT FROM 'ai' OR confidence_model_name IS NOT NULL",
+            name="ai_confidence_names_model",
+        ),
+        CheckConstraint(
+            "confidence_score IS NOT NULL"
+            " OR (confidence_rationale IS NULL AND confidence_model_name IS NULL)",
+            name="confidence_details_need_score",
+        ),
+    )
+
+
+class EventEvidence(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A document, page, image or dataset cited as evidence for an event.
+
+    Evidence is referenced by URI, not copied. ``source_record_id`` is set when
+    the reference was taken from a stored source record.
+    """
+
+    __tablename__ = "events_event_evidence"
+
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[EvidenceKind] = mapped_column(text_enum(EvidenceKind, "kind"), nullable=False)
+    uri: Mapped[str] = mapped_column(String(2048), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(500))
+    publisher: Mapped[str | None] = mapped_column(String(200))
+    retrieved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # SHA-256 of the referenced content when it was retrieved, to detect later changes.
+    content_hash: Mapped[str | None] = mapped_column(String(64))
+    source_record_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sources_source_record.id", ondelete="SET NULL")
+    )
+
+    event: Mapped[Event] = relationship(back_populates="evidence")
+
+    __table_args__ = (
+        UniqueConstraint("event_id", "uri", name="uq_events_event_evidence_uri"),
+        Index("ix_events_event_evidence_source_record_id", "source_record_id"),
+        CheckConstraint("uri ~ '^https?://[^[:space:]]+$'", name="uri_http"),
+        CheckConstraint("title IS NULL OR btrim(title) <> ''", name="title_text"),
+        CheckConstraint("publisher IS NULL OR btrim(publisher) <> ''", name="publisher_text"),
+        CheckConstraint(
+            "content_hash IS NULL OR content_hash ~ '^[0-9a-f]{64}$'", name="content_hash_sha256"
+        ),
     )
 
 

@@ -6,8 +6,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, func, literal_column, select
+from sqlalchemy import Boolean, func, literal_column, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.db.repository import Repository
 from worldnexus.modules.sources.models import (
@@ -164,3 +165,38 @@ class SourceRecordRepository(Repository[SourceRecord]):
             .limit(limit)
         )
         return (await self.session.scalars(statement)).all()
+
+
+class RecordLookupRepository:
+    """Batch lookups between record ids and their ``(source slug, external id)`` keys."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def valid_ids_by_key(
+        self, keys: Sequence[tuple[str, str]]
+    ) -> dict[tuple[str, str], uuid.UUID]:
+        """Ids of the *valid* records among ``keys``; quarantined or unknown keys are absent."""
+        if not keys:
+            return {}
+        statement = (
+            select(Source.slug, SourceRecord.external_id, SourceRecord.id)
+            .join(Source, Source.id == SourceRecord.source_id)
+            .where(
+                tuple_(Source.slug, SourceRecord.external_id).in_(list(keys)),
+                SourceRecord.status == RecordStatus.VALID,
+            )
+        )
+        rows = (await self.session.execute(statement)).all()
+        return {(slug, external_id): record_id for slug, external_id, record_id in rows}
+
+    async def keys_by_id(self, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+        if not ids:
+            return {}
+        statement = (
+            select(SourceRecord.id, Source.slug, SourceRecord.external_id)
+            .join(Source, Source.id == SourceRecord.source_id)
+            .where(SourceRecord.id.in_(list(ids)))
+        )
+        rows = (await self.session.execute(statement)).all()
+        return {record_id: (slug, external_id) for record_id, slug, external_id in rows}
