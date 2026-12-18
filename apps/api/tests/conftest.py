@@ -57,3 +57,31 @@ async def api_client(app: FastAPI) -> AsyncIterator[httpx2.AsyncClient]:
         ) as client,
     ):
         yield client
+
+
+# --- optional live smoke tests (tests/live) ------------------------------------------
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    group = parser.getgroup("worldnexus")
+    group.addoption(
+        "--run-live",
+        action="store_true",
+        default=False,
+        help="run tests/live, which call the real provider APIs (off by default)",
+    )
+    group.addoption(
+        "--record-fixtures",
+        action="store_true",
+        default=False,
+        help="with --run-live: save the real responses under tests/fixtures/<slug>/recorded/",
+    )
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if config.getoption("--run-live"):
+        return
+    skip = pytest.mark.skip(reason="live provider test: pass --run-live to run it")
+    for item in items:
+        if "live" in item.keywords:
+            item.add_marker(skip)

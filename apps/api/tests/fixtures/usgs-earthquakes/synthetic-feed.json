@@ -1,0 +1,181 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "generated": 1797575000000,
+    "url": "https://example.org/fixture/usgs/2.5_day.geojson",
+    "title": "FIXTURE USGS feed (synthetic)",
+    "status": 200,
+    "api": "1.14.1",
+    "count": 4
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": 6.1,
+        "place": "FIXTURE place for fx0001",
+        "time": 1797570000000,
+        "updated": 1797571200000,
+        "tz": null,
+        "url": "https://example.org/fixture/usgs/fx0001",
+        "detail": "https://example.org/fixture/usgs/fx0001.geojson",
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": "orange",
+        "status": "reviewed",
+        "tsunami": 1,
+        "sig": 100,
+        "net": "fx",
+        "code": "0001",
+        "ids": ",fx0001,",
+        "sources": ",fx,",
+        "types": ",origin,",
+        "nst": 10,
+        "dmin": 0.5,
+        "rms": 0.2,
+        "gap": 90,
+        "magType": "mww",
+        "type": "earthquake",
+        "title": "FIXTURE M 6.1 - ocean test point"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -30.25,
+          0.5,
+          10.0
+        ]
+      },
+      "id": "fx0001"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": 2.7,
+        "place": "FIXTURE place for fx0002",
+        "time": 1797572000000,
+        "updated": 1797572100000,
+        "tz": null,
+        "url": "https://example.org/fixture/usgs/fx0002",
+        "detail": "https://example.org/fixture/usgs/fx0002.geojson",
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": null,
+        "status": "automatic",
+        "tsunami": 0,
+        "sig": 100,
+        "net": "fx",
+        "code": "0002",
+        "ids": ",fx0002,",
+        "sources": ",fx,",
+        "types": ",origin,",
+        "nst": 10,
+        "dmin": 0.5,
+        "rms": 0.2,
+        "gap": 90,
+        "magType": "ml",
+        "type": "earthquake",
+        "title": "FIXTURE M 2.7 - ocean test point"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -120.5,
+          -40.25,
+          5.4
+        ]
+      },
+      "id": "fx0002"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": 1.8,
+        "place": "FIXTURE place for fx0003",
+        "time": 1797573000000,
+        "updated": 1797573100000,
+        "tz": null,
+        "url": "https://example.org/fixture/usgs/fx0003",
+        "detail": "https://example.org/fixture/usgs/fx0003.geojson",
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": null,
+        "status": "reviewed",
+        "tsunami": 0,
+        "sig": 100,
+        "net": "fx",
+        "code": "0003",
+        "ids": ",fx0003,",
+        "sources": ",fx,",
+        "types": ",origin,",
+        "nst": 10,
+        "dmin": 0.5,
+        "rms": 0.2,
+        "gap": 90,
+        "magType": "ml",
+        "type": "quarry blast",
+        "title": "FIXTURE M 1.8 Quarry Blast"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -121.0,
+          -41.0,
+          -0.5
+        ]
+      },
+      "id": "fx0003"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "mag": 3.1,
+        "place": "FIXTURE place for fx0004",
+        "time": 1797574000000,
+        "updated": 1797574100000,
+        "tz": null,
+        "url": "https://example.org/fixture/usgs/fx0004",
+        "detail": "https://example.org/fixture/usgs/fx0004.geojson",
+        "felt": null,
+        "cdi": null,
+        "mmi": null,
+        "alert": null,
+        "status": "deleted",
+        "tsunami": 0,
+        "sig": 100,
+        "net": "fx",
+        "code": "0004",
+        "ids": ",fx0004,",
+        "sources": ",fx,",
+        "types": ",origin,",
+        "nst": 10,
+        "dmin": 0.5,
+        "rms": 0.2,
+        "gap": 90,
+        "magType": "md",
+        "type": "earthquake",
+        "title": "FIXTURE M 3.1 - deleted"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -122.0,
+          -42.0,
+          8.0
+        ]
+      },
+      "id": "fx0004"
+    }
+  ],
+  "bbox": [
+    -122.0,
+    -42.0,
+    -0.5,
+    -30.25,
+    0.5,
+    10.0
+  ]
+}

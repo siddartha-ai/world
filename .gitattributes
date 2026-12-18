@@ -4,3 +4,7 @@
 *.gif binary
 *.ico binary
 *.woff2 binary
+*.zip binary
+# Recorded provider responses are kept byte for byte (ADR-0010).
+*.body binary
+apps/api/tests/fixtures/gdelt-events/lastupdate.txt -text
