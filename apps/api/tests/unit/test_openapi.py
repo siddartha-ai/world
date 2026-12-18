@@ -16,7 +16,12 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
     assert response.status_code == 200
     document = response.json()
     assert document["info"]["title"] == "WorldNexus API"
-    assert set(document["paths"]) == {"/api/v1/health", "/api/v1/health/ready"}
+    assert set(document["paths"]) == {
+        "/api/v1/health",
+        "/api/v1/health/ready",
+        "/api/v1/providers",
+        "/api/v1/providers/{slug}",
+    }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503", "default"} <= set(ready)
     assert "ProblemDetails" in document["components"]["schemas"]

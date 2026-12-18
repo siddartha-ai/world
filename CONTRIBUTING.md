@@ -60,6 +60,8 @@ Before any connector code is reviewed:
 2. Only sources whose terms allow our use are accepted.
 3. Contract tests use **recorded real responses**, with the capture date and
    URL noted beside the fixture. Never handcraft "realistic" data.
+4. Write the provider on the provider framework: see
+   [docs/providers.md](docs/providers.md) for the step-by-step guide.
 
 ## Architecture decisions
 

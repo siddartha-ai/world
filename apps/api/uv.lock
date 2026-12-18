@@ -1288,6 +1288,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "geoalchemy2" },
+    { name = "httpx2" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -1298,7 +1299,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1309,6 +1309,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20.1,<2" },
     { name = "fastapi", specifier = ">=0.168.2,<0.169" },
     { name = "geoalchemy2", specifier = ">=0.21.0,<0.22" },
+    { name = "httpx2", specifier = ">=2.18.1,<3" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10,<3.4" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },
     { name = "pydantic-settings", specifier = ">=2.16.4,<3" },
@@ -1319,7 +1320,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx2", specifier = ">=2.18.1,<3" },
     { name = "mypy", specifier = ">=2.5.0,<3" },
     { name = "pytest", specifier = ">=9.2.0,<10" },
     { name = "ruff", specifier = ">=0.17.8,<0.18" },
