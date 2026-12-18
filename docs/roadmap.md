@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment and API foundation done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation and initial database schema done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -45,6 +45,7 @@ Backend (`apps/api`)
 - ✅ `create_app()` factory; `/api/v1/health` and `/api/v1/health/ready` (checks Postgres and Redis); OpenAPI at `/api/v1/openapi.json`
 - Celery app factory with one no-op health task; beat configured
 - ✅ Test asserting `.env.example` matches `Settings` fields
+- ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 
 Frontend (`apps/web`)
 - ✅ Vite + React + TypeScript strict; ESLint + Prettier
@@ -71,8 +72,8 @@ Platform
 
 Goal: real global events, from one public source, on a 3D globe.
 
-- `sources` module: source registry (license, terms, schedule, host allowlist, health)
-- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`
+- `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017); service, tasks and health remain.*
+- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017); service and routes remain.*
 - First connector. Candidate: USGS earthquake GeoJSON feeds (pending data-source review)
 - Raw payload retention and quarantine for invalid records
 - API: list events by bbox/time/category (GeoJSON), event detail with attribution
@@ -88,7 +89,7 @@ recorded real responses; e2e test covers "open globe → select event → see so
 
 ## Phase 3: News and geospatial context
 
-- `geo` module: places, administrative boundaries, gazetteer, reverse geocoding
+- `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), empty until a documented source is chosen.*
 - `news` module: articles, publishers, article ↔ event linking
 - Candidate sources to evaluate: GDELT, publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
 - Globe layers: country boundaries, choropleth by event density
@@ -136,7 +137,7 @@ location precision visible in UI.
 ## Phase 7: AI-powered event analysis
 
 - Finalize [ADR-0014](decisions/0014-ai-analysis-boundary.md): provider(s), local-model option, cost limits
-- `analysis` module: event summaries, related-event clustering, cross-domain correlation, Q&A over stored records
+- `analysis` module: event summaries, related-event clustering, cross-domain correlation, Q&A over stored records. *Summary, claim and evidence tables exist (ADR-0017).*
 - Every AI output labelled, versioned (model + prompt), and cited back to source records
 - Prompt-injection defenses for ingested content; evaluation set built from real stored records
 
@@ -147,7 +148,7 @@ documented; analysis queue isolated from ingestion.
 
 ## Phase 8: Hardening and release
 
-- `identity` module: accounts, API keys, roles (if the feature set requires protection)
+- `identity` module: accounts, API keys, roles (if the feature set requires protection). *`identity_user` table exists (ADR-0017), without credentials.*
 - OpenTelemetry tracing and metrics; dashboards for source health
 - Performance work on globe rendering and spatial queries, guided by profiling
 - Production deployment target decided (ADR) and documented

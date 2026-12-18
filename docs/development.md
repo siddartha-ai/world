@@ -54,7 +54,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services, wait for health checks |
-| `make test` | Migrate, then run backend unit + integration tests (Pytest, against real PostGIS and Redis) and frontend tests (Vitest) |
+| `make test` | Migrate, then run backend unit + integration tests (Pytest, against real PostGIS and Redis) and frontend tests (Vitest). Database tests create and drop their own `worldnexus_test_*` databases, so your data is untouched |
 | `make lint` | Ruff lint + format check + mypy strict; ESLint + Prettier check + `tsc` |
 | `make format` | Ruff fix + format; Prettier write |
 | `make migrate` | `alembic upgrade head` |

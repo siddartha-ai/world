@@ -1,35 +1,61 @@
-"""Alembic environment: runs migrations with a sync psycopg 3 engine."""
+"""Alembic environment: runs migrations with a sync psycopg 3 engine.
+
+The database URL comes from ``Settings`` (the ``DATABASE_URL`` environment
+variable) unless a caller passes one in ``config.attributes["database_url"]``,
+which the migration tests do to target a throwaway database.
+"""
 
 from logging.config import fileConfig
 
 from alembic import context
+from geoalchemy2 import alembic_helpers
 from sqlalchemy import create_engine, pool
 
 from worldnexus.core.settings import get_settings
-from worldnexus.db import Base
+from worldnexus.schema import metadata
 
 config = context.config
-if config.config_file_name is not None:
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
 
-target_metadata = Base.metadata
+target_metadata = metadata
+
+
+def _database_url() -> str:
+    override = config.attributes.get("database_url")
+    return str(override) if override else str(get_settings().database_url)
 
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=str(get_settings().database_url),
-        target_metadata=target_metadata,
+        url=_database_url(),
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        target_metadata=target_metadata,
+        # GeoAlchemy2's helpers keep autogenerate from emitting spurious diffs
+        # for PostGIS' own tables and spatial types.
+        include_object=alembic_helpers.include_object,
+        render_item=alembic_helpers.render_item,
+        compare_type=True,
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
 def run_migrations_online() -> None:
-    engine = create_engine(str(get_settings().database_url), poolclass=pool.NullPool)
+    engine = create_engine(
+        _database_url(),
+        poolclass=pool.NullPool,
+        connect_args={"options": "-c timezone=UTC"},
+    )
     with engine.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=alembic_helpers.include_object,
+            render_item=alembic_helpers.render_item,
+            compare_type=True,
+        )
         with context.begin_transaction():
             context.run_migrations()
     engine.dispose()

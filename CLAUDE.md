@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation and initial database schema done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -50,7 +50,8 @@ Update this line when the phase changes.
   (its `__init__.py`). Never import another module's `models`, `repository`
   or other internals.
 - A module owns its tables, named `<module>_<entity>`. Cross-module foreign
-  keys only into `events` and `geo`.
+  keys only into the spine: `events`, `geo` and `sources` (ADR-0017), declared
+  by table name. No ORM relationships across modules.
 - `core/` and `db/` never import from `modules/`. No cyclic module imports.
 - Layering inside a module: `router.py` / `tasks.py` → `service.py` →
   `repository.py` → `models.py`. Routers: no business logic, no SQL.
