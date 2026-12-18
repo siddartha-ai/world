@@ -15,7 +15,11 @@ canonical event format with validation and storage
 [ADR-0018](../../docs/decisions/0018-canonical-event-format.md)), and the
 external data provider framework with `/api/v1/providers`
 ([providers.md](../../docs/providers.md),
-[ADR-0019](../../docs/decisions/0019-provider-framework.md)). Conventions:
+[ADR-0019](../../docs/decisions/0019-provider-framework.md)), and the
+ingestion pipeline with the GDELT, USGS and Open-Meteo providers, Celery
+worker and beat, and `python -m worldnexus.ingest`
+([ADR-0020](../../docs/decisions/0020-ingestion-pipeline.md),
+[data sources](../../docs/data-sources/README.md)). Conventions:
 [ADR-0016](../../docs/decisions/0016-api-foundation-conventions.md).
 Run everything through the root `Makefile` (see
 [docs/development.md](../../docs/development.md)). Config: `pyproject.toml`
@@ -30,17 +34,24 @@ src/worldnexus/
               spatial helpers, Repository base (never imports modules/)
   modules/    one package per bounded context: identity, geo, sources, events,
               analysis (models.py + repository.py; events also has the
-              canonical schemas.py, taxonomy.py and service.py; sources has
-              the provider framework in providers/ and router.py)
+              canonical schemas.py, taxonomy.py and service.py, the
+              ingestion pipeline ingestion.py, Celery tasks.py and the
+              providers in connectors/; sources has the provider framework in
+              providers/, ingestion bookkeeping in ingestion.py and router.py)
   schema.py   imports every module's models for Alembic and tests only
-  workers/    Celery app factory and beat schedule (later in Phase 1)
+  workers/    Celery app factory, beat schedule and the ping task
   main.py     create_app() factory
   openapi.py  `python -m worldnexus.openapi` prints the OpenAPI document
+  ingest.py   `python -m worldnexus.ingest` runs ingestion by hand
 alembic/      database migrations (single history for the monolith)
 tests/
   unit/         pure logic, no I/O
   integration/  real PostGIS + Redis from docker compose
     db/         schema tests on a throwaway, freshly migrated database
+  live/         optional live provider smoke tests (skipped unless --run-live)
   fixtures/     test data; synthetic_events.py is SYNTHETIC and mock_providers.py
-                holds MOCK providers on example.org, both labelled fixture
+                holds MOCK providers on example.org, both labelled fixture;
+                <slug>/ holds each provider's fixtures with a README capture
+                note (gdelt-events: recorded; usgs-earthquakes and open-meteo:
+                labelled SYNTHETIC until recorded)
 ```

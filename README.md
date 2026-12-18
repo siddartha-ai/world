@@ -11,8 +11,11 @@ analysis that always cites its sources.
 > ([database.md](docs/architecture/database.md)), the canonical event format
 > ([canonical-events.md](docs/architecture/canonical-events.md)), the external
 > data provider framework with a provider status endpoint
-> ([providers.md](docs/providers.md)), and a React + Vite frontend shell.
-> There are no domain features, registered providers or data yet. See the [roadmap](docs/roadmap.md).
+> ([providers.md](docs/providers.md)), the first ingestion pipeline (GDELT
+> events, USGS earthquakes, Open-Meteo forecasts, run by Celery workers;
+> [data sources](docs/data-sources/README.md)), and a React + Vite frontend
+> shell. Providers are off until you enable them; there is no event API or
+> globe yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 
@@ -57,7 +60,7 @@ macOS, including Apple Silicon). Everything else runs in containers.
 git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
 cp .env.example .env        # then set your own local password in .env
-make dev                    # build and start db, redis, api, web; waits until healthy
+make dev                    # build and start db, redis, api, worker, beat, web; waits until healthy
 make migrate                # apply database migrations
 ```
 
@@ -70,6 +73,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
 | `make migrate` | Apply Alembic migrations |
+| `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

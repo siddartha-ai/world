@@ -11,6 +11,8 @@ Framework-wide defaults are fields of :class:`~worldnexus.core.settings.Settings
 ``PROVIDER_<SLUG>_MAX_RETRIES``    Overrides the default retry count.
 ``PROVIDER_<SLUG>_RATE_LIMITS``    Overrides the documented budget, e.g.
                                    ``60/60,10000/86400`` (requests/seconds).
+``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``  Overrides how often scheduled
+                                   ingestion polls the provider.
 =================================  ==========================================
 
 A provider that needs more settings subclasses :class:`ProviderSettings` and
@@ -54,6 +56,7 @@ class ProviderSettings(BaseSettings):
     timeout_seconds: float | None = Field(default=None, gt=0, le=300)
     max_retries: int | None = Field(default=None, ge=0, le=10)
     rate_limits: Annotated[tuple[RateWindow, ...] | None, NoDecode] = None
+    poll_interval_seconds: int | None = Field(default=None, ge=60, le=7 * 86_400)
 
     @field_validator("api_key", mode="before")
     @classmethod
@@ -86,6 +89,8 @@ class ProviderConfig:
     backoff_max_seconds: float
     max_response_bytes: int
     rate_limit_max_wait_seconds: float
+    # None: the provider is not polled on a schedule (manual ingestion only).
+    poll_interval_seconds: int | None
     settings: ProviderSettings
 
     @property
@@ -111,5 +116,7 @@ def resolve_provider_config(
         backoff_max_seconds=defaults.providers_backoff_max_seconds,
         max_response_bytes=defaults.providers_max_response_bytes,
         rate_limit_max_wait_seconds=defaults.providers_rate_limit_max_wait_seconds,
+        poll_interval_seconds=provider_settings.poll_interval_seconds
+        or metadata.poll_interval_seconds,
         settings=provider_settings,
     )

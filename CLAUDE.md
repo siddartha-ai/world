@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema and canonical event format done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework and first ingestion pipeline done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -70,8 +70,9 @@ Update this line when the phase changes.
 - Ruff for lint and format. Pydantic v2 for all external data and settings.
 - SQLAlchemy 2.x typed `Mapped[]` models; every schema change has an Alembic
   migration.
-- psycopg 3 driver (`postgresql+psycopg://`); async sessions in the API, sync
-  sessions in Celery tasks, both from `worldnexus.db`.
+- psycopg 3 driver (`postgresql+psycopg://`); async sessions from `worldnexus.db`
+  in the API and in Celery tasks, which run async services with `asyncio.run`
+  (ADR-0020).
 - Celery tasks are thin, idempotent and call services.
 - Times are timezone-aware UTC. Coordinates WGS 84 / SRID 4326; GeoJSON order
   `[lon, lat]`; name `lat`/`lon` parameters explicitly.
@@ -104,7 +105,9 @@ Update this line when the phase changes.
 | End-to-end | Playwright | `e2e/` |
 
 - Integration tests use real PostGIS and Redis from `docker compose`, not mocks.
-- Tests never call live third-party services.
+- Tests never call live third-party services. The optional smoke tests in
+  `tests/live` (marked `live`) do, and only run with `--run-live`
+  (`make test-live`, `make record-fixtures`).
 - New behavior ships with tests. Bug fixes ship with a regression test.
 - After a failure, re-run the failing tests while fixing; run the full suite
   before declaring the change done.
@@ -118,6 +121,7 @@ Commands marked *(Phase 1)* do not exist yet; do not pretend they work.
 cp .env.example .env    # once; then set your own local password
 make dev                # build + start db, redis, api, web; waits for health checks
 make migrate            # alembic upgrade head
+make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
 make openapi            # print the OpenAPI document (JSON)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest
 make lint               # ruff check, ruff format --check, mypy strict; eslint, prettier --check, tsc

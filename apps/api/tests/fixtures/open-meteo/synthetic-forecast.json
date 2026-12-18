@@ -1,0 +1,112 @@
+[
+  {
+    "latitude": 0.5,
+    "longitude": -25.0,
+    "generationtime_ms": 0.1,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 0.0,
+    "daily_units": {
+      "time": "iso8601",
+      "weather_code": "wmo code",
+      "temperature_2m_max": "°C",
+      "temperature_2m_min": "°C",
+      "precipitation_sum": "mm",
+      "snowfall_sum": "cm",
+      "wind_gusts_10m_max": "km/h"
+    },
+    "daily": {
+      "time": [
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20"
+      ],
+      "weather_code": [
+        3,
+        65,
+        99
+      ],
+      "temperature_2m_max": [
+        20.0,
+        20.0,
+        20.0
+      ],
+      "temperature_2m_min": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "precipitation_sum": [
+        0.0,
+        40.0,
+        1.0
+      ],
+      "snowfall_sum": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "wind_gusts_10m_max": [
+        30.0,
+        null,
+        50.0
+      ]
+    }
+  },
+  {
+    "latitude": -40.0,
+    "longitude": -120.0,
+    "generationtime_ms": 0.1,
+    "utc_offset_seconds": 0,
+    "timezone": "GMT",
+    "timezone_abbreviation": "GMT",
+    "elevation": 0.0,
+    "daily_units": {
+      "time": "iso8601",
+      "weather_code": "wmo code",
+      "temperature_2m_max": "°C",
+      "temperature_2m_min": "°C",
+      "precipitation_sum": "mm",
+      "snowfall_sum": "cm",
+      "wind_gusts_10m_max": "km/h"
+    },
+    "daily": {
+      "time": [
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20"
+      ],
+      "weather_code": [
+        0,
+        61,
+        null
+      ],
+      "temperature_2m_max": [
+        20.0,
+        20.0,
+        20.0
+      ],
+      "temperature_2m_min": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "precipitation_sum": [
+        0.0,
+        40.0,
+        1.0
+      ],
+      "snowfall_sum": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "wind_gusts_10m_max": [
+        30.0,
+        null,
+        50.0
+      ]
+    }
+  }
+]

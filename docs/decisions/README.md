@@ -11,7 +11,7 @@ Template: [0000-template.md](0000-template.md).
 | [0003](0003-monorepo-layout.md) | Monorepo with apps/ layout | Accepted |
 | [0004](0004-backend-stack.md) | Backend: Python, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | Accepted |
 | [0005](0005-postgresql-postgis.md) | PostgreSQL with PostGIS as the system of record | Accepted (location type amended by 0017) |
-| [0006](0006-redis-celery.md) | Redis and Celery for background work | Accepted |
+| [0006](0006-redis-celery.md) | Redis and Celery for background work | Accepted (sync engine in tasks superseded by 0020) |
 | [0007](0007-frontend-stack.md) | Frontend: React, TypeScript, Vite, Tailwind, shadcn/ui, globe.gl | Accepted |
 | [0008](0008-api-design.md) | REST API conventions | Accepted (health paths amended by 0016) |
 | [0009](0009-testing-strategy.md) | Testing strategy: Pytest, Vitest, Playwright | Accepted |
@@ -25,6 +25,7 @@ Template: [0000-template.md](0000-template.md).
 | [0017](0017-initial-domain-schema.md) | Initial domain schema | Accepted (taxonomy seeding amended by 0018) |
 | [0018](0018-canonical-event-format.md) | Canonical event format | Accepted |
 | [0019](0019-provider-framework.md) | External data provider framework | Accepted |
+| [0020](0020-ingestion-pipeline.md) | Ingestion pipeline and the first three providers | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

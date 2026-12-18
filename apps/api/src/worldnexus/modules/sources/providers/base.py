@@ -141,6 +141,10 @@ class BaseProvider[OutT](ABC):
     def http(self) -> ProviderHttpClient:
         return self._context.http
 
+    def now(self) -> datetime:
+        """The framework's clock (UTC). Use it instead of ``datetime.now`` so tests can fix it."""
+        return self._context.now()
+
     async def __aenter__(self) -> Self:
         return self
 
@@ -160,6 +164,11 @@ class BaseProvider[OutT](ABC):
     @abstractmethod
     def normalize(self, record: RawRecord) -> OutT:
         """Map one raw record to the domain format.
+
+        A provider whose valid records do not all describe something (a
+        forecast day without a hazard, a deleted item) declares ``OutT`` as
+        ``X | None`` and returns ``None`` for those: the raw record is still
+        stored, nothing is invented for it.
 
         Raise :class:`NormalizationError` (or let a Pydantic ``ValidationError``
         escape) when the record cannot be mapped without guessing.

@@ -64,6 +64,10 @@ rejected. Coordinates are WGS 84 and always named `lat` / `lon`.
 
 `first_seen_at` / `last_updated_at` describe the event's information. They are
 not the row's `created_at` / `updated_at`, which record database writes.
+The ingestion pipeline sets `first_seen_at` to the first fetch of the origin
+record and never moves it; because `last_updated_at` may not precede it, a
+source's own earlier "updated" time is kept in the raw record and in
+`attributes.source_updated_at` instead ([ADR-0020](../decisions/0020-ingestion-pipeline.md)).
 
 ## 3. Categories and subcategories
 
