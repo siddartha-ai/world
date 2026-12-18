@@ -111,6 +111,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    environment:
+      # The Vite dev server proxies /api here (apps/web/vite.config.ts).
+      API_PROXY_TARGET: http://api:8000
     volumes:
       - ./apps/web:/app
       # Anonymous volume: keeps the container's Linux node_modules separate from the host's.

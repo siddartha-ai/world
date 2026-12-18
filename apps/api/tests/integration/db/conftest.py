@@ -9,14 +9,18 @@ import secrets
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
+import httpx2
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
+from tests.conftest import api_client
+from worldnexus.api.dependencies import get_db_session
 from worldnexus.core.settings import Settings
 from worldnexus.db.engine import UTC_SESSION_OPTIONS
+from worldnexus.main import create_app
 
 API_ROOT = Path(__file__).resolve().parents[3]
 
@@ -101,3 +105,19 @@ async def session(migrated_database_url: str) -> AsyncIterator[AsyncSession]:
                 await transaction.rollback()
     finally:
         await engine.dispose()
+
+
+@pytest.fixture
+async def db_api_client(session: AsyncSession) -> AsyncIterator[httpx2.AsyncClient]:
+    """An API client whose requests use the test's rolled-back ``session``.
+
+    Read endpoints see rows the test added without committing them.
+    """
+    app = create_app(Settings())
+
+    async def _test_session() -> AsyncIterator[AsyncSession]:
+        yield session
+
+    app.dependency_overrides[get_db_session] = _test_session
+    async with api_client(app) as client:
+        yield client

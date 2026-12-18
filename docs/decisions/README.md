@@ -28,6 +28,7 @@ Template: [0000-template.md](0000-template.md).
 | [0020](0020-ingestion-pipeline.md) | Ingestion pipeline and the first three providers | Accepted |
 | [0021](0021-enrichment-and-deduplication.md) | Event enrichment and deterministic deduplication | Accepted |
 | [0022](0022-frontend-design-system.md) | Frontend design system and its dependencies | Accepted |
+| [0023](0023-routing-server-state-and-app-shell.md) | Routing, server state, API client and the application shell | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

@@ -373,14 +373,15 @@ server state (fetching, caching, refetch intervals). Details:
 **(implemented: Tailwind CSS 4, shadcn/ui configuration and the design
 system, [ADR-0022](../decisions/0022-frontend-design-system.md),
 [design-system.md](../frontend/design-system.md))**. Tokens live in
-`src/styles/`, primitives in `src/components/ui/`; globe.gl and TanStack Query
-are not added yet.
+`src/styles/`, primitives in `src/components/ui/`. **(implemented: React
+Router, TanStack Query, the generated OpenAPI client and the application
+shell, [ADR-0023](../decisions/0023-routing-server-state-and-app-shell.md))**.
 
 ### 6.2 Layout
 
 ```
 apps/web/src/
-  app/              # App shell, providers (QueryClient, theme), routing, error boundaries
+  app/              # Providers (QueryClient, preferences), route table, navigation, lazy pages
   components/
     ui/             # shadcn/ui primitives (generated, then owned by us)
     *.tsx           # Shared composite components used by 2+ features

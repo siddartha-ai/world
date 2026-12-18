@@ -8,7 +8,7 @@ WEB_RUN := $(COMPOSE) run --rm --no-deps web
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
-	format format-api format-web openapi check-env ingest test-live record-fixtures
+	format format-api format-web openapi api-client check-env ingest test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -64,6 +64,10 @@ format-web: check-env
 
 openapi: check-env ## Print the OpenAPI document (JSON) to stdout
 	@$(API_RUN) python -m worldnexus.openapi
+
+api-client: check-env ## Regenerate the web app's API types from the backend's OpenAPI document
+	@$(API_RUN) python -m worldnexus.openapi > apps/web/src/lib/api/openapi.json
+	$(WEB_RUN) pnpm generate:api
 
 ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or SOURCE=--all, or ARGS=list)
 	$(COMPOSE) up --detach --wait redis

@@ -4,6 +4,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+// Where the dev server forwards /api. Compose sets it to the api service; a
+// server-side variable, so it never reaches the browser bundle.
+const apiProxyTarget = process.env.API_PROXY_TARGET ?? "http://localhost:8000";
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -15,6 +19,9 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    proxy: {
+      "/api": { target: apiProxyTarget, changeOrigin: false },
+    },
   },
   test: {
     environment: "jsdom",

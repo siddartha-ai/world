@@ -267,6 +267,16 @@
     }
   }
 
+  /* The same, when the user chose "Reduce motion" in WorldNexus preferences. */
+  html[data-motion="reduce"] *,
+  html[data-motion="reduce"] ::before,
+  html[data-motion="reduce"] ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
   /* Windows High Contrast and other forced-color modes. */
   @media (forced-colors: active) {
     :focus-visible {

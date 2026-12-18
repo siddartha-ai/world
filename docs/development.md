@@ -65,12 +65,13 @@ When `make dev` returns, open:
 
 | What | URL |
 |---|---|
-| Web app (Vite, hot reload) | http://localhost:5173 |
+| Web app (Vite, hot reload) | http://localhost:5173 (proxies `/api` to the API service) |
 | API docs (Swagger UI) | http://localhost:8000/api/v1/docs |
 | OpenAPI document | http://localhost:8000/api/v1/openapi.json (or `make openapi`) |
 | API liveness | http://localhost:8000/api/v1/health |
 | API readiness (Postgres + Redis) | http://localhost:8000/api/v1/health/ready |
 | Data provider status | http://localhost:8000/api/v1/providers (metadata, terms, budgets and health of each provider; see [providers.md](providers.md)) |
+| Countries (ISO 3166-1) | http://localhost:8000/api/v1/countries |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 
@@ -87,6 +88,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make format` | Ruff fix + format; Prettier write |
 | `make migrate` | `alembic upgrade head` |
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
+| `make api-client` | Regenerate the web app's typed API client (`apps/web/src/lib/api/openapi.json` and `schema.d.ts`) from the backend. Run it after changing an API route or schema |
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
 | `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
