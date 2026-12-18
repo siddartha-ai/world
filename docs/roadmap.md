@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-17 |
-| Current phase | **Phase 0 complete → Phase 1 next** |
+| Current phase | **Phase 1 in progress** (local dev environment done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -28,27 +28,34 @@ attribution, rate limits) before a connector is written.
 
 ---
 
-## Phase 1: Walking skeleton
+## Phase 1: Walking skeleton (in progress)
+
+Items marked ✅ are done and were verified by running them.
 
 Goal: a thin, end-to-end slice through every layer, with CI, but no domain features.
 
 Backend (`apps/api`)
-- `pyproject.toml` with uv, Ruff, mypy strict, Pytest
-- `core/settings.py` (pydantic-settings), structured logging, error handling (Problem Details)
-- `db/` async + sync session factories (psycopg 3), declarative base with naming conventions
-- Alembic initialized; first migration verifies the `postgis` extension
-- `create_app()` factory; `/health/live` and `/health/ready` (checks Postgres and Redis)
+- ✅ `pyproject.toml` with uv, Ruff, mypy strict, Pytest
+- ✅ `core/settings.py` (pydantic-settings)
+- Structured logging, error handling (Problem Details)
+- ✅ `db/` async engine (psycopg 3), declarative base with naming conventions
+- Session factories (async for the API, sync for Celery)
+- ✅ Alembic initialized; first migration ensures the `postgis` extension
+- ✅ `create_app()` factory; `/health/live` and `/health/ready` (checks Postgres and Redis)
 - Celery app factory with one no-op health task; beat configured
-- Test asserting `.env.example` matches `Settings` fields
+- ✅ Test asserting `.env.example` matches `Settings` fields
 
 Frontend (`apps/web`)
-- Vite + React + TypeScript strict; Tailwind; shadcn/ui initialized
+- ✅ Vite + React + TypeScript strict; ESLint + Prettier
+- Tailwind; shadcn/ui initialized
 - App shell (header, side panel, main area), error boundary, theme
 - OpenAPI client generation script; health status shown in the UI from the real API
-- Vitest + Testing Library configured with one component test
+- ✅ Vitest + Testing Library configured with one component test
 
 Platform
-- Dockerfiles for api and web in `infra/docker/`; compose services `api`, `worker`, `beat`, `web`
+- ✅ Dev Dockerfiles for api and web in `infra/docker/`; compose services `api`, `web` with health checks ([ADR-0015](decisions/0015-local-dev-environment.md))
+- ✅ `Makefile`: `dev`, `test`, `lint`, `format`, `migrate`, `down`; install guide in `docs/development.md`
+- Compose services `worker`, `beat`
 - GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
 - Secret scanning and dependency audit in CI
 - Playwright configured with one smoke test: the app loads and shows API health

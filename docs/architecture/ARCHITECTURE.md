@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Status | Living document. Phase 0 (foundation). |
+| Status | Living document. Phase 1 (walking skeleton) in progress. |
 | Last updated | 2026-12-17 |
 | Owners | WorldNexus maintainers |
 | Related | [Roadmap](../roadmap.md), [Decision records](../decisions/README.md), [Data source policy](../data-sources/README.md) |
 
-> **Implementation status.** As of Phase 0 the repository holds documentation,
-> directory structure and local infrastructure configuration only. No
-> application code exists yet. Every section below describes the *target*
+> **Implementation status.** Phase 1 in progress: the local development
+> environment, the API factory, settings, health endpoints and Alembic exist;
+> no domain modules exist yet. Every section below describes the *target*
 > design. Where something is implemented, it is marked **(implemented)**.
 > Keep this marker honest: update it in the same change that implements the
 > component.
@@ -97,12 +97,12 @@ version, one deployable image, several process roles.
 
 | Process | Entry point (planned) | Responsibility |
 |---|---|---|
-| `api` | `uvicorn worldnexus.main:app` | HTTP API, request validation, auth, read models for the UI |
+| `api` | `uvicorn worldnexus.main:create_app --factory` | HTTP API, request validation, auth, read models for the UI **(implemented: dev service in docker-compose.yml)** |
 | `worker` | `celery -A worldnexus.workers.celery_app worker` | Ingestion, normalization, enrichment, AI analysis jobs |
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) |
-| `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application |
-| `db` | `postgis/postgis:18-3.7` | PostgreSQL 18 with PostGIS 3.7 **(implemented in docker-compose.yml)** |
-| `redis` | `redis:8-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
+| `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
+| `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
+| `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
 
 Production deployment topology is deliberately undecided until Phase 8. The
 design keeps it open: the backend is stateless apart from Postgres and Redis,
@@ -196,7 +196,8 @@ Rationale and alternatives: [ADR-0002](../decisions/0002-modular-monolith.md).
   time range and category.
 - Errors use RFC 9457 Problem Details (`application/problem+json`).
 - Health endpoints: `/health/live` (process up) and `/health/ready`
-  (database and Redis reachable).
+  (database and Redis reachable; 503 with per-check status otherwise)
+  **(implemented in `worldnexus/health.py`)**.
 
 Details: [ADR-0008](../decisions/0008-api-design.md).
 
@@ -348,7 +349,8 @@ goes through hooks that wrap the generated client.
 
 - All configuration comes from environment variables, loaded and validated by
   a typed `Settings` class (pydantic-settings). The app refuses to start on
-  missing or invalid required settings.
+  missing or invalid required settings. **(implemented in `core/settings.py`;
+  a unit test keeps it in sync with `.env.example`)**
 - `.env.example` documents every variable with safe placeholder values.
   `.env` is git-ignored. No credential is ever committed, logged or sent to the browser.
 - The web app only receives variables prefixed `VITE_`, and none of them may be secret.
@@ -409,7 +411,7 @@ worldnexus/
 │   │   │   ├── db/          # engine, sessions, Base, naming conventions
 │   │   │   ├── modules/     # bounded-context modules (created per roadmap phase)
 │   │   │   └── workers/     # Celery app and beat schedule
-│   │   ├── alembic/         # migrations (initialized in Phase 1)
+│   │   ├── alembic/         # migrations (single history)
 │   │   └── tests/{unit,integration}/
 │   └── web/                 # React + TypeScript + Vite frontend
 │       ├── src/{app,components/ui,features,lib,styles}/
@@ -422,11 +424,12 @@ worldnexus/
 │   ├── data-sources/        # per-source license, terms and provenance notes
 │   └── roadmap.md
 ├── infra/
-│   ├── docker/              # Dockerfiles (Phase 1)
+│   ├── docker/              # Dockerfiles (api, web dev images)
 │   └── postgres/            # database init scripts
 ├── scripts/                 # developer scripts (bootstrap, codegen)
 ├── .github/                 # issue and PR templates (CI workflows in Phase 1)
-├── docker-compose.yml       # local infrastructure: PostGIS + Redis
+├── docker-compose.yml       # local stack: db, redis, api, web
+├── Makefile                 # dev, test, lint, format, migrate, down
 ├── .env.example             # every config variable, safe placeholders
 ├── CLAUDE.md                # engineering instructions for AI assistants and humans
 └── README.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, LICENSE, NOTICE
