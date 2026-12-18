@@ -1,0 +1,155 @@
+/*
+ * WorldNexus design tokens.
+ *
+ * Every theme-dependent value (colors and elevation) is declared here as a
+ * CSS custom property, once per theme. Theme-independent scales (type,
+ * radius, motion) live in the @theme block of globals.css. Components never
+ * use raw values: they use the Tailwind utilities mapped from these tokens.
+ * See docs/frontend/design-system.md.
+ *
+ * Dark is the default theme. The light theme applies under
+ * <html data-theme="light">. Contrast ratios are checked by
+ * tests/design-tokens.test.ts; change a value there and here together.
+ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces: page canvas, then panels, raised elements and hover/inputs. */
+  --background: #080c14;
+  --surface-1: #0d121c;
+  --surface-2: #121926;
+  --surface-3: #18202f;
+  --overlay: #141b29;
+  --scrim: rgb(3 6 12 / 0.72);
+
+  /* Borders: subtle dividers, default component edges, strong emphasis. */
+  --border-subtle: #1b2332;
+  --border: #253043;
+  --border-strong: #36425a;
+
+  /* Text. */
+  --foreground: #e3e8ef;
+  --foreground-muted: #a3adbd;
+  --foreground-subtle: #7d889b;
+  --foreground-disabled: #535e71;
+
+  /* Accent: the one interactive color. Used sparingly. */
+  --accent: #6aa5f2;
+  --accent-solid: #2b64c4;
+  --accent-solid-hover: #306bce;
+  --accent-solid-foreground: #f5f8fd;
+  --accent-subtle: #122440;
+  --accent-subtle-foreground: #9cc3f7;
+
+  /* Focus indicator: must clear 3:1 against every surface. */
+  --focus-ring: #8fbcff;
+
+  /* System status (application state, not event severity). */
+  --success: #4cc38a;
+  --success-subtle: #0f2a1f;
+  --warning: #e5b84a;
+  --warning-subtle: #2d2410;
+  --danger: #f26b6b;
+  --danger-solid: #c4343a;
+  --danger-solid-hover: #b02c32;
+  --danger-solid-foreground: #fdf5f5;
+  --danger-subtle: #321317;
+  --info: #62b3e0;
+  --info-subtle: #0f2533;
+
+  /* Event severity, after the OASIS CAP 1.2 scale used by canonical events. */
+  --severity-unknown: #7d889b;
+  --severity-unknown-subtle: #161d2a;
+  --severity-minor: #62b3e0;
+  --severity-minor-subtle: #0f2533;
+  --severity-moderate: #e5b84a;
+  --severity-moderate-subtle: #2d2410;
+  --severity-severe: #f08a47;
+  --severity-severe-subtle: #321c0f;
+  --severity-extreme: #f25a62;
+  --severity-extreme-subtle: #361217;
+
+  /* Categorical data-visualization slots, in fixed order (never cycled). */
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+  --chart-grid: #1c2434;
+  --chart-axis: #3a465c;
+
+  /* Elevation: only floating layers (popovers, dialogs, drawers) cast shadows. */
+  --elevation-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --elevation-popover: 0 6px 16px -4px rgb(0 0 0 / 0.55);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #eef1f5;
+  --surface-1: #f7f8fa;
+  --surface-2: #ffffff;
+  --surface-3: #e8ecf2;
+  --overlay: #ffffff;
+  --scrim: rgb(10 16 28 / 0.45);
+
+  --border-subtle: #e1e6ed;
+  --border: #ccd4df;
+  --border-strong: #a7b2c2;
+
+  --foreground: #101827;
+  --foreground-muted: #435066;
+  --foreground-subtle: #5c687c;
+  --foreground-disabled: #98a2b3;
+
+  --accent: #1d5bbf;
+  --accent-solid: #1f5fc8;
+  --accent-solid-hover: #1a52ad;
+  --accent-solid-foreground: #ffffff;
+  --accent-subtle: #e3edfb;
+  --accent-subtle-foreground: #17489a;
+
+  --focus-ring: #1f5fc8;
+
+  --success: #17784a;
+  --success-subtle: #e2f3ea;
+  --warning: #8a5a00;
+  --warning-subtle: #fbf0d6;
+  --danger: #b3262d;
+  --danger-solid: #c4343a;
+  --danger-solid-hover: #a92b31;
+  --danger-solid-foreground: #ffffff;
+  --danger-subtle: #fbe4e5;
+  --info: #13668f;
+  --info-subtle: #e0f0f8;
+
+  --severity-unknown: #5c687c;
+  --severity-unknown-subtle: #eceff3;
+  --severity-minor: #13668f;
+  --severity-minor-subtle: #e0f0f8;
+  --severity-moderate: #8a5a00;
+  --severity-moderate-subtle: #fbf0d6;
+  --severity-severe: #a8470c;
+  --severity-severe-subtle: #fce8da;
+  --severity-extreme: #b3262d;
+  --severity-extreme-subtle: #fbe4e5;
+
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+  --chart-grid: #e4e8ee;
+  --chart-axis: #b8c1ce;
+
+  --elevation-overlay: 0 12px 32px -8px rgb(16 24 39 / 0.22), 0 0 0 1px rgb(16 24 39 / 0.06);
+  --elevation-popover: 0 6px 16px -4px rgb(16 24 39 / 0.18);
+}
