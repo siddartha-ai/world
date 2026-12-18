@@ -3,13 +3,15 @@
 | | |
 |---|---|
 | Status | Living document. Phase 1 (walking skeleton) in progress. |
-| Last updated | 2026-12-17 |
+| Last updated | 2026-12-18 |
 | Owners | WorldNexus maintainers |
 | Related | [Roadmap](../roadmap.md), [Decision records](../decisions/README.md), [Data source policy](../data-sources/README.md) |
 
 > **Implementation status.** Phase 1 in progress: the local development
-> environment, the API factory, settings, health endpoints and Alembic exist;
-> no domain modules exist yet. Every section below describes the *target*
+> environment, the API factory, settings, health endpoints and Alembic exist.
+> The database schema for the `identity`, `geo`, `sources`, `events` and
+> `analysis` modules exists (models and repositories only, no routes or
+> services; see [database.md](database.md) and ADR-0017). Every section below describes the *target*
 > design. Where something is implemented, it is marked **(implemented)**.
 > Keep this marker honest: update it in the same change that implements the
 > component.
@@ -119,7 +121,11 @@ owns its database tables, its business rules and its HTTP routes. Modules
 talk to each other only through each other's **public interface**, never
 through each other's tables or internal files.
 
-Planned modules (created only when their roadmap phase starts):
+Planned modules (created only when their roadmap phase starts). Exception:
+the tables and repositories of `identity`, `geo`, `sources`, `events` and
+`analysis` were created early at the project owner's request
+([ADR-0017](../decisions/0017-initial-domain-schema.md)) **(schema implemented)**;
+their routes, services and tasks still arrive with their phase:
 
 | Module | Owns | Phase |
 |---|---|---|
@@ -175,7 +181,9 @@ Rules:
    `.repository`. This will be enforced in CI with an import-contract linter
    when the first two modules exist (Phase 2).
 2. No foreign keys between tables owned by different modules **except** to the
-   `events` and `geo` modules, which are the shared spine of the platform.
+   `events`, `geo` and `sources` modules, which are the shared spine of the
+   platform (`sources` added by [ADR-0017](../decisions/0017-initial-domain-schema.md),
+   because every record must be traceable to its source record).
    Other cross-module references are by ID and resolved through the owning
    module's service.
 3. Routers contain no business logic and no SQL. Services contain no HTTP
@@ -220,7 +228,12 @@ Details: [ADR-0008](../decisions/0008-api-design.md),
 - SQLAlchemy 2.x with typed `Mapped[]` declarations.
 - One driver, **psycopg 3**, for both the async API (`create_async_engine`) and
   synchronous Celery tasks (`create_engine`). URL scheme `postgresql+psycopg://`.
-- GeoAlchemy2 for PostGIS geometry columns.
+- GeoAlchemy2 for PostGIS geometry columns. **(implemented)**
+- Schema, ER diagram and table reference: [database.md](database.md)
+  **(implemented: migration `0002`)**. UUID v7 keys, UTC `timestamptz`,
+  CHECK-constrained enumerations, `updated_at` maintained by a trigger.
+- Repositories (`modules/<name>/repository.py`) hold all SQL; they flush and
+  never commit. **(implemented)**
 - Alembic for every schema change; migrations are reviewed like code and are
   forward-only in production (down-migrations exist for local development).
 - A single Alembic history for the whole monolith, with tables named
@@ -261,7 +274,13 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
 - **Validation failures are quarantined**, logged with the source and reason,
   and never silently dropped or "fixed up" with guessed values.
 
-### 5.2 Canonical event model (initial sketch, to be finalized in Phase 2)
+### 5.2 Canonical event model
+
+**Implemented and superseded** by [database.md](database.md) (ADR-0017). The
+differences from the sketch below: provenance moved to `events_event_source`
+(an event can cite several source records, exactly one as `origin`), and the
+point lives in `events_event_location` as `geography(Point, 4326)`. The
+original sketch is kept for history:
 
 | Field | Type | Notes |
 |---|---|---|

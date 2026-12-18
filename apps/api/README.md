@@ -6,7 +6,10 @@ FastAPI HTTP API, Celery workers, Celery beat. See
 
 **Status: Phase 1.** App factory, settings, structured logging, request IDs,
 Problem Details errors, CORS, async DB + Redis via dependency injection,
-`/api/v1/health` and `/api/v1/health/ready`, and Alembic. Conventions:
+`/api/v1/health` and `/api/v1/health/ready`, Alembic, and the initial
+database schema with repositories
+([database.md](../../docs/architecture/database.md),
+[ADR-0017](../../docs/decisions/0017-initial-domain-schema.md)). Conventions:
 [ADR-0016](../../docs/decisions/0016-api-foundation-conventions.md).
 Run everything through the root `Makefile` (see
 [docs/development.md](../../docs/development.md)). Config: `pyproject.toml`
@@ -17,8 +20,11 @@ src/worldnexus/
   api/        middleware, error handlers, response envelope, dependencies
     v1/       routers mounted at /api/v1 (health today; module routers later)
   core/       settings, JSON logging, AppError, request context (never imports modules/)
-  db/         engine + session factories, declarative Base (never imports modules/)
-  modules/    one package per bounded context, created per roadmap phase
+  db/         engine + session factories, declarative Base, column mixins,
+              spatial helpers, Repository base (never imports modules/)
+  modules/    one package per bounded context: identity, geo, sources, events,
+              analysis (models.py + repository.py so far)
+  schema.py   imports every module's models for Alembic and tests only
   workers/    Celery app factory and beat schedule (later in Phase 1)
   main.py     create_app() factory
   openapi.py  `python -m worldnexus.openapi` prints the OpenAPI document
@@ -26,4 +32,5 @@ alembic/      database migrations (single history for the monolith)
 tests/
   unit/         pure logic, no I/O
   integration/  real PostGIS + Redis from docker compose
+    db/         schema tests on a throwaway, freshly migrated database
 ```
