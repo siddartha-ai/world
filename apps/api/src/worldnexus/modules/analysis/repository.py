@@ -21,6 +21,7 @@ from worldnexus.modules.analysis.models import (
     EvidencePassage,
     EvidenceStance,
     ExtractedEntity,
+    ExtractionRun,
     JobStatus,
     PipelineCursor,
     ProcessingJob,
@@ -28,6 +29,7 @@ from worldnexus.modules.analysis.models import (
     RecordContent,
     StageRun,
     StageStatus,
+    Statement,
 )
 
 
@@ -531,3 +533,43 @@ class SummaryRepository:
                 )
         await self.session.flush()
         return summary
+
+
+class ExtractionRepository(Repository[ExtractionRun]):
+    """Extraction runs and their statements (ADR-0025). One run per content row."""
+
+    model = ExtractionRun
+
+    async def store(
+        self,
+        *,
+        content_id: uuid.UUID,
+        job_id: uuid.UUID,
+        run: dict[str, Any],
+        statements: Sequence[dict[str, Any]],
+    ) -> uuid.UUID:
+        """Replace the content's run (a retried stage writes it again) and its statements."""
+        await self.session.execute(
+            delete(ExtractionRun).where(ExtractionRun.content_id == content_id)
+        )
+        row = ExtractionRun(content_id=content_id, job_id=job_id, **run)
+        self.session.add(row)
+        await self.session.flush()
+        if statements:
+            await self.session.execute(
+                pg_insert(Statement).values(
+                    [{**s, "run_id": row.id, "position": i} for i, s in enumerate(statements)]
+                )
+            )
+        return row.id
+
+    async def for_content(self, content_id: uuid.UUID) -> ExtractionRun | None:
+        return await self.session.scalar(
+            select(ExtractionRun).where(ExtractionRun.content_id == content_id)
+        )
+
+    async def statements(self, run_id: uuid.UUID) -> list[Statement]:
+        result = await self.session.scalars(
+            select(Statement).where(Statement.run_id == run_id).order_by(Statement.position)
+        )
+        return list(result)

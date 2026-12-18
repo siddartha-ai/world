@@ -35,6 +35,8 @@ ALLOWED_JSONB = {
     ("analysis_classification", "details"),
     ("analysis_extracted_entity", "attributes"),
     ("analysis_event_link", "evidence"),
+    # Model items the text did not support, with their reasons (ADR-0025).
+    ("analysis_extraction_run", "rejected"),
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)
@@ -45,7 +47,7 @@ def _module(table_name: str) -> str:
 
 
 def test_twenty_nine_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 29
+    assert len(TABLES) == 31
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

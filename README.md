@@ -18,6 +18,8 @@ analysis that always cites its sources.
 > the intelligence processing pipeline (classification, entities, relationships,
 > evidence passages and cited summaries; optional language models;
 > [intelligence-pipeline.md](docs/architecture/intelligence-pipeline.md)),
+> AI-assisted extraction with a measured evaluation set
+> ([extraction-evaluation.md](docs/architecture/extraction-evaluation.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
@@ -81,7 +83,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make migrate` | Apply Alembic migrations |
 | `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

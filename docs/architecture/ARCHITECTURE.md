@@ -142,7 +142,7 @@ their routes, services and tasks still arrive with their phase:
 | `weather` | Observations, forecasts, weather alerts | 4 |
 | `markets` | Instruments, indicators, time series | 5 |
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
-| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md))** | 7 |
+| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md))** | 7 |
 | `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
@@ -306,8 +306,8 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
 - **Intelligence processing (implemented,
   [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md),
   [intelligence-pipeline.md](intelligence-pipeline.md)).** Every new or changed
-  source record version becomes one job on the `analysis` queue that runs eight
-  versioned stages (extraction, normalization, classification, entities,
+  source record version becomes one job on the `analysis` queue that runs nine
+  versioned stages (extraction, normalization, interpretation, classification, entities,
   deduplication, relationships, evidence passages, summaries), stores each
   stage run, retries failures with backoff and never writes to source or
   event tables. Language models are optional and off by default.

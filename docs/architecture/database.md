@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0006`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md)) |
+| Status | **Implemented** (migrations `0002`–`0007`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -458,6 +458,13 @@ pipeline and never over source or event data:
   generated `tsvector` (GIN index) and safety flags.
 - `analysis_event_link`: typed links between two events (`same_incident`,
   `possibly_same_incident`, `shared_actor`, `co_located`) with rationale; never causal.
+- `analysis_extraction_run` (migration `0007`, ADR-0025): how one content row
+  was interpreted: `method` (`model` or `rule`), model name, prompt and rules
+  versions, event time as written and resolved, uncertain fields, `rejected`
+  model items with reasons, fallback reason and token counts. One per content.
+- `analysis_statement` (0007): key factual statements verbatim with offsets,
+  `modality` (`asserted`, `reported`, `speculative`), attribution, cues and
+  whether the rules weakened a model's modality (CASCADE with the run).
 
 ## Delete behaviour at a glance
 
