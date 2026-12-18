@@ -19,7 +19,10 @@ external data provider framework with `/api/v1/providers`
 ingestion pipeline with the GDELT, USGS and Open-Meteo providers, Celery
 worker and beat, and `python -m worldnexus.ingest`
 ([ADR-0020](../../docs/decisions/0020-ingestion-pipeline.md),
-[data sources](../../docs/data-sources/README.md)). Conventions:
+[data sources](../../docs/data-sources/README.md)), and event enrichment and
+deterministic deduplication
+([enrichment.md](../../docs/architecture/enrichment.md),
+[ADR-0021](../../docs/decisions/0021-enrichment-and-deduplication.md)). Conventions:
 [ADR-0016](../../docs/decisions/0016-api-foundation-conventions.md).
 Run everything through the root `Makefile` (see
 [docs/development.md](../../docs/development.md)). Config: `pyproject.toml`
@@ -35,14 +38,15 @@ src/worldnexus/
   modules/    one package per bounded context: identity, geo, sources, events,
               analysis (models.py + repository.py; events also has the
               canonical schemas.py, taxonomy.py and service.py, the
-              ingestion pipeline ingestion.py, Celery tasks.py and the
-              providers in connectors/; sources has the provider framework in
+              ingestion pipeline ingestion.py, enrichment.py, dedup.py and
+              processing.py, Celery tasks.py and the providers in connectors/;
+              geo has ISO 3166 matching in iso3166.py; sources has the provider framework in
               providers/, ingestion bookkeeping in ingestion.py and router.py)
   schema.py   imports every module's models for Alembic and tests only
   workers/    Celery app factory, beat schedule and the ping task
   main.py     create_app() factory
   openapi.py  `python -m worldnexus.openapi` prints the OpenAPI document
-  ingest.py   `python -m worldnexus.ingest` runs ingestion by hand
+  ingest.py   `python -m worldnexus.ingest` runs ingestion (and `enrich`) by hand
 alembic/      database migrations (single history for the monolith)
 tests/
   unit/         pure logic, no I/O

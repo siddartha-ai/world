@@ -12,6 +12,12 @@ Integrated sources (all disabled until `PROVIDER_<SLUG>_ENABLED=true`):
 | USGS real-time earthquake feeds | `usgs-earthquakes` | [usgs-earthquakes.md](usgs-earthquakes.md) | earthquakes |
 | Open-Meteo forecast API | `open-meteo` | [open-meteo.md](open-meteo.md) | heavy precipitation and hail-storm forecasts for configured places |
 
+Reference data (no connector, read offline):
+
+| Source | Review | Used for |
+|---|---|---|
+| ISO 3166-1 via Debian iso-codes / `pycountry` | [iso-3166.md](iso-3166.md) | `geo_country` rows and country normalization in enrichment ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)) |
+
 Connectors are built on the provider framework
 ([ADR-0019](../decisions/0019-provider-framework.md)) and run by the ingestion
 pipeline ([ADR-0020](../decisions/0020-ingestion-pipeline.md)); how to add a

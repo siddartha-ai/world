@@ -135,7 +135,7 @@ their routes, services and tasks still arrive with their phase:
 | Module | Owns | Phase |
 |---|---|---|
 | `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
-| `events` | Canonical `Event` model, de-duplication, timelines, spatial queries | 2 |
+| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021)**, timelines, spatial queries | 2 |
 | `news` | Articles, publishers, article ↔ event links | 3 |
 | `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
 | `weather` | Observations, forecasts, weather alerts | 4 |
@@ -291,8 +291,16 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
   [ADR-0020](../decisions/0020-ingestion-pipeline.md).)** Fetch, validate and
   normalize per provider; store raw records (unchanged ones skipped, rejected
   ones quarantined); create, update or retract the record's event; record run
-  statistics in `sources_ingestion_run`. No enrichment step yet. Run by Celery
-  beat or by hand with `python -m worldnexus.ingest`.
+  statistics in `sources_ingestion_run`. Run by Celery beat or by hand with
+  `python -m worldnexus.ingest`.
+- **Enrichment and deduplication (implemented,
+  [ADR-0021](../decisions/0021-enrichment-and-deduplication.md),
+  [enrichment.md](enrichment.md)).** Every created or updated event is enriched
+  (ISO country codes, place country, coordinate checks, category, entities,
+  fingerprint, provider identifiers), compared with candidate reports by a
+  deterministic rule engine, and grouped into clusters with its duplicates.
+  Decisions, rationale and each processing step are stored; source records
+  and events are never merged. No geocoding against boundaries yet (Phase 3).
 
 ### 5.2 Canonical event model
 

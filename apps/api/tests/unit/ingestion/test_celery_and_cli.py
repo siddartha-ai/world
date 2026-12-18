@@ -118,3 +118,21 @@ def test_command_runs_named_providers(
     monkeypatch.setattr(ingest, "run_ingestion", fake_run)
     assert ingest.main(["run", "usgs-earthquakes"]) == 1
     assert '"status": "failed"' in capsys.readouterr().out
+
+
+def test_command_enriches_pending_events(
+    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[tuple[int, bool]] = []
+
+    async def fake_enrichment(
+        *, settings: Settings, limit: int, reprocess_stale: bool
+    ) -> dict[str, int]:
+        calls.append((limit, reprocess_stale))
+        return {"processed": 3, "grouped": 1}
+
+    monkeypatch.setattr(ingest, "get_settings", lambda: offline_settings)
+    monkeypatch.setattr(ingest, "run_enrichment", fake_enrichment)
+    assert ingest.main(["enrich", "--limit", "50", "--stale"]) == 0
+    assert calls == [(50, True)]
+    assert '"processed": 3' in capsys.readouterr().out

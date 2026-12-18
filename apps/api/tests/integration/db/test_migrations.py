@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+import pycountry
 import pytest
 from alembic import command
 from alembic.script import ScriptDirectory
@@ -29,6 +30,12 @@ EXPECTED_TABLES = {
     "analysis_event_summary",
     "analysis_claim",
     "analysis_claim_evidence",
+    # Enrichment and deduplication (0005, ADR-0021).
+    "events_event_enrichment",
+    "events_event_cluster",
+    "events_event_cluster_member",
+    "events_dedup_decision",
+    "events_processing_step",
 }
 
 
@@ -47,7 +54,13 @@ def _tables(engine: Engine) -> set[str]:
 def test_history_is_linear() -> None:
     script = ScriptDirectory.from_config(alembic_config("postgresql+psycopg://unused/unused"))
     assert len(script.get_heads()) == 1
-    assert [rev.revision for rev in script.walk_revisions()] == ["0004", "0003", "0002", "0001"]
+    assert [rev.revision for rev in script.walk_revisions()] == [
+        "0005",
+        "0004",
+        "0003",
+        "0002",
+        "0001",
+    ]
 
 
 def test_upgrade_creates_the_schema_on_a_clean_database(
@@ -62,7 +75,7 @@ def test_upgrade_creates_the_schema_on_a_clean_database(
     assert _tables(engine) == set(metadata.tables)
     with engine.connect() as connection:
         assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-            "0004"
+            "0005"
         )
         column_type = connection.execute(
             text(
@@ -88,7 +101,7 @@ def test_upgrade_creates_the_schema_on_a_clean_database(
                 text("SELECT tgname FROM pg_trigger WHERE tgname LIKE 'trg_%_updated_at'")
             ).scalars()
         )
-        assert len(triggers) == 8
+        assert len(triggers) == 10
 
 
 def test_models_and_migrations_agree(clean_database: tuple[str, Engine]) -> None:
@@ -121,3 +134,21 @@ def test_downgrade_and_upgrade_round_trip(clean_database: tuple[str, Engine]) ->
         )
     command.upgrade(config, "head")
     assert _tables(engine) == EXPECTED_TABLES
+
+
+def test_iso_countries_are_loaded_and_removed_with_0005(
+    clean_database: tuple[str, Engine],
+) -> None:
+    url, engine = clean_database
+    config = alembic_config(url)
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        count = connection.execute(text("SELECT count(*) FROM geo_country")).scalar()
+        ukraine = connection.execute(
+            text("SELECT iso_alpha3, iso_numeric, name FROM geo_country WHERE iso_alpha2 = 'UA'")
+        ).one()
+    assert count == len(pycountry.countries)
+    assert tuple(ukraine) == ("UKR", "804", "Ukraine")
+    command.downgrade(config, "0004")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM geo_country")).scalar() == 0

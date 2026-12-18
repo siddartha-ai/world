@@ -21,6 +21,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -149,6 +150,77 @@ class RelationshipMethod(StrEnum):
     AI = "ai"  # model-suggested; labelled as AI output (ADR-0010)
 
 
+class LocationStatus(StrEnum):
+    """Enrichment's verdict on an event's primary point."""
+
+    VALID = "valid"
+    MISSING = "missing"
+    SUSPECT = "suspect"  # present but not trusted for proximity matching (e.g. 0, 0)
+
+
+class CountryMethod(StrEnum):
+    """How enrichment found a country (strongest first)."""
+
+    SOURCE = "source"  # the event's country_code, given by the source
+    ENTITY = "entity"  # an entity's country_code, given by the source
+    PLACE_NAME = "place_name"  # resolved from the location's place name
+    ACTOR_CODE = "actor_code"  # a CAMEO actor country code (ISO alpha-3), GDELT
+    ACTOR_NAME = "actor_name"  # a GDELT actor name that is a country name
+    TEXT = "text"  # named in the title or description: weakest evidence
+
+
+class SubcategoryMethod(StrEnum):
+    SOURCE = "source"
+    RULE = "rule"  # exactly one subcategory name found in the title (keyword rule)
+
+
+class DecisionOutcome(StrEnum):
+    """What the deduplication engine decided about a pair of reports (ADR-0021)."""
+
+    DUPLICATE = "duplicate"  # the same event: grouped
+    NEAR_DUPLICATE = "near_duplicate"  # very likely the same event: grouped
+    POSSIBLE_DUPLICATE = "possible_duplicate"  # might be: recorded for review, not grouped
+    DISTINCT = "distinct"
+
+    @property
+    def groups(self) -> bool:
+        return self in {DecisionOutcome.DUPLICATE, DecisionOutcome.NEAR_DUPLICATE}
+
+    @property
+    def rank(self) -> int:
+        """Lower is stronger."""
+        return list(DecisionOutcome).index(self)
+
+
+class DecisionRule(StrEnum):
+    """Which deduplication rule decided (see ``dedup.py``)."""
+
+    BLOCKED_CATEGORY = "blocked_category"
+    BLOCKED_SUBCATEGORY = "blocked_subcategory"
+    BLOCKED_TIME = "blocked_time"
+    BLOCKED_DISTANCE = "blocked_distance"
+    SHARED_IDENTIFIER = "shared_identifier"
+    SAME_TITLE_TIME_PLACE = "same_title_time_place"
+    WEIGHTED_SCORE = "weighted_score"
+    NEEDS_REVIEW = "needs_review"
+    LOW_SIMILARITY = "low_similarity"
+
+
+class ProcessingStepKind(StrEnum):
+    """One entry in an event's processing history."""
+
+    CREATED = "created"  # created from a new source record
+    UPDATED = "updated"  # rewritten from a changed source record
+    RETRACTED = "retracted"  # the source withdrew it
+    ENRICHED = "enriched"
+    DEDUPLICATED = "deduplicated"  # compared with candidates; decisions stored
+    CLUSTER_CREATED = "cluster_created"  # became the first report of a new group
+    CLUSTER_JOINED = "cluster_joined"
+    CLUSTER_KEPT = "cluster_kept"  # re-checked after an update and still matches its group
+    CLUSTER_LEFT = "cluster_left"  # no longer matches its group, or was retracted
+    FAILED = "failed"  # enrichment or deduplication raised; the event itself is unaffected
+
+
 class EventCategory(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """The event taxonomy, e.g. ``natural-disaster`` > ``earthquake``."""
 
@@ -206,6 +278,10 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     last_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    # When WorldNexus last received any record of this event, changed or not (ADR-0021).
+    last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     severity_level: Mapped[SeverityLevel] = mapped_column(
@@ -296,6 +372,7 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         Index("ix_events_event_subcategory_id", "subcategory_id"),
         CheckConstraint("last_updated_at >= first_seen_at", name="updated_after_first_seen"),
+        CheckConstraint("last_seen_at >= first_seen_at", name="seen_after_first_seen"),
         CheckConstraint(
             # Out-of-range scores are left to severity_normalized_range.
             "severity_normalized IS NULL OR severity_normalized NOT BETWEEN 0 AND 1"
@@ -542,4 +619,208 @@ class EventRelationship(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         Index("ix_events_event_relationship_to_event_id", "to_event_id"),
         CheckConstraint("from_event_id <> to_event_id", name="not_self"),
         CheckConstraint(unit_interval("confidence"), name="confidence_range"),
+    )
+
+
+# --- enrichment and deduplication (ADR-0021) ----------------------------------------
+
+
+class EventEnrichment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Facts derived from an event by the enrichment pipeline; one row per event.
+
+    Derived, never source-stated: the event's own columns are not changed.
+    ``details`` holds how each value was derived.
+    """
+
+    __tablename__ = "events_event_enrichment"
+
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("events_event.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    version: Mapped[str] = mapped_column(String(16), nullable=False)
+    normalized_title: Mapped[str] = mapped_column(String(1000), nullable=False)
+    title_tokens: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    # SHA-256 hex of normalized_title, and of the event's identifying features.
+    title_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    country_codes: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    primary_country_code: Mapped[str | None] = mapped_column(String(2))
+    primary_country_method: Mapped[CountryMethod | None] = mapped_column(
+        text_enum(CountryMethod, "primary_country_method")
+    )
+    location_status: Mapped[LocationStatus] = mapped_column(
+        text_enum(LocationStatus, "location_status"), nullable=False
+    )
+    usable_for_proximity: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    day_precision: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    subcategory: Mapped[str | None] = mapped_column(String(64))
+    subcategory_method: Mapped[SubcategoryMethod | None] = mapped_column(
+        text_enum(SubcategoryMethod, "subcategory_method")
+    )
+    organizations: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    persons: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    named_locations: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    identifiers: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    # Any: the rationale for each derived value (see Enrichment.details()).
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    enriched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        Index("ix_events_event_enrichment_title_key", "title_key"),
+        Index("ix_events_event_enrichment_fingerprint", "fingerprint"),
+        Index("ix_events_event_enrichment_identifiers", "identifiers", postgresql_using="gin"),
+        Index("ix_events_event_enrichment_country_codes", "country_codes", postgresql_using="gin"),
+        CheckConstraint("title_key ~ '^[0-9a-f]{64}$'", name="title_key_sha256"),
+        CheckConstraint("fingerprint ~ '^[0-9a-f]{64}$'", name="fingerprint_sha256"),
+        CheckConstraint(
+            "primary_country_code IS NULL OR primary_country_code ~ '^[A-Z]{2}$'",
+            name="primary_country_code_format",
+        ),
+        CheckConstraint(
+            "(primary_country_code IS NULL) = (primary_country_method IS NULL)",
+            name="primary_country_has_method",
+        ),
+        CheckConstraint(
+            "(subcategory IS NULL) = (subcategory_method IS NULL)",
+            name="subcategory_has_method",
+        ),
+        CheckConstraint("jsonb_typeof(details) = 'object'", name="details_object"),
+    )
+
+
+class EventCluster(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A group of reports that describe the same real-world event.
+
+    Every enriched event belongs to exactly one cluster, alone or with its
+    duplicates. Each report stays its own event with its own source records.
+    """
+
+    __tablename__ = "events_event_cluster"
+
+    category_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_category.id", ondelete="RESTRICT"), nullable=False
+    )
+    # The earliest-seen member; shown for the group.
+    representative_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="SET NULL")
+    )
+    report_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    first_occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    members: Mapped[list["EventClusterMember"]] = relationship(
+        back_populates="cluster", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    __table_args__ = (
+        Index("ix_events_event_cluster_last_seen_at", "last_seen_at"),
+        Index("ix_events_event_cluster_representative_event_id", "representative_event_id"),
+        Index("ix_events_event_cluster_category_id", "category_id"),
+        CheckConstraint("report_count >= 1", name="report_count_positive"),
+        CheckConstraint("last_seen_at >= first_seen_at", name="seen_ordered"),
+    )
+
+
+class EventClusterMember(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """An event's membership of its cluster, and the decision that put it there."""
+
+    __tablename__ = "events_event_cluster_member"
+
+    cluster_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("events_event_cluster.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("events_event.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    # NULL for the event that founded the cluster.
+    decision_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_dedup_decision.id", ondelete="SET NULL")
+    )
+
+    cluster: Mapped[EventCluster] = relationship(back_populates="members")
+
+    __table_args__ = (
+        Index("ix_events_event_cluster_member_cluster_id", "cluster_id"),
+        Index("ix_events_event_cluster_member_decision_id", "decision_id"),
+    )
+
+
+class DedupDecision(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """One deduplication decision about a pair of events, with its signals and rationale.
+
+    Append-only: re-processing an event adds new decisions; old ones stay as history.
+    """
+
+    __tablename__ = "events_dedup_decision"
+
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    candidate_event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    outcome: Mapped[DecisionOutcome] = mapped_column(
+        text_enum(DecisionOutcome, "outcome"), nullable=False
+    )
+    rule: Mapped[DecisionRule] = mapped_column(text_enum(DecisionRule, "rule"), nullable=False)
+    score: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    # Any: the measured signals (Signals.as_dict()).
+    signals: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    rationale: Mapped[str] = mapped_column(String(2000), nullable=False)
+    grouped: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    engine_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    ingestion_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sources_ingestion_run.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        Index("ix_events_dedup_decision_event_id", "event_id", "created_at"),
+        Index("ix_events_dedup_decision_candidate_event_id", "candidate_event_id"),
+        Index("ix_events_dedup_decision_ingestion_run_id", "ingestion_run_id"),
+        CheckConstraint("event_id <> candidate_event_id", name="not_self"),
+        CheckConstraint(unit_interval("score"), name="score_range"),
+        CheckConstraint(non_blank("rationale"), name="rationale_not_blank"),
+        CheckConstraint("jsonb_typeof(signals) = 'object'", name="signals_object"),
+        CheckConstraint(
+            "NOT grouped OR outcome IN ('duplicate', 'near_duplicate')",
+            name="only_duplicates_grouped",
+        ),
+    )
+
+
+class ProcessingStep(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """The processing history of an event: one append-only row per step."""
+
+    __tablename__ = "events_processing_step"
+
+    event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    step: Mapped[ProcessingStepKind] = mapped_column(
+        text_enum(ProcessingStepKind, "step"), nullable=False
+    )
+    pipeline_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    summary: Mapped[str] = mapped_column(String(1000), nullable=False)
+    # Any: step-specific facts (counts, ids, versions).
+    details: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    ingestion_run_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sources_ingestion_run.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        Index("ix_events_processing_step_event_id", "event_id", "created_at"),
+        Index("ix_events_processing_step_ingestion_run_id", "ingestion_run_id"),
+        CheckConstraint(non_blank("summary"), name="summary_not_blank"),
+        CheckConstraint("jsonb_typeof(details) = 'object'", name="details_object"),
     )

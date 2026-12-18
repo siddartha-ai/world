@@ -159,7 +159,9 @@ class _Row(BaseModel):
     GLOBALEVENTID: str = Field(pattern=r"^\d{1,20}$")
     SQLDATE: str = Field(pattern=r"^\d{8}$")
     Actor1Name: str = Field(max_length=255)
+    Actor1CountryCode: str = Field(default="", max_length=3)
     Actor2Name: str = Field(max_length=255)
+    Actor2CountryCode: str = Field(default="", max_length=3)
     IsRootEvent: int = Field(ge=0, le=1)
     EventCode: str = Field(pattern=r"^\d{2,4}$")
     EventRootCode: str = Field(pattern=r"^\d{2}$")
@@ -380,6 +382,9 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             "is_root_event": bool(row.IsRootEvent),
             "actor1_name": row.Actor1Name or None,
             "actor2_name": row.Actor2Name or None,
+            # CAMEO actor country codes (ISO alpha-3 for countries); read by enrichment.
+            "actor1_country_code": row.Actor1CountryCode or None,
+            "actor2_country_code": row.Actor2CountryCode or None,
             "action_geo_type": int(row.ActionGeo_Type),
             "action_geo_country_fips": row.ActionGeo_CountryCode or None,
             "action_geo_feature_id": row.ActionGeo_FeatureID or None,

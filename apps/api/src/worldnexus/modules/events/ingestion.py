@@ -11,12 +11,17 @@ One call, :func:`ingest_provider`, runs one provider once:
    unchanged records are skipped, rejected ones quarantined with reasons;
 5. create the record's event, update it when the record changed, or retract
    it when the record no longer describes one; never more than one event per
-   record (enforced by a unique index);
-6. close the run with its statistics.
+   record (enforced by a unique index); an unchanged record moves its event's
+   ``last_seen_at`` on;
+6. enrich, deduplicate and group every created or updated event, recording
+   each step in its processing history (ADR-0021, ``processing.py``);
+7. close the run with its statistics.
 
 A provider failure fails only that provider's run: it is recorded on the run
 and returned, never raised, so other providers carry on. Each record is
-written in its own savepoint, so one bad record cannot undo the others.
+written in its own savepoint, so one bad record cannot undo the others, and
+enrichment runs in a further savepoint: if it fails, the event is still
+stored and the failure is recorded in its history.
 Nothing is ever written for data a provider did not return.
 """
 
@@ -38,7 +43,8 @@ from worldnexus.core.redis import create_redis_client
 from worldnexus.core.settings import Settings
 from worldnexus.db.engine import create_async_db_engine
 from worldnexus.db.session import create_async_session_factory
-from worldnexus.modules.events.models import EventStatus
+from worldnexus.modules.events.models import EventStatus, ProcessingStepKind
+from worldnexus.modules.events.processing import process_event, record_seen, record_step
 from worldnexus.modules.events.schemas import CanonicalEvent
 from worldnexus.modules.events.service import (
     UnresolvedReferencesError,
@@ -96,6 +102,9 @@ class IngestionReport:
     events_created: int = 0
     events_updated: int = 0
     events_retracted: int = 0
+    events_enriched: int = 0
+    events_grouped: int = 0  # joined or stayed in a group with another report
+    enrichment_failed: int = 0
     duration_ms: int = 0
     issues: list[str] = field(default_factory=list)
 
@@ -115,6 +124,9 @@ class IngestionReport:
             "events_created": self.events_created,
             "events_updated": self.events_updated,
             "events_retracted": self.events_retracted,
+            "events_enriched": self.events_enriched,
+            "events_grouped": self.events_grouped,
+            "enrichment_failed": self.enrichment_failed,
             "duration_ms": self.duration_ms,
         }
 
@@ -197,7 +209,9 @@ async def _run(
         if error is None:
             report.records_fetched = len(result.records)
             for item in result.normalized:
-                await _store_normalized(session, source_id, run_id, result.fetched_at, item, report)
+                await _store_normalized(
+                    session, source_id, run_id, result.fetched_at, item, report, clock
+                )
             for rejected in result.rejected:
                 await _store_rejected(
                     session,
@@ -232,28 +246,59 @@ async def _store_normalized(
     fetched_at: datetime,
     item: NormalizedRecord[Any],
     report: IngestionReport,
+    clock: Callable[[], datetime],
 ) -> None:
     record: RawRecord = item.record
     event: CanonicalEvent | None = item.item
+    origin = f"{report.provider}/{record.external_id}"[:300]
+    to_process: uuid.UUID | None = None
     try:
         async with session.begin_nested():
             stored = await store_raw_record(
                 session, source_id=source_id, run_id=run_id, record=record, fetched_at=fetched_at
             )
+            existing = await find_event_by_origin(session, stored.id)
             if stored.outcome is RecordOutcome.UNCHANGED:
                 report.records_unchanged += 1
+                if existing is not None and existing.status is not EventStatus.RETRACTED:
+                    await record_seen(session, existing.id, fetched_at)
                 return
-            existing = await find_event_by_origin(session, stored.id)
             if event is None:
                 if existing is not None and existing.status is not EventStatus.RETRACTED:
                     await retract_event(session, existing.id, at=fetched_at)
+                    await record_step(
+                        session,
+                        existing.id,
+                        ProcessingStepKind.RETRACTED,
+                        f"retracted: {origin} no longer describes an event",
+                        run_id=run_id,
+                    )
                     report.events_retracted += 1
+                    to_process = existing.id
             elif existing is None:
-                await record_canonical_event(session, event)
+                created = await record_canonical_event(session, event)
+                await record_step(
+                    session,
+                    created.id,
+                    ProcessingStepKind.CREATED,
+                    f"created from {origin}",
+                    run_id=run_id,
+                )
+                await record_seen(session, created.id, fetched_at)
                 report.events_created += 1
+                to_process = created.id
             else:
                 await update_canonical_event(session, existing.id, event)
+                await record_step(
+                    session,
+                    existing.id,
+                    ProcessingStepKind.UPDATED,
+                    f"updated from a changed {origin}",
+                    run_id=run_id,
+                )
+                await record_seen(session, existing.id, fetched_at)
                 report.events_updated += 1
+                to_process = existing.id
             _count(report, stored.outcome)
     except UnresolvedReferencesError as exc:
         issues = [
@@ -265,6 +310,7 @@ async def _store_normalized(
             for missing in exc.missing
         ]
         await _store_rejected(session, source_id, run_id, fetched_at, record, issues, report)
+        return
     except SQLAlchemyError as exc:
         logger.warning(
             "record could not be stored",
@@ -272,6 +318,43 @@ async def _store_normalized(
         )
         issue = ResponseIssue(field="<record>", code="storage_error", message=type(exc).__name__)
         await _store_rejected(session, source_id, run_id, fetched_at, record, [issue], report)
+        return
+    if to_process is not None:
+        await _process(session, to_process, run_id, report, clock)
+
+
+async def _process(
+    session: AsyncSession,
+    event_id: uuid.UUID,
+    run_id: uuid.UUID,
+    report: IngestionReport,
+    clock: Callable[[], datetime],
+) -> None:
+    """Enrich and deduplicate a stored event. A failure here never undoes the event."""
+    try:
+        async with session.begin_nested():
+            result = await process_event(session, event_id, now=clock(), run_id=run_id)
+    except Exception as exc:  # enrichment must not lose the record; recorded below
+        logger.exception(
+            "event enrichment failed",
+            extra={"fields": {"provider": report.provider, "event_id": str(event_id)}},
+        )
+        report.enrichment_failed += 1
+        try:
+            async with session.begin_nested():
+                await record_step(
+                    session,
+                    event_id,
+                    ProcessingStepKind.FAILED,
+                    f"enrichment failed: {type(exc).__name__}",
+                    run_id=run_id,
+                )
+        except SQLAlchemyError:
+            logger.exception("processing failure could not be recorded")
+        return
+    report.events_enriched += 1
+    if result.grouped:
+        report.events_grouped += 1
 
 
 async def _store_rejected(

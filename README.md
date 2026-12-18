@@ -13,7 +13,9 @@ analysis that always cites its sources.
 > data provider framework with a provider status endpoint
 > ([providers.md](docs/providers.md)), the first ingestion pipeline (GDELT
 > events, USGS earthquakes, Open-Meteo forecasts, run by Celery workers;
-> [data sources](docs/data-sources/README.md)), and a React + Vite frontend
+> [data sources](docs/data-sources/README.md)), event enrichment and
+> deterministic deduplication ([enrichment.md](docs/architecture/enrichment.md)),
+> and a React + Vite frontend
 > shell. Providers are off until you enable them; there is no event API or
 > globe yet. See the [roadmap](docs/roadmap.md).
 
@@ -73,7 +75,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
 | `make migrate` | Apply Alembic migrations |
-| `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`) |
+| `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:
