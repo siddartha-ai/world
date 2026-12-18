@@ -8,8 +8,9 @@ analysis that always cites its sources.
 > **Project status: Phase 1, walking skeleton (in progress).** The local
 > development environment runs: PostGIS, Redis, a FastAPI backend with health
 > endpoints and migrations, the initial database schema
-> ([database.md](docs/architecture/database.md)), and a React + Vite frontend
-> shell. There are no domain features or data yet. See the [roadmap](docs/roadmap.md).
+> ([database.md](docs/architecture/database.md)), the canonical event format
+> ([canonical-events.md](docs/architecture/canonical-events.md)), and a React +
+> Vite frontend shell. There are no domain features or data yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 

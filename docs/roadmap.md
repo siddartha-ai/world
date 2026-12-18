@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation and initial database schema done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema and canonical event format done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -46,6 +46,7 @@ Backend (`apps/api`)
 - Celery app factory with one no-op health task; beat configured
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
+- ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
 
 Frontend (`apps/web`)
 - ✅ Vite + React + TypeScript strict; ESLint + Prettier
@@ -73,7 +74,7 @@ Platform
 Goal: real global events, from one public source, on a 3D globe.
 
 - `sources` module: source registry (license, terms, schedule, host allowlist, health). *Tables and repositories exist (ADR-0017); service, tasks and health remain.*
-- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017); service and routes remain.*
+- `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017). The canonical event format (Pydantic schema, validation rules, ten-category taxonomy, evidence and confidence) and its storage service exist ([ADR-0018](decisions/0018-canonical-event-format.md), [spec](architecture/canonical-events.md)); updating existing events, de-duplication and routes remain.*
 - First connector. Candidate: USGS earthquake GeoJSON feeds (pending data-source review)
 - Raw payload retention and quarantine for invalid records
 - API: list events by bbox/time/category (GeoJSON), event detail with attribution

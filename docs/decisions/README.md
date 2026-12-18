@@ -22,7 +22,8 @@ Template: [0000-template.md](0000-template.md).
 | [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed |
 | [0015](0015-local-dev-environment.md) | Containerized local development on multi-arch images | Accepted |
 | [0016](0016-api-foundation-conventions.md) | API foundation: responses, errors, request IDs, logging, DI | Accepted |
-| [0017](0017-initial-domain-schema.md) | Initial domain schema | Accepted |
+| [0017](0017-initial-domain-schema.md) | Initial domain schema | Accepted (taxonomy seeding amended by 0018) |
+| [0018](0018-canonical-event-format.md) | Canonical event format | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.
