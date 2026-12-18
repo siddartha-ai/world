@@ -7,10 +7,10 @@ Template: [0000-template.md](0000-template.md).
 | ADR | Title | Status |
 |---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](0002-modular-monolith.md) | Use a modular monolith | Accepted |
+| [0002](0002-modular-monolith.md) | Use a modular monolith | Accepted (spine amended by 0017) |
 | [0003](0003-monorepo-layout.md) | Monorepo with apps/ layout | Accepted |
 | [0004](0004-backend-stack.md) | Backend: Python, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | Accepted |
-| [0005](0005-postgresql-postgis.md) | PostgreSQL with PostGIS as the system of record | Accepted |
+| [0005](0005-postgresql-postgis.md) | PostgreSQL with PostGIS as the system of record | Accepted (location type amended by 0017) |
 | [0006](0006-redis-celery.md) | Redis and Celery for background work | Accepted |
 | [0007](0007-frontend-stack.md) | Frontend: React, TypeScript, Vite, Tailwind, shadcn/ui, globe.gl | Accepted |
 | [0008](0008-api-design.md) | REST API conventions | Accepted (health paths amended by 0016) |
@@ -22,6 +22,7 @@ Template: [0000-template.md](0000-template.md).
 | [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed |
 | [0015](0015-local-dev-environment.md) | Containerized local development on multi-arch images | Accepted |
 | [0016](0016-api-foundation-conventions.md) | API foundation: responses, errors, request IDs, logging, DI | Accepted |
+| [0017](0017-initial-domain-schema.md) | Initial domain schema | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.
