@@ -25,6 +25,10 @@ ALLOWED_JSONB = {
     ("sources_source_record", "validation_errors"),
     ("events_event", "attributes"),
     ("sources_ingestion_run", "stats"),  # per-run counters (ADR-0020)
+    # Rationale and measured signals, whose shape differs per step and rule (ADR-0021).
+    ("events_event_enrichment", "details"),
+    ("events_dedup_decision", "signals"),
+    ("events_processing_step", "details"),
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)
@@ -34,8 +38,8 @@ def _module(table_name: str) -> str:
     return table_name.split("_", 1)[0]
 
 
-def test_sixteen_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 16
+def test_twenty_one_tables_all_module_prefixed() -> None:
+    assert len(TABLES) == 21
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

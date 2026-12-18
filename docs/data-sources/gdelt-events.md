@@ -38,18 +38,25 @@ value. The article URL is kept as the record's `source_url` and as evidence.
   `geopolitics/civil-unrest`; 163 embargo, boycott or sanctions → `geopolitics/sanctions`;
   19 fight and 20 unconventional mass violence → `geopolitics/armed-conflict`;
   18 assault → `geopolitics` with no subcategory. And only where GDELT located the
-  action at city or region level (`ActionGeo_Type` 2–5); country-only points need a
-  country code from `geo_country`, which is not loaded yet.
+  action at city or region level (`ActionGeo_Type` 2–5); country-only points are not
+  ingested (they would be country centroids). `ActionGeo_CountryCode` is FIPS 10-4,
+  not ISO, and is kept as `attributes.action_geo_country_fips` only; enrichment takes
+  the ISO country from the place name instead (ADR-0021).
 - One raw record per row, keyed by `GLOBALEVENTID`, payload = the row with the
   codebook's column names. `source_url` = `SOURCEURL`; `published_at` = `DATEADDED` (UTC).
 - `occurred_at` is `SQLDATE` at 00:00 UTC (GDELT codes the day only; stored as
   `occurred_at_precision: day`). Severity `unknown`; Goldstein scale, tone and
   mention counts are attributes, not severity.
+- `Actor1CountryCode` / `Actor2CountryCode` (CAMEO, ISO alpha-3 for countries) are kept
+  as `attributes.actor1_country_code` / `actor2_country_code` and normalized to ISO by
+  enrichment; regional CAMEO codes (`AFR`, `EUR`…) stay unresolved.
 
 ## Notes
 
 - GDELT is machine-coded and noisy. The same real-world event is often coded
-  several times from different articles under different ids; WorldNexus does not
-  merge them (that would need clustering, a later phase).
+  several times from different articles under different ids. WorldNexus keeps each
+  row as its own event and groups those describing the same event (same action,
+  place and day, no conflicting actors) with the deterministic deduplication engine
+  ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)).
 - Events can be dated before the file they appear in (articles about past events).
 - Recorded fixtures: `apps/api/tests/fixtures/gdelt-events/` (captured 2026-12-18).

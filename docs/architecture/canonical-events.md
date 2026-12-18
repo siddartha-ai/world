@@ -68,6 +68,14 @@ The ingestion pipeline sets `first_seen_at` to the first fetch of the origin
 record and never moves it; because `last_updated_at` may not precede it, a
 source's own earlier "updated" time is kept in the raw record and in
 `attributes.source_updated_at` instead ([ADR-0020](../decisions/0020-ingestion-pipeline.md)).
+The stored event also has `last_seen_at`, when any record of it was last
+received, which is not part of the canonical format
+([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)).
+
+Two attribute keys are read by enrichment ([enrichment.md](enrichment.md)):
+`occurred_at_precision: "day"` (the time is a calendar day) and
+`cross_reference_ids` (a list of `"<namespace>:<id>"` provider identifiers that
+name the same event under other records, e.g. USGS network ids).
 
 ## 3. Categories and subcategories
 

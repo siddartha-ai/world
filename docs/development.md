@@ -53,6 +53,11 @@ for non-commercial use only). Then either:
   every enabled provider, `ARGS=list` to see them, `ARGS="runs usgs-earthquakes"`
   for recent runs and their statistics).
 
+Every new or changed event is enriched, deduplicated and grouped during
+ingestion ([enrichment.md](architecture/enrichment.md)). Events stored before
+that existed are processed with `make ingest ARGS=enrich`
+(`ARGS="enrich --stale"` also reprocesses events from an older enrichment version).
+
 Nothing is fetched when the web app or the API is used. A provider that
 returns nothing produces nothing: no placeholder events are ever created.
 
