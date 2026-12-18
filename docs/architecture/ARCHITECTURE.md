@@ -135,7 +135,9 @@ Planned modules (created only when their roadmap phase starts):
 
 Cross-cutting, non-domain code lives outside `modules/`:
 
-- `core/`: settings, logging, error types, time and ID utilities, security helpers
+- `core/`: settings, logging, error types, request context, time and ID utilities, security helpers
+- `api/`: app-wide HTTP concerns (middleware, error handlers, response envelope,
+  dependencies) and the versioned routers (`api/v1/`) that include module routers
 - `db/`: engine and session factories, declarative base, naming conventions
 - `workers/`: Celery application factory and beat schedule registration
 
@@ -194,12 +196,24 @@ Rationale and alternatives: [ADR-0002](../decisions/0002-modular-monolith.md).
 - All timestamps are ISO 8601 in UTC with an explicit `Z` offset.
 - List endpoints are paginated (cursor-based) and filterable by bounding box,
   time range and category.
-- Errors use RFC 9457 Problem Details (`application/problem+json`).
-- Health endpoints: `/health/live` (process up) and `/health/ready`
-  (database and Redis reachable; 503 with per-check status otherwise)
-  **(implemented in `worldnexus/health.py`)**.
+- Successful bodies use the envelope `{"data": ..., "meta": {"request_id": ...}}`
+  **(implemented in `worldnexus/api/responses.py`)**.
+- Errors use RFC 9457 Problem Details (`application/problem+json`) with `code`
+  and `request_id` members **(implemented in `worldnexus/api/errors.py`)**.
+- Every response carries `X-Request-ID` (accepted from the client if well
+  formed, otherwise generated) **(implemented in `worldnexus/api/middleware.py`)**.
+- CORS is off unless `CORS_ALLOW_ORIGINS` lists origins **(implemented)**.
+- Routes get settings, database sessions and Redis through `Annotated`
+  dependencies backed by resources created in the app lifespan
+  **(implemented in `worldnexus/api/dependencies.py`)**.
+- Health endpoints: `/api/v1/health` (process up) and `/api/v1/health/ready`
+  (real `SELECT 1` and Redis `PING`; 503 with per-check status otherwise)
+  **(implemented in `worldnexus/api/v1/health.py`)**.
+- OpenAPI at `/api/v1/openapi.json`, Swagger UI at `/api/v1/docs`
+  **(implemented)**.
 
-Details: [ADR-0008](../decisions/0008-api-design.md).
+Details: [ADR-0008](../decisions/0008-api-design.md),
+[ADR-0016](../decisions/0016-api-foundation-conventions.md).
 
 ### 4.4 Data access
 
@@ -370,7 +384,9 @@ Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
 
 ### 7.3 Observability
 
-- Structured JSON logs with request IDs and task IDs.
+- Structured JSON logs with request IDs and task IDs. **(Request IDs and JSON
+  logs implemented in `core/logging.py` and `api/middleware.py`; task IDs arrive
+  with Celery.)**
 - Per-source ingestion metrics: last success, records fetched, failures, latency.
 - OpenTelemetry instrumentation is planned for Phase 8; the logging format is
   chosen now so adding it later is not a rewrite.
