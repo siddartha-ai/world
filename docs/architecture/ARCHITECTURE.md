@@ -370,6 +370,12 @@ globe.gl (built on Three.js) renders the 3D globe. TanStack Query manages
 server state (fetching, caching, refetch intervals). Details:
 [ADR-0007](../decisions/0007-frontend-stack.md).
 
+**(implemented: Tailwind CSS 4, shadcn/ui configuration and the design
+system, [ADR-0022](../decisions/0022-frontend-design-system.md),
+[design-system.md](../frontend/design-system.md))**. Tokens live in
+`src/styles/`, primitives in `src/components/ui/`; globe.gl and TanStack Query
+are not added yet.
+
 ### 6.2 Layout
 
 ```
