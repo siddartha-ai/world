@@ -18,6 +18,9 @@ provenance, JSON for source-specific attributes, and mature tooling.
   `postgis/postgis` has no arm64 build.)
 - Geometries are stored as `geometry(..., 4326)` (WGS 84). Distance-sensitive
   queries cast to `geography` where accuracy over large areas matters.
+  (Amended by [ADR-0017](0017-initial-domain-schema.md): event locations are
+  stored as `geography(Point, 4326)`, with a second GiST index on
+  `location::geometry` for bounding boxes.)
 - Spatial columns get GiST indexes; time columns get B-tree (or BRIN for large
   append-only tables).
 - Source-specific fields go in validated `JSONB` `attributes`; anything queried

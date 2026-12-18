@@ -24,7 +24,8 @@ Boundary rules (summarized; full list in the architecture document §4.2):
    `__init__.py` (its public interface).
 2. A module owns its tables (`<module>_<entity>` naming). No other module reads
    or writes them directly. Foreign keys across modules are allowed only into
-   the shared spine modules `events` and `geo`.
+   the shared spine modules `events` and `geo` (and `sources`, added by
+   [ADR-0017](0017-initial-domain-schema.md)).
 3. No cyclic module dependencies.
 4. These rules will be enforced in CI by an import-contract check as soon as a
    second module exists.

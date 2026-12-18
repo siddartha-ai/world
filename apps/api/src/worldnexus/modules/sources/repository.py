@@ -1,0 +1,166 @@
+"""Data access for the sources module. Private to the module."""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import Boolean, func, literal_column, select
+from sqlalchemy.dialects.postgresql import insert
+
+from worldnexus.db.repository import Repository
+from worldnexus.modules.sources.models import (
+    IngestionRun,
+    RecordStatus,
+    RunStatus,
+    Source,
+    SourceRecord,
+)
+
+
+class SourceRepository(Repository[Source]):
+    model = Source
+
+    async def get_by_slug(self, slug: str) -> Source | None:
+        return await self.session.scalar(select(Source).where(Source.slug == slug))
+
+    async def list_enabled(self) -> Sequence[Source]:
+        statement = select(Source).where(Source.is_enabled.is_(True)).order_by(Source.slug)
+        return (await self.session.scalars(statement)).all()
+
+
+@dataclass(frozen=True, slots=True)
+class RunCounts:
+    fetched: int = 0
+    created: int = 0
+    updated: int = 0
+    quarantined: int = 0
+
+
+class IngestionRunRepository(Repository[IngestionRun]):
+    model = IngestionRun
+
+    async def start(
+        self,
+        *,
+        source_id: uuid.UUID,
+        task_id: str | None = None,
+        window_start: datetime | None = None,
+        window_end: datetime | None = None,
+    ) -> IngestionRun:
+        run = IngestionRun(
+            source_id=source_id,
+            task_id=task_id,
+            window_start=window_start,
+            window_end=window_end,
+        )
+        return await self.add(run)
+
+    async def finish(
+        self,
+        run: IngestionRun,
+        *,
+        status: RunStatus,
+        counts: RunCounts,
+        error_message: str | None = None,
+    ) -> IngestionRun:
+        """Close a run. The database rejects inconsistent states (see the CHECKs)."""
+        if status is RunStatus.RUNNING:
+            msg = "finish() needs a terminal status"
+            raise ValueError(msg)
+        run.status = status
+        run.finished_at = await self.session.scalar(select(func.now()))
+        run.records_fetched = counts.fetched
+        run.records_created = counts.created
+        run.records_updated = counts.updated
+        run.records_quarantined = counts.quarantined
+        run.error_message = error_message
+        await self.session.flush()
+        return run
+
+    async def latest_for_source(self, source_id: uuid.UUID) -> IngestionRun | None:
+        statement = (
+            select(IngestionRun)
+            .where(IngestionRun.source_id == source_id)
+            .order_by(IngestionRun.started_at.desc())
+            .limit(1)
+        )
+        return await self.session.scalar(statement)
+
+
+@dataclass(frozen=True, slots=True)
+class RecordUpsert:
+    """Everything a connector knows about one fetched item."""
+
+    source_id: uuid.UUID
+    external_id: str
+    fetched_at: datetime
+    content_hash: str
+    # Any: raw provider JSON; its shape is source-specific.
+    payload: dict[str, Any] | list[Any]
+    source_url: str | None = None
+    published_at: datetime | None = None
+    source_updated_at: datetime | None = None
+    ingestion_run_id: uuid.UUID | None = None
+    status: RecordStatus = RecordStatus.VALID
+    # Any: structured validation messages, e.g. {"field": ..., "message": ...}.
+    validation_errors: list[dict[str, Any]] | None = None
+
+
+class SourceRecordRepository(Repository[SourceRecord]):
+    model = SourceRecord
+
+    async def upsert(self, record: RecordUpsert) -> tuple[SourceRecord, bool]:
+        """Insert or update by ``(source_id, external_id)``; idempotent for re-runs.
+
+        Returns the stored row and whether it was newly created.
+        """
+        values = {
+            "source_id": record.source_id,
+            "external_id": record.external_id,
+            "fetched_at": record.fetched_at,
+            "content_hash": record.content_hash,
+            "payload": record.payload,
+            "source_url": record.source_url,
+            "published_at": record.published_at,
+            "source_updated_at": record.source_updated_at,
+            "ingestion_run_id": record.ingestion_run_id,
+            "status": record.status,
+            "validation_errors": record.validation_errors,
+        }
+        insert_statement = insert(SourceRecord).values(values)
+        keys = ("source_id", "external_id")
+        updatable = {k: insert_statement.excluded[k] for k in values if k not in keys}
+        statement = insert_statement.on_conflict_do_update(
+            constraint="uq_sources_source_record_external_id", set_=updatable
+        ).returning(SourceRecord.id, literal_column("(xmax = 0)", Boolean).label("inserted"))
+        row = (await self.session.execute(statement)).one()
+        record_id, inserted = row
+        stored = await self.session.get(SourceRecord, record_id, populate_existing=True)
+        if stored is None:  # pragma: no cover - the row was just written in this transaction
+            msg = "upserted source record vanished"
+            raise RuntimeError(msg)
+        return stored, bool(inserted)
+
+    async def get_by_external_id(
+        self, *, source_id: uuid.UUID, external_id: str
+    ) -> SourceRecord | None:
+        statement = select(SourceRecord).where(
+            SourceRecord.source_id == source_id, SourceRecord.external_id == external_id
+        )
+        return await self.session.scalar(statement)
+
+    async def list_quarantined(
+        self, source_id: uuid.UUID, *, limit: int = 100
+    ) -> Sequence[SourceRecord]:
+        statement = (
+            select(SourceRecord)
+            .where(
+                SourceRecord.source_id == source_id,
+                SourceRecord.status == RecordStatus.QUARANTINED,
+            )
+            .order_by(SourceRecord.fetched_at.desc())
+            .limit(limit)
+        )
+        return (await self.session.scalars(statement)).all()
