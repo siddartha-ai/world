@@ -1,17 +1,21 @@
-# Local development infrastructure for WorldNexus.
-# Phase 0: database and cache only. Application services (api, worker, beat, web)
-# are added in Phase 1. Configuration comes from .env (copy .env.example).
+# Local development environment for WorldNexus.
+# Configuration comes from .env (copy .env.example). Start with `make dev`.
+# Every image is multi-arch and runs natively on Apple Silicon (arm64) and x86_64.
 
 name: worldnexus
 
+x-db-env: &db-env
+  POSTGRES_DB: ${POSTGRES_DB:-worldnexus}
+  POSTGRES_USER: ${POSTGRES_USER:-worldnexus}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+
 services:
   db:
-    image: postgis/postgis:18-3.7
+    # PostgreSQL 18 + PostGIS 3.6, published by the PostGIS docker maintainers
+    # with arm64 builds. postgis/postgis is amd64-only. See ADR-0015.
+    image: imresamu/postgis:18-3.6-trixie
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-worldnexus}
-      POSTGRES_USER: ${POSTGRES_USER:-worldnexus}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+    environment: *db-env
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -19,13 +23,19 @@ services:
       - db-data:/var/lib/postgresql
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Query the real database over TCP. The image's first-run init server
+      # listens on a Unix socket only, so this cannot pass before init has
+      # finished, and it fails (instead of passing) if POSTGRES_DB is missing.
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -tAc "SELECT 1" > /dev/null
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
 
   redis:
-    image: redis:8-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
@@ -37,6 +47,58 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+    image: worldnexus-api:dev
+    restart: unless-stopped
+    environment:
+      # Container-side URLs use the compose service names, not localhost.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-worldnexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./apps/api:/app
+      # Read by the test that keeps Settings and .env.example in sync.
+      - ./.env.example:/workspace/.env.example:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+    image: worldnexus-web:dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./apps/web:/app
+      # Anonymous volume: keeps the container's Linux node_modules separate from the host's.
+      - /app/node_modules
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
 volumes:
   db-data:

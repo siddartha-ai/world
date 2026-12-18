@@ -12,8 +12,10 @@ provenance, JSON for source-specific attributes, and mature tooling.
 
 ## Decision
 
-- **PostgreSQL 18 with PostGIS 3.7** (`postgis/postgis:18-3.7` image locally)
-  is the single system of record.
+- **PostgreSQL 18 with PostGIS 3.7** is the single system of record.
+  (Amended by [ADR-0015](0015-local-dev-environment.md): locally we use the
+  multi-arch `imresamu/postgis:18-3.6-trixie` image, PostGIS 3.6, because
+  `postgis/postgis` has no arm64 build.)
 - Geometries are stored as `geometry(..., 4326)` (WGS 84). Distance-sensitive
   queries cast to `geography` where accuracy over large areas matters.
 - Spatial columns get GiST indexes; time columns get B-tree (or BRIN for large
