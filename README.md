@@ -15,6 +15,9 @@ analysis that always cites its sources.
 > events, USGS earthquakes, Open-Meteo forecasts, run by Celery workers;
 > [data sources](docs/data-sources/README.md)), event enrichment and
 > deterministic deduplication ([enrichment.md](docs/architecture/enrichment.md)),
+> the intelligence processing pipeline (classification, entities, relationships,
+> evidence passages and cited summaries; optional language models;
+> [intelligence-pipeline.md](docs/architecture/intelligence-pipeline.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
@@ -78,6 +81,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make migrate` | Apply Alembic migrations |
 | `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

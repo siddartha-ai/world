@@ -185,6 +185,8 @@ class SourceRecord(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UniqueConstraint("source_id", "external_id", name="uq_sources_source_record_external_id"),
         Index("ix_sources_source_record_fetched_at", "fetched_at"),
         Index("ix_sources_source_record_ingestion_run_id", "ingestion_run_id"),
+        # The change feed read by the analysis pipeline (ADR-0024).
+        Index("ix_sources_source_record_updated_at_id", "updated_at", "id"),
         Index(
             "ix_sources_source_record_quarantined",
             "source_id",

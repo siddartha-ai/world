@@ -24,6 +24,11 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/health/ready",
         "/api/v1/providers",
         "/api/v1/providers/{slug}",
+        "/api/v1/admin/pipeline",
+        "/api/v1/admin/pipeline/jobs",
+        "/api/v1/admin/pipeline/jobs/{job_id}",
+        "/api/v1/admin/pipeline/jobs/{job_id}/retry",
+        "/api/v1/admin/pipeline/jobs/retry-dead",
         "/api/v1/countries",
     }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]

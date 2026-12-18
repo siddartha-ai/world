@@ -44,6 +44,9 @@ def offline_settings() -> Settings:
         environment="test",
         # Explicit, so the host's or container's environment can't change results.
         cors_allow_origins=[],
+        analysis_pipeline_enabled=False,
+        analysis_llm_provider="none",
+        admin_api_token=None,
     )
 
 

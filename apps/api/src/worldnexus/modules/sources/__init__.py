@@ -75,7 +75,11 @@ from worldnexus.modules.sources.providers.registry import (
 )
 from worldnexus.modules.sources.service import (
     RecordKey,
+    RecordSnapshot,
+    RecordVersion,
     record_keys_for_ids,
+    record_snapshots,
+    record_versions_changed_since,
     resolve_valid_record_ids,
 )
 
@@ -118,6 +122,8 @@ __all__ = [
     "RawRecord",
     "RecordKey",
     "RecordOutcome",
+    "RecordSnapshot",
+    "RecordVersion",
     "RedisHealthStore",
     "RedisRateLimitBackend",
     "RejectedRecord",
@@ -135,6 +141,8 @@ __all__ = [
     "quarantine_record",
     "recent_runs",
     "record_keys_for_ids",
+    "record_snapshots",
+    "record_versions_changed_since",
     "resolve_valid_record_ids",
     "start_ingestion_run",
     "store_raw_record",

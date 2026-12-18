@@ -1,38 +1,44 @@
-"""Analysis module tables: event summaries, claims and the evidence behind them.
+"""Analysis module tables: the processing pipeline, its derived content, summaries and claims.
 
 Private to the module. Holds derived content, stored apart from source data
-(ADR-0010): every AI-produced row records its model and prompt version, and
-every claim cites source records through ``analysis_claim_evidence``.
-Foreign keys go only to the spine modules ``events`` and ``sources``.
+(ADR-0010): every AI- or rule-produced row records its model (or rule set) and
+prompt (or template) version, and every claim cites source records through
+``analysis_claim_evidence``. Foreign keys go only to the spine modules
+``events`` and ``sources``. The processing pipeline tables are described in
+ADR-0024 and docs/architecture/intelligence-pipeline.md.
 """
 
 import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from worldnexus.db import Base, CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
-from worldnexus.db.types import non_blank, text_enum, unit_interval
+from worldnexus.db.types import http_url, non_blank, text_enum, unit_interval
 
 
 class Producer(StrEnum):
     AI = "ai"
     HUMAN = "human"
+    RULE = "rule"  # deterministic rules; model_name names the rule set
 
 
 class ClaimStatus(StrEnum):
@@ -48,8 +54,9 @@ class EvidenceStance(StrEnum):
     CONTEXT = "context"
 
 
-# Shared CHECK: AI output must say which model and prompt produced it.
-_AI_IS_ATTRIBUTED = "producer <> 'ai' OR (model_name IS NOT NULL AND prompt_version IS NOT NULL)"
+# Shared CHECK: machine output (a model or a rule set) must say what produced it and
+# which prompt or template version.
+_AI_IS_ATTRIBUTED = "producer = 'human' OR (model_name IS NOT NULL AND prompt_version IS NOT NULL)"
 _LANGUAGE_TAG = "language ~ '^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$'"
 
 
@@ -153,4 +160,334 @@ class ClaimEvidence(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "excerpt IS NULL OR (btrim(excerpt) <> '' AND char_length(excerpt) <= 2000)",
             name="excerpt_text",
         ),
+    )
+
+
+# --- intelligence processing pipeline (ADR-0024) --------------------------------------
+
+
+class JobStatus(StrEnum):
+    PENDING = "pending"  # waiting to run (new, or retrying after next_attempt_at)
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"  # a stage raised; retried automatically after next_attempt_at
+    DEAD = "dead"  # failed max_attempts times; retried only on request
+    SUPERSEDED = "superseded"  # the record changed before the job ran; a newer job exists
+
+
+class StageStatus(StrEnum):
+    SUCCEEDED = "succeeded"
+    SKIPPED = "skipped"  # nothing to do (e.g. the record has no text or no event)
+    FAILED = "failed"
+
+
+class LinkType(StrEnum):
+    """How two events relate, as the relationship stage found it. Never causal."""
+
+    SAME_INCIDENT = "same_incident"  # grouped as duplicate reports (ADR-0021)
+    POSSIBLY_SAME_INCIDENT = "possibly_same_incident"  # possible duplicate, not grouped
+    SHARED_ACTOR = "shared_actor"  # name the same organization or person, close in time
+    CO_LOCATED = "co_located"  # close in place and time, different report groups
+
+
+class PipelineCursor(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Where the pipeline last read the source record change feed."""
+
+    __tablename__ = "analysis_pipeline_cursor"
+
+    name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    position_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    position_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ProcessingJob(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One run of the pipeline over one version of one source record.
+
+    Unique per ``(source_record_id, content_hash, pipeline_version)``: the same
+    content is never processed twice by the same pipeline version.
+    """
+
+    __tablename__ = "analysis_processing_job"
+
+    source_record_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sources_source_record.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pipeline_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[JobStatus] = mapped_column(
+        text_enum(JobStatus, "status"), nullable=False, server_default=JobStatus.PENDING.value
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_by: Mapped[str | None] = mapped_column(String(200))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    last_error_stage: Mapped[str | None] = mapped_column(String(64))
+
+    __table_args__ = (
+        UniqueConstraint(
+            "source_record_id",
+            "content_hash",
+            "pipeline_version",
+            name="uq_analysis_processing_job_record_version",
+        ),
+        Index("ix_analysis_processing_job_due", "status", "next_attempt_at"),
+        Index("ix_analysis_processing_job_updated_at", "updated_at"),
+        CheckConstraint("content_hash ~ '^[0-9a-f]{64}$'", name="content_hash_sha256"),
+        CheckConstraint("attempts >= 0 AND max_attempts >= 1", name="attempts_range"),
+        CheckConstraint(
+            "status NOT IN ('failed', 'dead') OR last_error IS NOT NULL", name="failure_has_error"
+        ),
+        CheckConstraint(
+            "(status = 'running') = (locked_at IS NOT NULL)", name="locked_iff_running"
+        ),
+    )
+
+
+class StageRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """One execution of one stage for one job: status, timing, version and output."""
+
+    __tablename__ = "analysis_stage_run"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_processing_job.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    stage: Mapped[str] = mapped_column(String(64), nullable=False)
+    stage_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[StageStatus] = mapped_column(text_enum(StageStatus, "status"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Any: the stage's validated output model, dumped as JSON (bounded in size).
+    output: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    error_type: Mapped[str | None] = mapped_column(String(200))
+    error_message: Mapped[str | None] = mapped_column(Text)
+
+    __table_args__ = (
+        Index("ix_analysis_stage_run_job_stage", "job_id", "stage"),
+        Index(
+            "ix_analysis_stage_run_failed",
+            "created_at",
+            postgresql_where=text("status = 'failed'"),
+        ),
+        CheckConstraint("status <> 'failed' OR error_message IS NOT NULL", name="failed_has_error"),
+        CheckConstraint("finished_at >= started_at AND duration_ms >= 0", name="timing"),
+    )
+
+
+class RecordContent(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """The text extracted from one version of a source record, kept as extracted
+    (``original_fields``) and normalized. Never edited after it is written."""
+
+    __tablename__ = "analysis_record_content"
+
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_processing_job.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    source_record_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sources_source_record.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Any: [{"field": <payload path>, "text": <as published>}, ...]
+    original_fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    normalized_text: Mapped[str] = mapped_column(Text, nullable=False)
+    # SHA-256 of normalized_text: finds records that carry exactly the same text.
+    normalized_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    language: Mapped[str] = mapped_column(String(35), nullable=False)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+
+    __table_args__ = (
+        Index(
+            "uq_analysis_record_content_current",
+            "source_record_id",
+            unique=True,
+            postgresql_where=text("is_current"),
+        ),
+        CheckConstraint("jsonb_typeof(original_fields) = 'array'", name="original_fields_array"),
+    )
+
+
+class Classification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """The category of one record's content, as the classification stage found it."""
+
+    __tablename__ = "analysis_classification"
+
+    content_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_record_content.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    category: Mapped[str | None] = mapped_column(String(64))
+    subcategory: Mapped[str | None] = mapped_column(String(64))
+    confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    uncertain: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    method: Mapped[str] = mapped_column(String(32), nullable=False)
+    classifier_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    # Any: method-specific facts (matched terms, provider category, model metadata).
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint(unit_interval("confidence"), name="confidence_range"),
+        CheckConstraint(
+            "subcategory IS NULL OR category IS NOT NULL", name="subcategory_needs_category"
+        ),
+    )
+
+
+class ExtractedEntity(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A named thing found in one record's content, with where it was found."""
+
+    __tablename__ = "analysis_extracted_entity"
+
+    content_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_record_content.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    surface_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    normalized: Mapped[str] = mapped_column(String(500), nullable=False)
+    char_start: Mapped[int | None] = mapped_column(Integer)
+    char_end: Mapped[int | None] = mapped_column(Integer)
+    confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    uncertain: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    method: Mapped[str] = mapped_column(String(32), nullable=False)
+    extractor_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Any: type-specific facts (ISO code, resolved datetime, reason for uncertainty).
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (
+        Index("ix_analysis_extracted_entity_content_id", "content_id"),
+        Index("ix_analysis_extracted_entity_type_normalized", "entity_type", "normalized"),
+        CheckConstraint(unit_interval("confidence"), name="confidence_range"),
+        CheckConstraint(non_blank("surface_text"), name="surface_text_not_blank"),
+        CheckConstraint(
+            "(char_start IS NULL) = (char_end IS NULL) AND (char_start IS NULL OR "
+            "(char_start >= 0 AND char_end > char_start))",
+            name="span",
+        ),
+    )
+
+
+class EvidencePassage(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A passage of a record's normalized text: the unit the analyst retrieves and cites.
+
+    Provenance fields are copied in when the passage is stored so retrieval
+    needs no other module's tables; ``is_current`` is false once a newer
+    version of the record has been processed.
+    """
+
+    __tablename__ = "analysis_evidence_passage"
+
+    content_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_record_content.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    source_record_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sources_source_record.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    event_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="SET NULL")
+    )
+    source_slug: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    occurred_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    category: Mapped[str | None] = mapped_column(String(64))
+    country_codes: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
+    )
+    field: Mapped[str] = mapped_column(String(200), nullable=False)
+    passage_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    passage: Mapped[str] = mapped_column(Text, nullable=False)
+    # Markers such as "instruction_like" (text that reads like an instruction to a model).
+    flags: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("'{}'::text[]")
+    )
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('english'::regconfig, passage)", persisted=True)
+    )
+
+    __table_args__ = (
+        UniqueConstraint("content_id", "passage_index", name="uq_analysis_evidence_passage_index"),
+        Index("ix_analysis_evidence_passage_search", "search_vector", postgresql_using="gin"),
+        Index("ix_analysis_evidence_passage_source_record_id", "source_record_id"),
+        Index("ix_analysis_evidence_passage_event_id", "event_id"),
+        Index(
+            "ix_analysis_evidence_passage_current_time",
+            "occurred_at",
+            postgresql_where=text("is_current"),
+        ),
+        Index(
+            "ix_analysis_evidence_passage_countries",
+            "country_codes",
+            postgresql_using="gin",
+        ),
+        CheckConstraint(non_blank("passage"), name="passage_not_blank"),
+        CheckConstraint("char_length(passage) <= 4000", name="passage_length"),
+        CheckConstraint("char_start >= 0 AND char_end > char_start", name="span"),
+        CheckConstraint(http_url("source_url"), name="source_url_http"),
+    )
+
+
+class EventLink(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A relationship between two events found by the relationship stage, with why."""
+
+    __tablename__ = "analysis_event_link"
+
+    from_event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    to_event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    link_type: Mapped[LinkType] = mapped_column(text_enum(LinkType, "link_type"), nullable=False)
+    rule: Mapped[str] = mapped_column(String(64), nullable=False)
+    rule_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    score: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+    # Any: the facts behind the link (distance, shared names, decision id).
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_processing_job.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "from_event_id",
+            "to_event_id",
+            "link_type",
+            "rule_version",
+            name="uq_analysis_event_link_pair",
+        ),
+        Index("ix_analysis_event_link_to_event_id", "to_event_id"),
+        Index("ix_analysis_event_link_job_id", "job_id"),
+        CheckConstraint("from_event_id <> to_event_id", name="not_self"),
+        CheckConstraint(unit_interval("score"), name="score_range"),
     )

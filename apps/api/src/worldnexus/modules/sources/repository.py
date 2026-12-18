@@ -257,3 +257,33 @@ class RecordLookupRepository:
         )
         rows = (await self.session.execute(statement)).all()
         return {record_id: (slug, external_id) for record_id, slug, external_id in rows}
+
+
+class RecordFeedRepository:
+    """Valid records with their source, in ``(updated_at, id)`` order: the change feed."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    def _select(self) -> Any:  # Any: a Select of (SourceRecord, Source) rows
+        return select(SourceRecord, Source).join(Source, Source.id == SourceRecord.source_id)
+
+    async def versions_changed_since(
+        self, after: tuple[datetime, uuid.UUID] | None, *, limit: int
+    ) -> Sequence[tuple[uuid.UUID, str, datetime]]:
+        """``(id, content_hash, updated_at)`` of valid records after ``after``; no payloads."""
+        statement = select(
+            SourceRecord.id, SourceRecord.content_hash, SourceRecord.updated_at
+        ).where(SourceRecord.status == RecordStatus.VALID)
+        if after is not None:
+            statement = statement.where(
+                tuple_(SourceRecord.updated_at, SourceRecord.id) > tuple_(*after)
+            )
+        statement = statement.order_by(SourceRecord.updated_at, SourceRecord.id).limit(limit)
+        return [(row[0], row[1], row[2]) for row in (await self.session.execute(statement)).all()]
+
+    async def by_ids(self, ids: Sequence[uuid.UUID]) -> Sequence[tuple[SourceRecord, Source]]:
+        if not ids:
+            return []
+        statement = self._select().where(SourceRecord.id.in_(list(ids)))
+        return [(row[0], row[1]) for row in (await self.session.execute(statement)).all()]
