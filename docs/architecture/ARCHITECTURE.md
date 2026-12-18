@@ -12,8 +12,11 @@
 > The database schema for the `identity`, `geo`, `sources`, `events` and
 > `analysis` modules exists (models and repositories; see [database.md](database.md)
 > and ADR-0017). The canonical event format, its validation and its storage
-> service exist (see [canonical-events.md](canonical-events.md) and ADR-0018);
-> there are still no routes or connectors. Every section below describes the *target*
+> service exist (see [canonical-events.md](canonical-events.md) and ADR-0018).
+> The external data provider framework (`BaseProvider`, registry, HTTP client
+> with budgets and retries, health, `/api/v1/providers`) exists (ADR-0019,
+> [providers.md](../providers.md)); no real provider is registered yet.
+> Every section below describes the *target*
 > design. Where something is implemented, it is marked **(implemented)**.
 > Keep this marker honest: update it in the same change that implements the
 > component.
@@ -252,6 +255,8 @@ Details: [ADR-0004](../decisions/0004-backend-stack.md),
 - Each poll takes a Redis lock per source so two workers never fetch the same
   source at once.
 - Retries use exponential backoff with jitter and respect `Retry-After`.
+  **(Implemented in the provider HTTP client, together with per-provider
+  request budgets shared through Redis; ADR-0019.)**
 - Long-running AI jobs go to a separate queue so they cannot starve ingestion.
 
 Details: [ADR-0006](../decisions/0006-redis-celery.md).
@@ -268,8 +273,10 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
               + metadata)  per source)         model)         classify)  tables)     API cache)
 ```
 
-- **Connectors** are small adapters, one per source, implementing a common
-  `Connector` protocol (`fetch(window) -> RawBatch`, `parse(raw) -> list[...]`).
+- **Connectors** are small adapters, one per source. **(Implemented as
+  `BaseProvider`: `fetch(window) -> list[RawRecord]` and
+  `normalize(record) -> OutT`, discovered through the `worldnexus.providers`
+  entry-point group; ADR-0019, [providers.md](../providers.md).)**
 - **Raw payloads are retained** (with a retention policy per source) so that
   normalization can be replayed after a bug fix, and so every record can be
   audited against what the source actually published.
@@ -398,7 +405,7 @@ Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
 - Feed content is untrusted input: validated with Pydantic, length-limited,
   and HTML is sanitized before display. The frontend never uses
   `dangerouslySetInnerHTML` on source content.
-- Outbound fetches use explicit timeouts, size limits and an allowlist of
+- **(Implemented for providers, ADR-0019.)** Outbound fetches use explicit timeouts, size limits and an allowlist of
   source hosts held in the source registry (mitigates SSRF).
 - Dependencies are pinned through lockfiles (`uv.lock`, `pnpm-lock.yaml`) and
   scanned in CI.

@@ -54,6 +54,11 @@ services:
       dockerfile: ../../infra/docker/api.Dockerfile
     image: worldnexus-api:dev
     restart: unless-stopped
+    # Passes PROVIDERS_* and PROVIDER_<SLUG>_* (ADR-0019) through to the API.
+    # Values under `environment` below take precedence over .env.
+    env_file:
+      - path: .env
+        required: false
     environment:
       # Container-side URLs use the compose service names, not localhost.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-worldnexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
