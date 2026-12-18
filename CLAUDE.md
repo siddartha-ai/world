@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system and the intelligence processing pipeline done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell and the intelligence processing pipeline done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -125,6 +125,7 @@ make migrate            # alembic upgrade head
 make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
 make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead")
 make openapi            # print the OpenAPI document (JSON)
+make api-client         # regenerate the web app's API types from it (after API changes)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest
 make lint               # ruff check, ruff format --check, mypy strict; eslint, prettier --check, tsc
 make format             # ruff fix + format; prettier --write

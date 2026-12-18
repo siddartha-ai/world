@@ -1,5 +1,8 @@
 """The OpenAPI document is generated and served under /api/v1."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from tests.conftest import api_client
@@ -26,6 +29,7 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/admin/pipeline/jobs/{job_id}",
         "/api/v1/admin/pipeline/jobs/{job_id}/retry",
         "/api/v1/admin/pipeline/jobs/retry-dead",
+        "/api/v1/countries",
     }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503", "default"} <= set(ready)
@@ -39,3 +43,23 @@ async def test_interactive_docs_are_served(offline_settings: Settings) -> None:
 
     assert swagger.status_code == 200
     assert redoc.status_code == 200
+
+
+def test_web_client_snapshot_matches_the_api(offline_settings: Settings) -> None:
+    """The web app's committed OpenAPI snapshot is current (ADR-0023).
+
+    Fails after an API change until ``make api-client`` is run. Skipped where
+    the web app is not mounted (inside the api container).
+    """
+    snapshot = next(
+        (
+            parent / "apps/web/src/lib/api/openapi.json"
+            for parent in Path(__file__).resolve().parents
+            if (parent / "apps/web/src/lib/api/openapi.json").is_file()
+        ),
+        None,
+    )
+    if snapshot is None:
+        pytest.skip("apps/web is not available here")
+    expected = json.loads(json.dumps(create_app(offline_settings).openapi()))
+    assert json.loads(snapshot.read_text()) == expected, "run `make api-client`"

@@ -79,6 +79,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
 | `make migrate` | Apply Alembic migrations |
+| `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`) |
 | `make down` | Stop containers (data volumes are kept) |

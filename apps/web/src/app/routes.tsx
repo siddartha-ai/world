@@ -1,0 +1,41 @@
+import type { ReactNode } from "react";
+import type { RouteObject } from "react-router";
+import { AppShell, ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
+import { SECTIONS, sectionById } from "./navigation";
+import { DevelopersPage } from "./pages";
+
+/*
+ * Route table. Every page except the shell is lazy-loaded, so a section's code
+ * (and heavy dependencies such as the globe) download only when it is opened.
+ *
+ * Sections whose status is "coming-soon" render ComingSoonPage. To ship a
+ * section, add its lazy page to pages.ts and PAGES and set its status to "available".
+ */
+
+const PAGES: Partial<Record<string, ReactNode>> = {
+  developers: <DevelopersPage />,
+};
+
+function sectionRoute(id: string): RouteObject {
+  const section = sectionById(id);
+  const page = section.status === "available" ? PAGES[id] : undefined;
+  const element = page ?? <ComingSoonPage section={section} />;
+  return section.path === "/" ? { index: true, element } : { path: section.path.slice(1), element };
+}
+
+export const routes: RouteObject[] = [
+  {
+    path: "/",
+    element: <AppShell sections={SECTIONS} />,
+    errorElement: <RouteError />,
+    children: [
+      {
+        errorElement: <RouteError />,
+        children: [
+          ...SECTIONS.map((s) => sectionRoute(s.id)),
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+];
