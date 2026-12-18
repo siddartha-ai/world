@@ -1,0 +1,99 @@
+"""The Celery application: broker, queues, task modules and the beat schedule.
+
+Started by the ``worker`` and ``beat`` compose services::
+
+    celery -A worldnexus.workers.celery_app worker -Q ingest,default
+    celery -A worldnexus.workers.celery_app beat
+
+Tasks are defined with ``shared_task`` in each module's ``tasks.py`` and listed
+in ``TASK_MODULES``. Beat polls each **enabled** event provider every
+``poll_interval_seconds`` (its metadata, or ``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``).
+Providers are polled only here, in the background, never from API requests.
+"""
+
+from typing import Any, Final
+
+from celery import Celery
+from celery.signals import setup_logging
+from pydantic import ValidationError
+
+from worldnexus.core.logging import configure_logging
+from worldnexus.core.settings import Settings, get_settings
+from worldnexus.modules.events import event_providers
+from worldnexus.modules.sources import load_provider_config
+
+TASK_MODULES: Final = ("worldnexus.workers.tasks", "worldnexus.modules.events.tasks")
+INGEST_QUEUE: Final = "ingest"
+DEFAULT_QUEUE: Final = "default"
+INGEST_TASK: Final = "events.ingest_provider"
+# A run that cannot finish in this time is stopped (budget waits and timeouts are bounded).
+INGEST_SOFT_TIME_LIMIT_SECONDS: Final = 15 * 60
+
+
+def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
+    """One beat entry per enabled event provider that has a poll interval.
+
+    A provider whose variables are invalid is left out (the status endpoint
+    reports why); disabled providers are never scheduled.
+    """
+    schedule: dict[str, dict[str, Any]] = {}
+    for provider in event_providers():
+        try:
+            config = load_provider_config(provider, settings)
+        except ValidationError:
+            continue
+        interval = config.poll_interval_seconds
+        if not config.enabled or interval is None:
+            continue
+        slug = provider.metadata.slug
+        schedule[f"ingest:{slug}"] = {
+            "task": INGEST_TASK,
+            "schedule": float(interval),
+            "args": (slug,),
+            # A poll that waited longer than one interval is pointless: the next one is due.
+            "options": {"queue": INGEST_QUEUE, "expires": float(interval)},
+        }
+    return schedule
+
+
+def celery_config(settings: Settings) -> dict[str, Any]:
+    return {
+        "broker_url": str(settings.redis_url),
+        "broker_connection_retry_on_startup": True,
+        "task_ignore_result": True,  # reports go to the ingestion run table and the logs
+        "task_default_queue": DEFAULT_QUEUE,
+        "task_routes": {"events.*": {"queue": INGEST_QUEUE}},
+        "task_acks_late": True,
+        "task_reject_on_worker_lost": True,
+        "worker_prefetch_multiplier": 1,
+        "task_soft_time_limit": INGEST_SOFT_TIME_LIMIT_SECONDS,
+        "task_time_limit": INGEST_SOFT_TIME_LIMIT_SECONDS + 60,
+        "timezone": "UTC",
+        "enable_utc": True,
+        "worker_hijack_root_logger": False,
+        "beat_schedule": beat_schedule(settings),
+    }
+
+
+def create_celery_app(settings: Settings | None = None) -> Celery:
+    """The Celery app. Without ``settings`` it reads the environment when first configured,
+    so importing this module needs no configuration."""
+    app = Celery("worldnexus", include=list(TASK_MODULES))
+    if settings is not None:
+        app.conf.update(celery_config(settings))
+    else:
+
+        def configure(sender: Celery, **_: object) -> None:
+            sender.conf.update(celery_config(get_settings()))
+
+        app.on_configure.connect(configure, weak=False)
+    return app
+
+
+@setup_logging.connect
+def _configure_logging(**_: object) -> None:
+    """Use the application's JSON logging instead of Celery's own."""
+    configure_logging(get_settings().log_level)
+
+
+celery_app = create_celery_app()

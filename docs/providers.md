@@ -10,8 +10,12 @@ A provider is one class with **metadata**, a **`fetch`** method and a
 retries, request budgets, logging, error reporting and health. You never edit
 the framework, the registry or the ingestion engine to add one.
 
-> **No providers are registered yet.** Each needs the data-source review in
-> step 1 before its code can merge (CLAUDE.md §2.7).
+> **Registered providers:** `gdelt-events`, `usgs-earthquakes` and `open-meteo`
+> ([data sources](data-sources/README.md)), all feeding canonical events through
+> the ingestion pipeline ([ADR-0020](decisions/0020-ingestion-pipeline.md)). Read
+> their code in `apps/api/src/worldnexus/modules/events/connectors/` for real
+> examples. Every new provider needs the data-source review in step 1 before
+> its code can merge (CLAUDE.md §2.7).
 
 ## Checklist
 
@@ -194,6 +198,22 @@ Errors you may raise, all from `worldnexus.modules.sources`:
 
 A Pydantic `ValidationError` from `normalize` also rejects just that record.
 
+If some valid records describe nothing (a deleted item, a forecast day with no
+hazard), declare the provider as `BaseProvider[CanonicalEvent | None]` and
+return `None` for them. The raw record is still stored; no event is created,
+and an event created earlier from that record is retracted. Never build an
+event from data the source did not publish.
+
+Use `self.now()` (not `datetime.now`) for the fetch time, so tests can fix the clock.
+
+### Metadata for ingestion
+
+Two optional `ProviderMetadata` fields are used by the ingestion pipeline:
+`kind` (`api`, `feed` or `dataset`, copied to `sources_source.kind`) and
+`poll_interval_seconds` (how often Celery beat polls the provider once it is
+enabled; `None` means manual ingestion only). Base the interval on how often
+the source publishes and on its limits.
+
 ### Extra settings
 
 If the provider needs more configuration (a region, a dataset id), subclass
@@ -233,6 +253,7 @@ Providers are **disabled until enabled**. Add your provider's variables to
 | `PROVIDER_<SLUG>_TIMEOUT_SECONDS` | overrides `PROVIDERS_DEFAULT_TIMEOUT_SECONDS` |
 | `PROVIDER_<SLUG>_MAX_RETRIES` | overrides `PROVIDERS_DEFAULT_MAX_RETRIES` |
 | `PROVIDER_<SLUG>_RATE_LIMITS` | overrides the documented budget, e.g. `60/60,10000/86400` |
+| `PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS` | overrides how often beat polls it (60 s to 7 days) |
 
 `<SLUG>` is the slug upper-cased with `-` written as `_`: `example-alerts`
 reads `PROVIDER_EXAMPLE_ALERTS_*`. Framework defaults (`PROVIDERS_*`) are in
@@ -297,3 +318,19 @@ links, access model, the budget in force, whether a credential is configured
 
 Health comes from real fetches only; the endpoint never calls a provider, so
 checking it spends no quota.
+
+## Running a provider
+
+Event providers (those in `modules/events/connectors/`) are run by the
+ingestion pipeline ([ADR-0020](decisions/0020-ingestion-pipeline.md)):
+
+- **Scheduled:** the `beat` compose service polls every enabled provider every
+  `poll_interval_seconds`; the `worker` service runs each poll as its own
+  `events.ingest_provider` task. Providers are never called from API requests.
+- **By hand:** `make ingest SOURCE=<slug>` (or
+  `python -m worldnexus.ingest run <slug>` inside the api container). `list`
+  shows providers and whether they are enabled; `runs <slug>` shows recent runs
+  with their statistics.
+- **Live check:** `make test-live` runs one real request per provider and
+  checks it parses; `make record-fixtures` also saves the responses as
+  recorded fixtures, replayed by `tests/unit/connectors/test_recorded_contracts.py`.

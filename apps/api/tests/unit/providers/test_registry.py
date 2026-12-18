@@ -97,9 +97,13 @@ def test_entry_point_name_must_match_the_slug() -> None:
 
 
 def test_process_registry_loads_the_installed_entry_points() -> None:
-    # No real provider has been reviewed and merged yet, so the group is empty.
+    # The reviewed providers declared in pyproject.toml (ADR-0020).
     get_provider_registry.cache_clear()
     try:
-        assert len(get_provider_registry()) == 0
+        assert sorted(p.metadata.slug for p in get_provider_registry()) == [
+            "gdelt-events",
+            "open-meteo",
+            "usgs-earthquakes",
+        ]
     finally:
         get_provider_registry.cache_clear()

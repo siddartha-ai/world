@@ -24,6 +24,7 @@ ALLOWED_JSONB = {
     ("sources_source_record", "payload"),
     ("sources_source_record", "validation_errors"),
     ("events_event", "attributes"),
+    ("sources_ingestion_run", "stats"),  # per-run counters (ADR-0020)
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)

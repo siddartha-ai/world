@@ -16,6 +16,7 @@ The caller owns the transaction (repositories flush, never commit).
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +26,7 @@ from worldnexus.modules.events.models import (
     EventEntity,
     EventEvidence,
     EventLocation,
+    EventStatus,
     LocationRole,
 )
 from worldnexus.modules.events.repository import (
@@ -90,6 +92,77 @@ async def record_canonical_event(session: AsyncSession, canonical: CanonicalEven
     for evidence_ref in canonical.evidence:
         await events.add_evidence(_evidence_row(event, evidence_ref, resolved))
     return event
+
+
+@dataclass(frozen=True, slots=True)
+class OriginEvent:
+    """The event a source record created, as the ingestion pipeline needs to see it."""
+
+    id: uuid.UUID
+    status: EventStatus
+    first_seen_at: datetime
+
+
+async def find_event_by_origin(
+    session: AsyncSession, source_record_id: uuid.UUID
+) -> OriginEvent | None:
+    """The event created from ``source_record_id``, if one exists."""
+    event = await EventRepository(session).find_by_origin_record(source_record_id)
+    if event is None:
+        return None
+    return OriginEvent(id=event.id, status=event.status, first_seen_at=event.first_seen_at)
+
+
+async def update_canonical_event(
+    session: AsyncSession, event_id: uuid.UUID, canonical: CanonicalEvent
+) -> Event:
+    """Rewrite a stored event from a newer canonical form of the same item.
+
+    ``first_seen_at`` keeps the stored value (when WorldNexus first saw the
+    event never changes). Locations, entities and evidence are replaced; source
+    links are only ever added, so corroborating records are not lost. Raises
+    ``UnresolvedReferencesError`` and writes nothing if a reference is missing.
+    """
+    events = EventRepository(session)
+    event = await events.get(event_id)
+    if event is None:
+        msg = f"event {event_id} does not exist"
+        raise LookupError(msg)
+    merged = _keep_first_seen(canonical, event.first_seen_at)
+    resolved = await _resolve(session, merged)
+    _apply_columns(event, merged, resolved)
+    await events.clear_details(event.id)
+    if merged.location is not None:
+        await _add_location(events, event, merged.location, merged, resolved)
+    linked = await events.linked_source_record_ids(event.id)
+    for ref in merged.source_records:
+        record_id = resolved.records[ref.key]
+        if record_id not in linked:
+            await events.link_source_record(event, source_record_id=record_id, role=ref.role)
+    for entity_ref in merged.entities:
+        await _link_entity(session, event, entity_ref, resolved)
+    for evidence_ref in merged.evidence:
+        await events.add_evidence(_evidence_row(event, evidence_ref, resolved))
+    await session.flush()
+    return event
+
+
+async def retract_event(session: AsyncSession, event_id: uuid.UUID, *, at: datetime) -> None:
+    """Mark an event ``retracted``: its source withdrew it. The row is kept for audit."""
+    event = await EventRepository(session).get(event_id)
+    if event is None:
+        msg = f"event {event_id} does not exist"
+        raise LookupError(msg)
+    event.status = EventStatus.RETRACTED
+    event.last_updated_at = max(at, event.first_seen_at)
+    await session.flush()
+
+
+def _keep_first_seen(canonical: CanonicalEvent, first_seen_at: datetime) -> CanonicalEvent:
+    data = canonical.model_dump(exclude={"id", "missing_optional_fields"})
+    data["first_seen_at"] = first_seen_at
+    data["last_updated_at"] = max(first_seen_at, canonical.last_updated_at)
+    return CanonicalEvent.model_validate(data)
 
 
 async def load_canonical_event(session: AsyncSession, event_id: uuid.UUID) -> CanonicalEvent | None:
@@ -226,32 +299,36 @@ async def _resolve(session: AsyncSession, canonical: CanonicalEvent) -> _Resolve
 
 
 def _event_row(canonical: CanonicalEvent, resolved: _Resolved) -> Event:
+    event = Event()
+    _apply_columns(event, canonical, resolved)
+    return event
+
+
+def _apply_columns(event: Event, canonical: CanonicalEvent, resolved: _Resolved) -> None:
     confidence = canonical.confidence
-    return Event(
-        category_id=resolved.category_id,
-        subcategory_id=resolved.subcategory_id,
-        title=canonical.title,
-        description=canonical.description,
-        status=canonical.status,
-        occurred_at=canonical.occurred_at,
-        occurred_until=canonical.occurred_until,
-        first_seen_at=canonical.first_seen_at,
-        last_updated_at=canonical.last_updated_at,
-        severity_level=canonical.severity.level,
-        severity_normalized=canonical.severity.score,
-        severity_native=canonical.severity.native_value,
-        severity_unit=canonical.severity.native_unit,
-        confidence_score=confidence.score if confidence else None,
-        confidence_level=confidence.level if confidence else None,
-        confidence_method=confidence.method if confidence else None,
-        confidence_rationale=confidence.rationale if confidence else None,
-        confidence_model_name=confidence.model_name if confidence else None,
-        confidence_assessed_at=confidence.assessed_at if confidence else None,
-        country_id=resolved.countries.get(canonical.country_code)
-        if canonical.country_code
-        else None,
-        attributes=dict(canonical.attributes),
+    event.category_id = resolved.category_id
+    event.subcategory_id = resolved.subcategory_id
+    event.title = canonical.title
+    event.description = canonical.description
+    event.status = canonical.status
+    event.occurred_at = canonical.occurred_at
+    event.occurred_until = canonical.occurred_until
+    event.first_seen_at = canonical.first_seen_at
+    event.last_updated_at = canonical.last_updated_at
+    event.severity_level = canonical.severity.level
+    event.severity_normalized = canonical.severity.score
+    event.severity_native = canonical.severity.native_value
+    event.severity_unit = canonical.severity.native_unit
+    event.confidence_score = confidence.score if confidence else None
+    event.confidence_level = confidence.level if confidence else None
+    event.confidence_method = confidence.method if confidence else None
+    event.confidence_rationale = confidence.rationale if confidence else None
+    event.confidence_model_name = confidence.model_name if confidence else None
+    event.confidence_assessed_at = confidence.assessed_at if confidence else None
+    event.country_id = (
+        resolved.countries.get(canonical.country_code) if canonical.country_code else None
     )
+    event.attributes = dict(canonical.attributes)
 
 
 async def _add_location(

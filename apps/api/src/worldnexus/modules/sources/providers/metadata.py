@@ -29,6 +29,14 @@ class ProviderDomain(StrEnum):
     GEO = "geo"
 
 
+class ProviderKind(StrEnum):
+    """How the source publishes: mirrors ``sources_source.kind``."""
+
+    API = "api"  # query API
+    FEED = "feed"  # a polled document (GeoJSON, RSS, Atom)
+    DATASET = "dataset"  # bulk files
+
+
 class AuthKind(StrEnum):
     NONE = "none"
     API_KEY_HEADER = "api_key_header"  # key sent in a named request header
@@ -138,6 +146,10 @@ class ProviderMetadata(_Frozen):
     allowed_hosts: frozenset[str] = Field(min_length=1)
     # The repository's review of this source, e.g. "docs/data-sources/usgs.md".
     review_doc: str = Field(pattern=r"^docs/data-sources/[a-z0-9_-]+\.md$")
+    kind: ProviderKind = ProviderKind.API
+    # How often scheduled ingestion polls this provider; None: never scheduled.
+    # Operators may override it with PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS.
+    poll_interval_seconds: int | None = Field(default=None, ge=60, le=7 * 86_400)
 
     @model_validator(mode="after")
     def _hosts_are_plain_names(self) -> Self:

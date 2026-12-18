@@ -9,6 +9,35 @@ x-db-env: &db-env
   POSTGRES_USER: ${POSTGRES_USER:-worldnexus}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
 
+x-backend: &backend
+  # The api, worker and beat services run the same image and configuration.
+  build:
+    context: ./apps/api
+    dockerfile: ../../infra/docker/api.Dockerfile
+  image: worldnexus-api:dev
+  restart: unless-stopped
+  # Passes PROVIDERS_* and PROVIDER_<SLUG>_* (ADR-0019) through to the backend.
+  # Values under `environment` below take precedence over .env.
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    # Container-side URLs use the compose service names, not localhost.
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-worldnexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
+    REDIS_URL: redis://redis:6379/0
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
+  volumes:
+    - ./apps/api:/app
+    # Read by the test that keeps Settings and .env.example in sync.
+    - ./.env.example:/workspace/.env.example:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   db:
     # PostgreSQL 18 + PostGIS 3.6, published by the PostGIS docker maintainers
@@ -49,34 +78,9 @@ services:
       retries: 10
 
   api:
-    build:
-      context: ./apps/api
-      dockerfile: ../../infra/docker/api.Dockerfile
-    image: worldnexus-api:dev
-    restart: unless-stopped
-    # Passes PROVIDERS_* and PROVIDER_<SLUG>_* (ADR-0019) through to the API.
-    # Values under `environment` below take precedence over .env.
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      # Container-side URLs use the compose service names, not localhost.
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-worldnexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
-      REDIS_URL: redis://redis:6379/0
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:${WEB_PORT:-5173}}
+    <<: *backend
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
-    volumes:
-      - ./apps/api:/app
-      # Read by the test that keeps Settings and .env.example in sync.
-      - ./.env.example:/workspace/.env.example:ro
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -87,6 +91,17 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+
+  # Background ingestion (ADR-0006, ADR-0020): runs each provider poll as a task.
+  # Restart it after changing provider code or PROVIDER_* variables.
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "worker", "--queues", "ingest,default", "--concurrency", "2", "--loglevel", "INFO"]
+
+  # Schedules a poll for every enabled provider. Exactly one beat may run.
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO"]
 
   web:
     build:

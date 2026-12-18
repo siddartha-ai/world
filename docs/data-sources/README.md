@@ -4,9 +4,18 @@ Every external source must be documented here **before** its connector is
 merged ([ADR-0010](../decisions/0010-data-provenance.md)). Create one file per
 source, `<source-slug>.md`, using the template below.
 
-**No sources are integrated yet.** The provider framework that connectors are
-built on exists ([ADR-0019](../decisions/0019-provider-framework.md)); how to
-add a provider is in [docs/providers.md](../providers.md). A provider's
+Integrated sources (all disabled until `PROVIDER_<SLUG>_ENABLED=true`):
+
+| Source | Slug | Review | Feeds |
+|---|---|---|---|
+| GDELT 2.0 Event Database | `gdelt-events` | [gdelt-events.md](gdelt-events.md) | protest, conflict and sanctions events coded from news |
+| USGS real-time earthquake feeds | `usgs-earthquakes` | [usgs-earthquakes.md](usgs-earthquakes.md) | earthquakes |
+| Open-Meteo forecast API | `open-meteo` | [open-meteo.md](open-meteo.md) | heavy precipitation and hail-storm forecasts for configured places |
+
+Connectors are built on the provider framework
+([ADR-0019](../decisions/0019-provider-framework.md)) and run by the ingestion
+pipeline ([ADR-0020](../decisions/0020-ingestion-pipeline.md)); how to add a
+provider is in [docs/providers.md](../providers.md). A provider's
 `metadata.review_doc` points at its file here.
 
 ## Template

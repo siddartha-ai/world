@@ -440,6 +440,14 @@ class EventSource(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             unique=True,
             postgresql_where=text("role = 'origin'"),
         ),
+        # ...and a record creates at most one event, so re-ingesting it can
+        # never produce a duplicate (ADR-0020).
+        Index(
+            "uq_events_event_source_origin_record",
+            "source_record_id",
+            unique=True,
+            postgresql_where=text("role = 'origin'"),
+        ),
     )
 
 
