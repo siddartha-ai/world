@@ -15,8 +15,9 @@ analysis that always cites its sources.
 > events, USGS earthquakes, Open-Meteo forecasts, run by Celery workers;
 > [data sources](docs/data-sources/README.md)), event enrichment and
 > deterministic deduplication ([enrichment.md](docs/architecture/enrichment.md)),
-> and a React + Vite frontend
-> shell. Providers are off until you enable them; there is no event API or
+> and a React + Vite frontend shell with its design system (tokens, themes,
+> severity scale and accessible components;
+> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
 > globe yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
@@ -86,6 +87,7 @@ Full installation guide, ports and troubleshooting:
 - [Local development](docs/development.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Architecture decision records](docs/decisions/README.md)
+- [Frontend design system](docs/frontend/design-system.md)
 - [Roadmap](docs/roadmap.md)
 - [Data source policy](docs/data-sources/README.md)
 - [Engineering instructions (CLAUDE.md)](CLAUDE.md)

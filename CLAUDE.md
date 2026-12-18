@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline and event enrichment/deduplication done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication and the frontend design system done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -58,7 +58,8 @@ Update this line when the phase changes.
   Services: no FastAPI/HTTP types. All SQL lives in repositories.
 - Frontend features live in `apps/web/src/features/<feature>/` and import other
   features only via their `index.ts`. `components/ui/` holds domain-free
-  shadcn/ui primitives.
+  shadcn/ui primitives. UI follows [docs/frontend/design-system.md](docs/frontend/design-system.md):
+  semantic token utilities only, no raw or arbitrary colors.
 - Any new runtime dependency, process, data store or boundary change needs an
   ADR in the same pull request.
 

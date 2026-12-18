@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline and event enrichment/deduplication done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication and the frontend design system done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -53,7 +53,8 @@ Backend (`apps/api`)
 
 Frontend (`apps/web`)
 - ✅ Vite + React + TypeScript strict; ESLint + Prettier
-- Tailwind; shadcn/ui initialized
+- ✅ Tailwind; shadcn/ui initialized
+- ✅ Design system pulled forward at the project owner's request: dark-first tokens and light theme, type scale, status, severity and chart color systems, buttons, badges, cards, tooltips, data table, dialog, drawer, loading/skeleton/empty/error states, keyboard and focus support, contrast tests ([ADR-0022](decisions/0022-frontend-design-system.md), [design-system.md](frontend/design-system.md))
 - App shell (header, side panel, main area), error boundary, theme
 - OpenAPI client generation script; health status shown in the UI from the real API
 - ✅ Vitest + Testing Library configured with one component test
