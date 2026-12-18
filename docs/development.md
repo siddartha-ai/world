@@ -58,6 +58,16 @@ ingestion ([enrichment.md](architecture/enrichment.md)). Events stored before
 that existed are processed with `make ingest ARGS=enrich`
 (`ARGS="enrich --stale"` also reprocesses events from an older enrichment version).
 
+The `analysis-worker` service then runs the intelligence pipeline on new and
+changed source records every minute (classification, entities, links,
+evidence passages and summaries; [intelligence-pipeline.md](architecture/intelligence-pipeline.md)).
+Run it by hand with `make analyze`, see its health with `make analyze ARGS=status`,
+process records stored before it existed with `make analyze ARGS=backfill`
+and retry dead jobs with `make analyze ARGS="retry --dead"`. It needs no
+language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`.
+For the admin API (`/api/v1/admin/pipeline`), set `ADMIN_API_TOKEN` to a long
+random value (e.g. `openssl rand -hex 32`).
+
 Nothing is fetched when the web app or the API is used. A provider that
 returns nothing produces nothing: no placeholder events are ever created.
 
@@ -90,6 +100,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
 | `make api-client` | Regenerate the web app's typed API client (`apps/web/src/lib/api/openapi.json` and `schema.d.ts`) from the backend. Run it after changing an API route or schema |
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`) |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
 | `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
 | `make down` | Stop and remove containers. Data volumes are kept |

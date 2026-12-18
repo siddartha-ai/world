@@ -4,6 +4,102 @@
  */
 
 export interface paths {
+    "/api/v1/admin/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Processing pipeline health
+         * @description Job counts by status, failures and mean duration per stage over 24 hours, the
+         *     oldest waiting job, the change-feed position and the configured model provider
+         *     (never its credential).
+         */
+        get: operations["get_pipeline_health_api_v1_admin_pipeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pipeline/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List processing jobs
+         * @description Jobs, most recently changed first, e.g. ``?status=failed&status=dead``.
+         */
+        get: operations["list_jobs_api_v1_admin_pipeline_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pipeline/jobs/retry-dead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry every dead job */
+        post: operations["retry_dead_api_v1_admin_pipeline_jobs_retry_dead_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pipeline/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a processing job and its stage runs */
+        get: operations["get_job_api_v1_admin_pipeline_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pipeline/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed or dead job
+         * @description Puts the job back in the queue now. Stages that already succeeded are reused.
+         */
+        post: operations["retry_job_api_v1_admin_pipeline_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries": {
         parameters: {
             query?: never;
@@ -132,9 +228,24 @@ export interface components {
              */
             rate_limits: components["schemas"]["RateWindow"][];
         };
+        /** ApiResponse[JobDetail] */
+        ApiResponse_JobDetail_: {
+            data: components["schemas"]["JobDetail"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[JobPage] */
+        ApiResponse_JobPage_: {
+            data: components["schemas"]["JobPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[Liveness] */
         ApiResponse_Liveness_: {
             data: components["schemas"]["Liveness"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[PipelineHealth] */
+        ApiResponse_PipelineHealth_: {
+            data: components["schemas"]["PipelineHealth"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[ProviderStatus] */
@@ -145,6 +256,11 @@ export interface components {
         /** ApiResponse[Readiness] */
         ApiResponse_Readiness_: {
             data: components["schemas"]["Readiness"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[RetryResult] */
+        ApiResponse_RetryResult_: {
+            data: components["schemas"]["RetryResult"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[CountryOut]] */
@@ -260,6 +376,119 @@ export interface components {
          * @enum {string}
          */
         HealthStatus: "disabled" | "not_configured" | "unknown" | "healthy" | "degraded" | "down" | "rate_limited";
+        /** JobDetail */
+        JobDetail: {
+            /** Attempts */
+            attempts: number;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error Stage */
+            last_error_stage: string | null;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Pipeline Version */
+            pipeline_version: string;
+            /**
+             * Source
+             * @description source slug / external id of the record
+             */
+            source: string | null;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /** Stage Runs */
+            stage_runs: components["schemas"]["StageRunOut"][];
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** JobOut */
+        JobOut: {
+            /** Attempts */
+            attempts: number;
+            /** Content Hash */
+            content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Error */
+            last_error: string | null;
+            /** Last Error Stage */
+            last_error_stage: string | null;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Next Attempt At
+             * Format: date-time
+             */
+            next_attempt_at: string;
+            /** Pipeline Version */
+            pipeline_version: string;
+            /**
+             * Source
+             * @description source slug / external id of the record
+             */
+            source: string | null;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** JobPage */
+        JobPage: {
+            /** Items */
+            items: components["schemas"]["JobOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "pending" | "running" | "succeeded" | "failed" | "dead" | "superseded";
         /** Liveness */
         Liveness: {
             /** Environment */
@@ -271,6 +500,49 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /**
+         * PipelineHealth
+         * @description The processing pipeline at a glance (ADR-0024).
+         */
+        PipelineHealth: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Feed Cursor */
+            feed_cursor: string | null;
+            /** Finished Last Hour */
+            finished_last_hour: {
+                [key: string]: number;
+            };
+            /** Jobs By Status */
+            jobs_by_status: {
+                [key: string]: number;
+            };
+            /** Last Succeeded At */
+            last_succeeded_at: string | null;
+            /** Llm Configuration Error */
+            llm_configuration_error: string | null;
+            /** Llm Model */
+            llm_model: string | null;
+            /**
+             * Llm Provider
+             * @description none, or the provider kind; never a credential
+             */
+            llm_provider: string;
+            /** Oldest Due Job Created At */
+            oldest_due_job_created_at: string | null;
+            /** Pipeline Version */
+            pipeline_version: string;
+            /** Stages */
+            stages: components["schemas"]["StageHealth"][];
+            /**
+             * Status
+             * @description ok | degraded (failures in the last hour) | stalled | idle
+             */
+            status: string;
         };
         /**
          * ProblemDetails
@@ -389,6 +661,64 @@ export interface components {
              */
             request_id: string | null;
         };
+        /** RetryResult */
+        RetryResult: {
+            /** Requeued */
+            requeued: number;
+        };
+        /** StageHealth */
+        StageHealth: {
+            /** Failed Last 24H */
+            failed_last_24h: number;
+            /** Mean Duration Ms Last 24H */
+            mean_duration_ms_last_24h: number | null;
+            /** Stage */
+            stage: string;
+            /** Succeeded Last 24H */
+            succeeded_last_24h: number;
+            /** Version */
+            version: string;
+        };
+        /** StageRunOut */
+        StageRunOut: {
+            /** Attempt */
+            attempt: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error Message */
+            error_message: string | null;
+            /** Error Type */
+            error_type: string | null;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Output */
+            output: {
+                [key: string]: unknown;
+            } | null;
+            /** Stage */
+            stage: string;
+            /** Stage Version */
+            stage_version: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            status: components["schemas"]["StageStatus"];
+        };
+        /**
+         * StageStatus
+         * @enum {string}
+         */
+        StageStatus: "succeeded" | "skipped" | "failed";
     };
     responses: never;
     parameters: never;
@@ -398,6 +728,175 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_pipeline_health_api_v1_admin_pipeline_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PipelineHealth_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_admin_pipeline_jobs_get: {
+        parameters: {
+            query?: {
+                /** @description Repeat to combine */
+                status?: components["schemas"]["JobStatus"][] | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_JobPage_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    retry_dead_api_v1_admin_pipeline_jobs_retry_dead_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RetryResult_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_job_api_v1_admin_pipeline_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_JobDetail_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    retry_job_api_v1_admin_pipeline_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RetryResult_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_countries_api_v1_countries_get: {
         parameters: {
             query?: never;

@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from pydantic import Field, PostgresDsn, RedisDsn, field_validator
+from pydantic import Field, HttpUrl, PostgresDsn, RedisDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -24,6 +24,14 @@ class LogLevel(StrEnum):
     INFO = "INFO"
     WARNING = "WARNING"
     ERROR = "ERROR"
+
+
+class LLMProviderKind(StrEnum):
+    """Which language model service the analysis module may call (ADR-0014, ADR-0024)."""
+
+    NONE = "none"  # no model: deterministic rules only
+    ANTHROPIC = "anthropic"  # the Anthropic Messages API
+    OPENAI_COMPATIBLE = "openai-compatible"  # any /v1/chat/completions server (incl. local)
 
 
 class Settings(BaseSettings):
@@ -59,6 +67,42 @@ class Settings(BaseSettings):
         le=3600,
         description="Longest wait for request budget or Retry-After before giving up the fetch.",
     )
+
+    # Intelligence processing pipeline (ADR-0024).
+    analysis_pipeline_enabled: bool = Field(
+        default=True, description="Schedule the processing pipeline on the analysis queue."
+    )
+    analysis_pipeline_interval_seconds: int = Field(default=60, ge=10, le=86_400)
+    analysis_pipeline_batch_size: int = Field(default=100, ge=1, le=5_000)
+    analysis_pipeline_max_attempts: int = Field(default=5, ge=1, le=50)
+
+    # Optional language model (ADR-0014, ADR-0024). "none" keeps every stage deterministic.
+    analysis_llm_provider: LLMProviderKind = LLMProviderKind.NONE
+    analysis_llm_model: str = Field(default="", max_length=200)
+    analysis_llm_api_key: SecretStr | None = Field(
+        default=None, description="Credential for the model provider. Never logged."
+    )
+    analysis_llm_base_url: HttpUrl | None = Field(
+        default=None, description="Provider endpoint; required for openai-compatible."
+    )
+    analysis_llm_timeout_seconds: float = Field(default=60.0, gt=0, le=600)
+    analysis_llm_max_output_tokens: int = Field(default=2_000, ge=64, le=32_000)
+    analysis_llm_summaries: bool = Field(
+        default=False, description="Let the summary stage ask the model (costs tokens per event)."
+    )
+
+    # Operator API (/api/v1/admin). Empty: the admin API answers 404.
+    admin_api_token: SecretStr | None = Field(default=None, min_length=32)
+
+    @field_validator("analysis_llm_api_key", "admin_api_token", mode="before")
+    @classmethod
+    def _empty_secret_is_none(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("analysis_llm_base_url", mode="before")
+    @classmethod
+    def _empty_url_is_none(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("log_level", mode="before")
     @classmethod

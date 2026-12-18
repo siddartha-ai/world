@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0005`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md)) |
+| Status | **Implemented** (migrations `0002`–`0006`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -424,8 +424,8 @@ ingestion run.
 
 **`analysis_event_summary`** (*event_summaries*). The summary text for an
 event in one language (BCP 47 tag, at most 20,000 characters), with its
-producer (`ai` or `human`). An AI summary **must** record `model_name` and
-`prompt_version` (CHECK). Older summaries are kept for audit. A partial
+producer (`ai`, `rule` or `human`). A summary not written by a human **must** record `model_name` and
+`prompt_version` (CHECK; rule summaries use `worldnexus-rules` and their template version, ADR-0024). Older summaries are kept for audit. A partial
 unique index allows one `is_current` summary per event and language.
 
 **`analysis_claim`** (*claims*). A single checkable statement about an event,
@@ -437,6 +437,27 @@ name their model and prompt. If the summary is deleted, the claim stays and `sum
 (`supports`), against (`refutes`) or alongside (`context`) a claim, with an
 optional quoted excerpt of at most 2,000 characters. A row is unique per claim
 and record. A record used as evidence cannot be deleted.
+
+**Processing pipeline tables** (migration `0006`, ADR-0024,
+[intelligence-pipeline.md](intelligence-pipeline.md)), all written only by the
+pipeline and never over source or event data:
+
+- `analysis_pipeline_cursor`: change-feed position over source records.
+- `analysis_processing_job`: one row per `(source_record_id, content_hash,
+  pipeline_version)` (unique) with status (`pending`, `running`, `succeeded`,
+  `failed`, `dead`, `superseded`), attempts, next attempt time, lock and last error.
+- `analysis_stage_run`: every attempt of every stage, with version, status,
+  output JSON, error class and message, and timings (CASCADE with the job).
+- `analysis_record_content`: the extracted original fields and normalized text
+  of a record version; one `is_current` row per record (partial unique index).
+- `analysis_classification`: category, subcategory, method, confidence,
+  uncertain flag and matched cues per content row.
+- `analysis_extracted_entity`: entity type, surface text exactly as written,
+  offsets, normalized value, confidence, uncertain flag and method.
+- `analysis_evidence_passage`: sentence-aligned passages with offsets, a
+  generated `tsvector` (GIN index) and safety flags.
+- `analysis_event_link`: typed links between two events (`same_incident`,
+  `possibly_same_incident`, `shared_actor`, `co_located`) with rationale; never causal.
 
 ## Delete behaviour at a glance
 

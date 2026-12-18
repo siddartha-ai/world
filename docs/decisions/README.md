@@ -19,7 +19,7 @@ Template: [0000-template.md](0000-template.md).
 | [0011](0011-configuration-and-secrets.md) | Configuration and secrets via environment | Accepted |
 | [0012](0012-apache-2-license.md) | License under Apache-2.0 | Accepted |
 | [0013](0013-developer-tooling.md) | Developer tooling: uv, pnpm, Ruff, mypy, ESLint, Prettier | Accepted |
-| [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed |
+| [0014](0014-ai-analysis-boundary.md) | AI analysis behind a provider-neutral interface | Proposed (provider interface and rule output amended by 0024) |
 | [0015](0015-local-dev-environment.md) | Containerized local development on multi-arch images | Accepted |
 | [0016](0016-api-foundation-conventions.md) | API foundation: responses, errors, request IDs, logging, DI | Accepted |
 | [0017](0017-initial-domain-schema.md) | Initial domain schema | Accepted (taxonomy seeding amended by 0018) |
@@ -29,6 +29,7 @@ Template: [0000-template.md](0000-template.md).
 | [0021](0021-enrichment-and-deduplication.md) | Event enrichment and deterministic deduplication | Accepted |
 | [0022](0022-frontend-design-system.md) | Frontend design system and its dependencies | Accepted |
 | [0023](0023-routing-server-state-and-app-shell.md) | Routing, server state, API client and the application shell | Accepted |
+| [0024](0024-intelligence-processing-pipeline.md) | Intelligence processing pipeline | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

@@ -62,8 +62,11 @@ def test_invalid_provider_configuration_is_not_scheduled(
 def test_celery_app_routes_ingestion_to_its_queue(offline_settings: Settings) -> None:
     app = create_celery_app(offline_settings)
     app.loader.import_default_modules()
-    assert {"events.ingest_provider", "workers.ping"} <= set(app.tasks)
-    assert app.conf.task_routes == {"events.*": {"queue": INGEST_QUEUE}}
+    assert {"events.ingest_provider", "workers.ping", "analysis.run_pipeline"} <= set(app.tasks)
+    assert app.conf.task_routes == {
+        "events.*": {"queue": INGEST_QUEUE},
+        "analysis.*": {"queue": "analysis"},
+    }
     assert app.conf.broker_url == "redis://127.0.0.1:1/0"
     assert app.conf.enable_utc is True
 

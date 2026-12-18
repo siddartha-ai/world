@@ -2,13 +2,16 @@
 
 import uuid
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
 from worldnexus.core.settings import Settings
+from worldnexus.modules.sources.models import Source, SourceRecord
 from worldnexus.modules.sources.providers.config import ProviderConfig
 from worldnexus.modules.sources.providers.factory import load_provider_config
 from worldnexus.modules.sources.providers.health import (
@@ -23,7 +26,7 @@ from worldnexus.modules.sources.providers.registry import (
     ProviderRegistry,
     UnknownProviderError,
 )
-from worldnexus.modules.sources.repository import RecordLookupRepository
+from worldnexus.modules.sources.repository import RecordFeedRepository, RecordLookupRepository
 from worldnexus.modules.sources.schemas import (
     AccessOut,
     AttributionOut,
@@ -47,6 +50,82 @@ async def record_keys_for_ids(
     session: AsyncSession, ids: Iterable[uuid.UUID]
 ) -> dict[uuid.UUID, RecordKey]:
     return await RecordLookupRepository(session).keys_by_id(sorted(set(ids)))
+
+
+@dataclass(frozen=True, slots=True)
+class RecordSnapshot:
+    """A stored source record as other modules see it: provenance plus the raw payload.
+
+    A copy taken at read time. The payload is the provider's published JSON and
+    must be treated as untrusted input.
+    """
+
+    id: uuid.UUID
+    source_slug: str
+    source_name: str
+    source_license: str
+    source_attribution: str
+    external_id: str
+    source_url: str | None
+    published_at: datetime | None
+    source_updated_at: datetime | None
+    fetched_at: datetime
+    updated_at: datetime
+    content_hash: str
+    status: str
+    # Any: raw provider JSON, shape varies per source.
+    payload: dict[str, Any] | list[Any]
+
+
+def _snapshot(record: SourceRecord, source: Source) -> RecordSnapshot:
+    return RecordSnapshot(
+        id=record.id,
+        source_slug=source.slug,
+        source_name=source.name,
+        source_license=source.license,
+        source_attribution=source.attribution,
+        external_id=record.external_id,
+        source_url=record.source_url,
+        published_at=record.published_at,
+        source_updated_at=record.source_updated_at,
+        fetched_at=record.fetched_at,
+        updated_at=record.updated_at,
+        content_hash=record.content_hash,
+        status=record.status.value,
+        payload=record.payload,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class RecordVersion:
+    """One stored version of a record, for change feeds: no payload."""
+
+    id: uuid.UUID
+    content_hash: str
+    updated_at: datetime
+
+    @property
+    def feed_position(self) -> tuple[datetime, uuid.UUID]:
+        return (self.updated_at, self.id)
+
+
+async def record_versions_changed_since(
+    session: AsyncSession, after: tuple[datetime, uuid.UUID] | None, *, limit: int = 500
+) -> list[RecordVersion]:
+    """Valid records stored or changed after ``after`` (an ``(updated_at, id)`` position),
+    oldest change first. Callers keep the last position and pass it back; because
+    concurrent transactions can commit out of order, they should re-read a short
+    overlap and deduplicate (the analysis pipeline does, ADR-0024)."""
+    rows = await RecordFeedRepository(session).versions_changed_since(after, limit=limit)
+    return [RecordVersion(*row) for row in rows]
+
+
+async def record_snapshots(
+    session: AsyncSession, ids: Iterable[uuid.UUID]
+) -> dict[uuid.UUID, RecordSnapshot]:
+    """Stored records by id, valid or quarantined. Unknown ids are left out."""
+    rows = await RecordFeedRepository(session).by_ids(sorted(set(ids)))
+    return {record.id: _snapshot(record, source) for record, source in rows}
 
 
 # -- External data providers (ADR-0019) -----------------------------------

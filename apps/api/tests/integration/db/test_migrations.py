@@ -36,6 +36,15 @@ EXPECTED_TABLES = {
     "events_event_cluster_member",
     "events_dedup_decision",
     "events_processing_step",
+    # Intelligence processing pipeline (0006, ADR-0024).
+    "analysis_pipeline_cursor",
+    "analysis_processing_job",
+    "analysis_stage_run",
+    "analysis_record_content",
+    "analysis_classification",
+    "analysis_extracted_entity",
+    "analysis_evidence_passage",
+    "analysis_event_link",
 }
 
 
@@ -55,6 +64,7 @@ def test_history_is_linear() -> None:
     script = ScriptDirectory.from_config(alembic_config("postgresql+psycopg://unused/unused"))
     assert len(script.get_heads()) == 1
     assert [rev.revision for rev in script.walk_revisions()] == [
+        "0006",
         "0005",
         "0004",
         "0003",
@@ -75,7 +85,7 @@ def test_upgrade_creates_the_schema_on_a_clean_database(
     assert _tables(engine) == set(metadata.tables)
     with engine.connect() as connection:
         assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-            "0005"
+            "0006"
         )
         column_type = connection.execute(
             text(
@@ -101,7 +111,7 @@ def test_upgrade_creates_the_schema_on_a_clean_database(
                 text("SELECT tgname FROM pg_trigger WHERE tgname LIKE 'trg_%_updated_at'")
             ).scalars()
         )
-        assert len(triggers) == 10
+        assert len(triggers) == 12
 
 
 def test_models_and_migrations_agree(clean_database: tuple[str, Engine]) -> None:

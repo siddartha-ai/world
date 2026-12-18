@@ -1,0 +1,519 @@
+"""The intelligence processing pipeline end to end, on real PostGIS, with SYNTHETIC reports.
+
+Records and events are labelled ``FIXTURE`` (ADR-0010). The pipeline commits
+its own transactions, so this module uses its own throwaway database, emptied
+after every test. Model calls go to ``httpx2.MockTransport``; nothing leaves
+the process.
+"""
+
+import json
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Any, ClassVar
+
+import httpx2
+import pytest
+from alembic import command
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from tests.conftest import api_client
+from tests.fixtures.synthetic_reports import FIXTURE_NOW, report
+from tests.integration.db.conftest import ScratchDatabases, alembic_config
+from tests.integration.db.factories import content_hash, make_source
+from worldnexus.core.settings import Settings
+from worldnexus.db.engine import UTC_SESSION_OPTIONS
+from worldnexus.main import create_app
+from worldnexus.modules.analysis.engine import (
+    PIPELINE_VERSION,
+    STAGES,
+    process_job,
+    run_batch,
+)
+from worldnexus.modules.analysis.llm import AnthropicProvider
+from worldnexus.modules.analysis.models import JobStatus
+from worldnexus.modules.analysis.repository import JobRepository
+from worldnexus.modules.analysis.service import retry_job
+from worldnexus.modules.analysis.stages.base import StageContext, StageOutput, StageResult
+from worldnexus.modules.events.processing import process_event
+from worldnexus.modules.events.service import record_canonical_event
+from worldnexus.modules.sources.models import Source
+from worldnexus.modules.sources.repository import RecordUpsert, SourceRecordRepository
+
+pytestmark = [pytest.mark.integration, pytest.mark.anyio]
+
+ADMIN_TOKEN = "fixture-admin-token-" + "0" * 24
+TITLE = "FIXTURE: M 5.1 earthquake near Fixtureville"
+DESCRIPTION = (
+    "FIXTURE: A magnitude 5.1 earthquake struck near Fixtureville on 2026-01-20."
+    " Officials from the Fixture Geological Survey (FGS) said no damage was reported."
+    " Aftershocks may continue, according to the agency."
+)
+
+
+@pytest.fixture(scope="module")
+def database_url() -> Iterator[str]:
+    databases = ScratchDatabases(Settings())
+    url = databases.create()
+    command.upgrade(alembic_config(url), "head")
+    yield url
+    databases.drop_all()
+
+
+@pytest.fixture
+async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
+    engine = create_async_engine(database_url, connect_args={"options": UTC_SESSION_OPTIONS})
+    yield engine
+    async with engine.begin() as connection:
+        tables = (
+            "analysis_claim_evidence, analysis_claim, analysis_event_summary, analysis_event_link,"
+            " analysis_evidence_passage, analysis_extracted_entity, analysis_classification,"
+            " analysis_record_content, analysis_stage_run, analysis_processing_job,"
+            " analysis_pipeline_cursor, events_event_source, events_event_evidence,"
+            " events_event_location, events_event_entity, events_entity, events_event,"
+            " sources_source_record, sources_ingestion_run, sources_source"
+        )
+        await connection.execute(text(f"TRUNCATE {tables} CASCADE"))
+    await engine.dispose()
+
+
+@pytest.fixture
+def sessions(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False)
+
+
+@pytest.fixture
+def settings(database_url: str) -> Settings:
+    return Settings(database_url=database_url, admin_api_token=ADMIN_TOKEN)
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = FIXTURE_NOW
+
+    def __call__(self) -> datetime:
+        return self.now
+
+
+class World:
+    """Stores SYNTHETIC records and the events made from them, committed."""
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self.sessions = sessions
+        self.sources: dict[str, Source] = {}
+
+    async def record(
+        self, slug: str, external_id: str, payload: dict[str, Any]
+    ) -> uuid.UUID:  # Any: JSON
+        async with self.sessions() as session:
+            if slug not in self.sources:
+                self.sources[slug] = await make_source(session, slug=slug, name=f"Fixture {slug}")
+            record, _ = await SourceRecordRepository(session).upsert(
+                RecordUpsert(
+                    source_id=self.sources[slug].id,
+                    external_id=external_id,
+                    fetched_at=FIXTURE_NOW,
+                    published_at=FIXTURE_NOW - timedelta(hours=1),
+                    content_hash=content_hash(payload),
+                    payload=payload,
+                    source_url=f"https://example.org/fixture/{external_id}",
+                )
+            )
+            await session.commit()
+            return record.id
+
+    async def event(self, slug: str, external_id: str, **overrides: Any) -> uuid.UUID:
+        async with self.sessions() as session:
+            stored = await record_canonical_event(
+                session,
+                report(
+                    external_id,
+                    source=slug,
+                    title=overrides.pop("title", TITLE),
+                    category="natural-disaster",
+                    subcategory="earthquake",
+                    precision="exact",
+                    place_name="Fixtureville, Fixture Region",
+                    **overrides,
+                ),
+            )
+            await process_event(session, stored.id, now=FIXTURE_NOW)
+            await session.commit()
+            return stored.id
+
+    async def report(
+        self, slug: str, external_id: str, **overrides: Any
+    ) -> tuple[uuid.UUID, uuid.UUID]:
+        payload = {"title": overrides.get("title", TITLE), "description": DESCRIPTION, "mag": 5.1}
+        record_id = await self.record(slug, external_id, payload)
+        event_id = await self.event(slug, external_id, **overrides)
+        return record_id, event_id
+
+    async def rows(self, sql: str, **params: object) -> list[Any]:
+        async with self.sessions() as session:
+            return list((await session.execute(text(sql), params)).all())
+
+
+@pytest.fixture
+def world(sessions: async_sessionmaker[AsyncSession]) -> World:
+    return World(sessions)
+
+
+async def test_full_pipeline_stores_every_stage_with_provenance(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    record_a, event_a = await world.report("fixture-seismic", "fixture-q-1")
+    _record_b, event_b = await world.report("fixture-wire", "fixture-q-2")
+    clock = Clock()
+
+    report_ = await run_batch(
+        sessions, settings=settings, limit=10, worker="test", llm=None, clock=clock
+    )
+
+    assert report_.enqueued == 2
+    assert report_.claimed == 2
+    assert dict(report_.outcomes) == {"succeeded": 2}
+    jobs = await world.rows(
+        "SELECT status, attempts, pipeline_version, finished_at FROM analysis_processing_job"
+    )
+    assert {(j[0], j[1], j[2]) for j in jobs} == {("succeeded", 1, PIPELINE_VERSION)}
+    runs = await world.rows(
+        "SELECT stage, status, stage_version FROM analysis_stage_run ORDER BY created_at"
+    )
+    assert len(runs) == 2 * len(STAGES)
+    assert {r[0] for r in runs} == {s.name for s in STAGES}
+    assert {r[1] for r in runs} == {"succeeded"}
+
+    # The original text is kept verbatim beside the normalized text.
+    [(fields, normalized, language, current)] = await world.rows(
+        "SELECT original_fields, normalized_text, language, is_current"
+        " FROM analysis_record_content WHERE source_record_id = :id",
+        id=record_a,
+    )
+    assert {"field": "payload.description", "text": DESCRIPTION} in fields
+    assert normalized.startswith(DESCRIPTION)
+    assert (language, current) == ("en", True)
+
+    [(category, method, uncertain)] = await world.rows(
+        "SELECT c.category, c.method, c.uncertain FROM analysis_classification c"
+        " JOIN analysis_record_content r ON r.id = c.content_id WHERE r.source_record_id = :id",
+        id=record_a,
+    )
+    assert (category, method, uncertain) == ("natural-disaster", "source", False)
+
+    entities = await world.rows(
+        "SELECT e.entity_type, e.surface_text, e.char_start, e.char_end, r.normalized_text"
+        " FROM analysis_extracted_entity e JOIN analysis_record_content r ON r.id = e.content_id"
+        " WHERE r.source_record_id = :id",
+        id=record_a,
+    )
+    found = {(e[0], e[1]) for e in entities}
+    assert ("organization", "Fixture Geological Survey") in found
+    assert ("date", "2026-01-20") in found
+    for _, surface, start, end, body in entities:
+        if start is not None:
+            assert body[start:end] == surface  # every span points at the text as written
+
+    # Passages are searchable and carry their provenance.
+    hits = await world.rows(
+        "SELECT source_slug, source_url, event_id, flags FROM analysis_evidence_passage"
+        " WHERE is_current AND search_vector @@ websearch_to_tsquery('english', 'aftershocks')"
+        " ORDER BY source_slug"
+    )
+    assert [(h[0], h[1], h[2]) for h in hits] == [
+        ("fixture-seismic", "https://example.org/fixture/fixture-q-1", event_a),
+        ("fixture-wire", "https://example.org/fixture/fixture-q-2", event_b),
+    ]
+
+    # The two reports were grouped by deduplication; the link records why.
+    links = await world.rows(
+        "SELECT from_event_id, to_event_id, link_type, rule FROM analysis_event_link"
+    )
+    assert {(row[0], row[1], row[2]) for row in links} >= {(event_b, event_a, "same_incident")}
+
+    # Summaries are rule-produced, attributed, and every claim cites a source record.
+    summaries = await world.rows(
+        "SELECT event_id, producer, model_name, prompt_version, summary_text, is_current"
+        " FROM analysis_event_summary"
+    )
+    assert {(s[1], s[2], s[3]) for s in summaries} == {("rule", "worldnexus-rules", "s1")}
+    assert all(TITLE in s[4] for s in summaries)
+    uncited = await world.rows(
+        "SELECT c.id FROM analysis_claim c LEFT JOIN analysis_claim_evidence e"
+        " ON e.claim_id = c.id WHERE e.id IS NULL"
+    )
+    assert uncited == []
+
+
+async def test_the_same_content_is_never_processed_twice(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.report("fixture-seismic", "fixture-q-1")
+    first = await run_batch(sessions, settings=settings, limit=10, worker="a", llm=None)
+    second = await run_batch(sessions, settings=settings, limit=10, worker="b", llm=None)
+
+    assert (first.enqueued, first.claimed) == (1, 1)
+    assert (second.enqueued, second.claimed) == (0, 0)
+    assert len(await world.rows("SELECT id FROM analysis_processing_job")) == 1
+
+
+async def test_a_changed_record_gets_a_new_job_and_the_old_content_is_kept(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    record_id = await world.record("fixture-feed", "fixture-item-1", {"title": "FIXTURE: first"})
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+    await world.record("fixture-feed", "fixture-item-1", {"title": "FIXTURE: second version"})
+    report_ = await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+
+    assert (report_.enqueued, dict(report_.outcomes)) == (1, {"succeeded": 1})
+    contents = await world.rows(
+        "SELECT normalized_text, is_current FROM analysis_record_content"
+        " WHERE source_record_id = :id ORDER BY created_at",
+        id=record_id,
+    )
+    assert contents == [("FIXTURE: first", False), ("FIXTURE: second version", True)]
+    current = await world.rows(
+        "SELECT passage FROM analysis_evidence_passage WHERE is_current AND source_record_id = :id",
+        id=record_id,
+    )
+    assert current == [("FIXTURE: second version",)]
+
+
+async def test_a_job_for_an_outdated_version_is_superseded(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record("fixture-feed", "fixture-item-2", {"title": "FIXTURE: old"})
+    async with sessions() as session:
+        from worldnexus.modules.analysis.engine import enqueue_changed_records
+
+        await enqueue_changed_records(session, settings=settings, now=FIXTURE_NOW)
+        await session.commit()
+    await world.record("fixture-feed", "fixture-item-2", {"title": "FIXTURE: new"})
+
+    report_ = await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+
+    assert dict(report_.outcomes) == {"superseded": 1, "succeeded": 1}
+    [(error,)] = await world.rows(
+        "SELECT last_error FROM analysis_processing_job WHERE status = 'superseded'"
+    )
+    assert "changed before this job ran" in error
+
+
+async def test_record_without_text_is_skipped_not_failed(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record("fixture-feed", "fixture-numbers", {"temperature_max": [31.5], "code": 3})
+    report_ = await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+
+    assert dict(report_.outcomes) == {"succeeded": 1}
+    statuses = {r[0] for r in await world.rows("SELECT status FROM analysis_stage_run")}
+    assert statuses == {"skipped"}
+
+
+class _Exploding:
+    name: ClassVar[str] = "evidence"
+    version: ClassVar[str] = "v1"
+    output_model: ClassVar[type[StageOutput]] = StageOutput
+    calls = 0
+
+    async def run(self, context: StageContext) -> StageResult:
+        type(self).calls += 1
+        msg = "FIXTURE: simulated storage outage"
+        raise RuntimeError(msg)
+
+
+async def test_failures_are_recorded_retried_with_backoff_and_resumed(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.report("fixture-seismic", "fixture-q-9")
+    clock = Clock()
+    broken = tuple(_Exploding() if s.name == "evidence" else s for s in STAGES)
+    async with sessions() as session:
+        from worldnexus.modules.analysis.engine import enqueue_changed_records
+
+        await enqueue_changed_records(
+            session,
+            settings=settings.model_copy(update={"analysis_pipeline_max_attempts": 2}),
+            now=FIXTURE_NOW,
+        )
+        await session.commit()
+
+    async def attempt() -> JobStatus:
+        async with sessions() as session:
+            [job_id] = await JobRepository(session).claim(
+                limit=1, now=clock(), worker="t", stale_after=timedelta(minutes=30)
+            )
+            await session.commit()
+        outcome = await process_job(
+            sessions, job_id, settings=settings, llm=None, clock=clock, stages=broken
+        )
+        return outcome.status
+
+    assert await attempt() is JobStatus.FAILED
+    [(status, error, stage, next_at)] = await world.rows(
+        "SELECT status, last_error, last_error_stage, next_attempt_at FROM analysis_processing_job"
+    )
+    assert (status, stage) == ("failed", "evidence")
+    assert "simulated storage outage" in error
+    assert next_at == FIXTURE_NOW + timedelta(minutes=1)
+    failed_runs = await world.rows(
+        "SELECT error_type, error_message FROM analysis_stage_run WHERE status = 'failed'"
+    )
+    assert failed_runs[0][0] == "RuntimeError"
+
+    async with sessions() as session:  # not due yet
+        assert (
+            await JobRepository(session).claim(
+                limit=1, now=clock(), worker="t", stale_after=timedelta(minutes=30)
+            )
+            == []
+        )
+    clock.now += timedelta(minutes=2)
+    assert await attempt() is JobStatus.DEAD
+
+    # An operator retries; the stages that succeeded before are reused, not rerun.
+    async with sessions() as session:
+        [(job_id,)] = await world.rows("SELECT id FROM analysis_processing_job")
+        assert (await retry_job(session, job_id, now=clock())).requeued == 1
+    async with sessions() as session:
+        [claimed] = await JobRepository(session).claim(
+            limit=1, now=clock(), worker="t", stale_after=timedelta(minutes=30)
+        )
+        await session.commit()
+    outcome = await process_job(sessions, claimed, settings=settings, llm=None, clock=clock)
+    assert outcome.status is JobStatus.SUCCEEDED
+    assert outcome.stages["extraction"] == "reused"
+    assert outcome.stages["relationships"] == "reused"
+    assert outcome.stages["evidence"] == "succeeded"
+    assert _Exploding.calls == 2
+
+
+def _anthropic(answer: dict[str, Any] | str) -> AnthropicProvider:  # Any: JSON
+    body = answer if isinstance(answer, str) else json.dumps(answer)
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            200,
+            json={
+                "model": "fixture-model",
+                "stop_reason": "end_turn",
+                "content": [{"type": "text", "text": body}],
+                "usage": {"input_tokens": 10, "output_tokens": 5},
+            },
+        )
+
+    return AnthropicProvider(
+        model="fixture-model",
+        base_url="https://llm.example.invalid/v1",
+        headers={"x-api-key": "fixture"},
+        timeout_seconds=5,
+        max_output_tokens=500,
+        transport=httpx2.MockTransport(handler),
+    )
+
+
+async def test_model_summary_is_used_only_with_valid_citations(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.report("fixture-seismic", "fixture-q-20")
+    with_model = settings.model_copy(update={"analysis_llm_summaries": True})
+    # First pass stores passages; the summary stage then sees them on the next record.
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=None)
+    await world.report("fixture-wire", "fixture-q-21")
+
+    good = _anthropic(
+        {
+            "sentences": [{"text": "FIXTURE summary sentence.", "citations": ["P1"]}],
+            "limitations": [],
+        }
+    )
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=good)
+    [summary] = await world.rows(
+        "SELECT producer, model_provider, model_name, prompt_version, summary_text"
+        " FROM analysis_event_summary WHERE producer = 'ai'"
+    )
+    assert summary == (
+        "ai",
+        "anthropic",
+        "anthropic:fixture-model",
+        "summary-p1",
+        "FIXTURE summary sentence.",
+    )
+    [(cited,)] = await world.rows(
+        "SELECT count(*) FROM analysis_claim_evidence e JOIN analysis_claim c ON c.id = e.claim_id"
+        " WHERE c.producer = 'ai'"
+    )
+    assert cited >= 1
+
+    await world.report("fixture-third", "fixture-q-22")
+    invented = _anthropic(
+        {"sentences": [{"text": "FIXTURE invented.", "citations": ["P99"]}], "limitations": []}
+    )
+    report_ = await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=invented)
+    assert dict(report_.outcomes) == {"succeeded": 1}
+    outputs = await world.rows(
+        "SELECT output FROM analysis_stage_run WHERE stage = 'summaries' ORDER BY created_at DESC"
+        " LIMIT 1"
+    )
+    [summary_out] = outputs[0][0]["data"]["summaries"]
+    assert summary_out["producer"] == "rule"
+    assert "unknown passage" in summary_out["fallback_reason"]
+
+
+async def test_admin_api_reports_health_and_retries_dead_jobs(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record("fixture-feed", "fixture-item-3", {"title": "FIXTURE: admin"})
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+    async with sessions() as session:
+        await session.execute(
+            text(
+                "UPDATE analysis_processing_job SET status = 'dead',"
+                " last_error = 'FIXTURE: error', last_error_stage = 'evidence'"
+            )
+        )
+        await session.commit()
+    [(job_id,)] = await world.rows("SELECT id FROM analysis_processing_job")
+    headers = {"Authorization": f"Bearer {ADMIN_TOKEN}"}
+
+    async with api_client(create_app(settings)) as client:
+        assert (await client.get("/api/v1/admin/pipeline")).status_code == 401
+        wrong = await client.get("/api/v1/admin/pipeline", headers={"Authorization": "Bearer nope"})
+        assert wrong.status_code == 401
+        health = (await client.get("/api/v1/admin/pipeline", headers=headers)).json()["data"]
+        assert health["status"] == "degraded"
+        assert health["jobs_by_status"]["dead"] == 1
+        assert health["llm_provider"] == "none"
+        assert [s["stage"] for s in health["stages"]] == [s.name for s in STAGES]
+
+        page = (
+            await client.get("/api/v1/admin/pipeline/jobs?status=dead", headers=headers)
+        ).json()["data"]
+        assert [item["id"] for item in page["items"]] == [str(job_id)]
+        assert page["items"][0]["source"] == "fixture-feed/fixture-item-3"
+
+        detail = (
+            await client.get(f"/api/v1/admin/pipeline/jobs/{job_id}", headers=headers)
+        ).json()["data"]
+        assert len(detail["stage_runs"]) == len(STAGES)
+
+        retried = await client.post(f"/api/v1/admin/pipeline/jobs/{job_id}/retry", headers=headers)
+        assert retried.json()["data"] == {"requeued": 1}
+        again = await client.post(f"/api/v1/admin/pipeline/jobs/{job_id}/retry", headers=headers)
+        assert again.status_code == 409
+        assert again.json()["code"] == "job_not_retryable"
+        missing = await client.get(f"/api/v1/admin/pipeline/jobs/{uuid.uuid4()}", headers=headers)
+        assert missing.status_code == 404
+
+    async with api_client(create_app(settings.model_copy(update={"admin_api_token": None}))) as c:
+        assert (await c.get("/api/v1/admin/pipeline", headers=headers)).status_code == 404
+
+
+async def test_pipeline_time_is_utc(world: World) -> None:
+    assert FIXTURE_NOW.tzinfo is UTC

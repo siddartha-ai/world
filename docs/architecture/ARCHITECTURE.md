@@ -106,7 +106,8 @@ version, one deployable image, several process roles.
 |---|---|---|
 | `api` | `uvicorn worldnexus.main:create_app --factory` | HTTP API, request validation, auth, read models for the UI **(implemented: dev service in docker-compose.yml)** |
 | `worker` | `celery -A worldnexus.workers.celery_app worker -Q ingest,default` | Ingestion, normalization, enrichment, AI analysis jobs **(implemented: ingestion, ADR-0020)** |
-| `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider)** |
+| `analysis-worker` | `celery -A worldnexus.workers.celery_app worker -Q analysis` | Intelligence processing pipeline and later AI jobs, isolated from ingestion **(implemented, ADR-0024)** |
+| `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
 | `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
@@ -141,7 +142,7 @@ their routes, services and tasks still arrive with their phase:
 | `weather` | Observations, forecasts, weather alerts | 4 |
 | `markets` | Instruments, indicators, time series | 5 |
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
-| `analysis` | AI summaries, clustering, correlation, Q&A with citations | 7 |
+| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md))** | 7 |
 | `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
@@ -263,6 +264,7 @@ Details: [ADR-0004](../decisions/0004-backend-stack.md),
   **(Implemented in the provider HTTP client, together with per-provider
   request budgets shared through Redis; ADR-0019.)**
 - Long-running AI jobs go to a separate queue so they cannot starve ingestion.
+  **(Implemented: `analysis` queue and `analysis-worker` service, ADR-0024.)**
 
 Details: [ADR-0006](../decisions/0006-redis-celery.md).
 
@@ -301,6 +303,14 @@ Details: [ADR-0006](../decisions/0006-redis-celery.md).
   deterministic rule engine, and grouped into clusters with its duplicates.
   Decisions, rationale and each processing step are stored; source records
   and events are never merged. No geocoding against boundaries yet (Phase 3).
+- **Intelligence processing (implemented,
+  [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md),
+  [intelligence-pipeline.md](intelligence-pipeline.md)).** Every new or changed
+  source record version becomes one job on the `analysis` queue that runs eight
+  versioned stages (extraction, normalization, classification, entities,
+  deduplication, relationships, evidence passages, summaries), stores each
+  stage run, retries failures with backoff and never writes to source or
+  event tables. Language models are optional and off by default.
 
 ### 5.2 Canonical event model
 
