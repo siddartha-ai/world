@@ -39,8 +39,10 @@ When `make dev` returns, open:
 | What | URL |
 |---|---|
 | Web app (Vite, hot reload) | http://localhost:5173 |
-| API docs (Swagger UI) | http://localhost:8000/docs |
-| API readiness (Postgres + Redis) | http://localhost:8000/health/ready |
+| API docs (Swagger UI) | http://localhost:8000/api/v1/docs |
+| OpenAPI document | http://localhost:8000/api/v1/openapi.json (or `make openapi`) |
+| API liveness | http://localhost:8000/api/v1/health |
+| API readiness (Postgres + Redis) | http://localhost:8000/api/v1/health/ready |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 
@@ -56,6 +58,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make lint` | Ruff lint + format check + mypy strict; ESLint + Prettier check + `tsc` |
 | `make format` | Ruff fix + format; Prettier write |
 | `make migrate` | `alembic upgrade head` |
+| `make openapi` | Print the OpenAPI document (JSON) to stdout |
 | `make down` | Stop and remove containers. Data volumes are kept |
 | `make logs` / `make ps` | Follow logs / show status and health |
 

@@ -117,6 +117,7 @@ Commands marked *(Phase 1)* do not exist yet; do not pretend they work.
 cp .env.example .env    # once; then set your own local password
 make dev                # build + start db, redis, api, web; waits for health checks
 make migrate            # alembic upgrade head
+make openapi            # print the OpenAPI document (JSON)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest
 make lint               # ruff check, ruff format --check, mypy strict; eslint, prettier --check, tsc
 make format             # ruff fix + format; prettier --write
