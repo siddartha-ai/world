@@ -1,4 +1,4 @@
-"""Stage 6, relationship identification: how the record's events relate to other events.
+"""Stage 7, relationship identification: how the record's events relate to other events.
 
 Deterministic rules, each with a rationale and a score (``LINK_RULES_VERSION``):
 

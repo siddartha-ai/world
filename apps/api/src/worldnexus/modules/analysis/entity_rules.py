@@ -22,7 +22,7 @@ from typing import Final
 
 from worldnexus.modules.geo import countries_in_text, country_name, normalize_country
 
-RULES_VERSION: Final = "r1"
+RULES_VERSION: Final = "r2"
 
 ENTITY_TYPES: Final = (
     "country",
@@ -35,14 +35,16 @@ ENTITY_TYPES: Final = (
 )
 
 _CAP = r"(?:[A-Z][\w'&.-]*|[A-Z]{2,})"
-_CONNECT = r"(?:\s+(?:of|for|the|and|on|de|du|al|el)\s+|\s+)"
+_CONNECT = r"(?:(?:\s+(?:of|for|the|and|on|de|du|al|el))+\s+|\s+)"
 _ORG_WORDS: Final = (
     "Ministry|Agency|Army|Police|Council|Union|Organization|Organisation|Bank|University|"
     "Party|Survey|Service|Services|Committee|Commission|Department|Authority|Institute|Court|"
     "Navy|Forces|Force|Guard|Office|Administration|Association|Federation|Fund|Programme|"
     "Program|Centre|Center|Parliament|Congress|Senate|Assembly|Coalition|Alliance|Front|"
-    "Movement|Brigade|Cabinet|Secretariat|Observatory|Network|Foundation"
+    "Movement|Brigade|Cabinet|Secretariat|Observatory|Network|Foundation|Hospital|Clinic"
 )
+_ORG_WORD_SET: Final = frozenset(_ORG_WORDS.split("|"))
+_NAME_TYPES: Final = frozenset({"organization", "company"})
 _COMPANY_SUFFIX: Final = (
     r"Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|LLC|plc|PLC|AG|S\.A\.|SA|GmbH|N\.V\.|"
     r"Co\.|Group|Holdings|Technologies|Airlines|Airways|Motors|Energy|Petroleum|Pharmaceuticals"
@@ -221,10 +223,22 @@ def _regex_mentions(
     found: list[Mention] = []
     for match in pattern.finditer(text):
         surface = match.group(1).rstrip(" .,;:")
+        start = match.start(1)
+        # A name never spans a sentence end ("Norway. The Coastal Administration").
+        boundary = surface.rfind(". ")
+        if boundary != -1:
+            start += boundary + 2
+            surface = surface[boundary + 2 :]
+        # "the Central Bank" is the Central Bank: the article is not part of the name.
+        if entity_type in {"organization", "location"} and surface[:4] in {"The ", "the "}:
+            start += 4
+            surface = surface[4:]
         words = surface.split()
         if not words or (words[0] in _STOP_NAMES and len(words) == 1):
             continue
-        start = match.start(1)
+        # "General Hospital" is not General Hospital the person.
+        if entity_type == "person" and words[-1] in _ORG_WORD_SET:
+            continue
         attributes: dict[str, object] = {}
         if entity_type == "organization" and match.lastindex and match.lastindex >= 2:
             acronym = match.group(2)
@@ -364,7 +378,11 @@ def _dedupe(mentions: Iterable[Mention]) -> list[Mention]:
         if key in seen:
             continue
         if mention.entity_type != "industry" and any(
-            k.entity_type != "industry" and _overlaps(k, mention) for k in kept
+            k.entity_type != "industry"
+            and _overlaps(k, mention)
+            # A country inside a name ("Central Bank of Norway") is still named.
+            and not (mention.entity_type == "country" and k.entity_type in _NAME_TYPES)
+            for k in kept
         ):
             continue
         seen.add(key)

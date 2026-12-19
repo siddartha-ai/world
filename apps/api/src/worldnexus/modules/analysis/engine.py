@@ -52,6 +52,7 @@ from worldnexus.modules.analysis.stages.deduplication import DeduplicationStage
 from worldnexus.modules.analysis.stages.entities import EntityStage
 from worldnexus.modules.analysis.stages.evidence import EvidenceStage
 from worldnexus.modules.analysis.stages.extraction import ExtractionStage
+from worldnexus.modules.analysis.stages.interpretation import InterpretationStage
 from worldnexus.modules.analysis.stages.normalization import NormalizationStage
 from worldnexus.modules.analysis.stages.relationships import RelationshipStage
 from worldnexus.modules.analysis.stages.summaries import SummaryStage
@@ -63,6 +64,7 @@ logger = logging.getLogger(__name__)
 STAGES: Final[tuple[Stage, ...]] = (
     ExtractionStage(),
     NormalizationStage(),
+    InterpretationStage(),
     ClassificationStage(),
     EntityStage(),
     DeduplicationStage(),

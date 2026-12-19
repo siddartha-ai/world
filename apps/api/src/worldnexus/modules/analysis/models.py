@@ -5,7 +5,8 @@ Private to the module. Holds derived content, stored apart from source data
 prompt (or template) version, and every claim cites source records through
 ``analysis_claim_evidence``. Foreign keys go only to the spine modules
 ``events`` and ``sources``. The processing pipeline tables are described in
-ADR-0024 and docs/architecture/intelligence-pipeline.md.
+ADR-0024 and docs/architecture/intelligence-pipeline.md; extraction runs and
+statements in ADR-0025.
 """
 
 import uuid
@@ -179,6 +180,14 @@ class StageStatus(StrEnum):
     SUCCEEDED = "succeeded"
     SKIPPED = "skipped"  # nothing to do (e.g. the record has no text or no event)
     FAILED = "failed"
+
+
+class Modality(StrEnum):
+    """What the text commits to about a statement (ADR-0025). Not whether it is true."""
+
+    ASSERTED = "asserted"  # stated in the text's own voice
+    REPORTED = "reported"  # attributed to someone
+    SPECULATIVE = "speculative"  # hedged, predicted, rumoured or unconfirmed
 
 
 class LinkType(StrEnum):
@@ -490,4 +499,76 @@ class EventLink(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         Index("ix_analysis_event_link_job_id", "job_id"),
         CheckConstraint("from_event_id <> to_event_id", name="not_self"),
         CheckConstraint(unit_interval("score"), name="score_range"),
+    )
+
+
+class ExtractionRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """How one record version's content was interpreted (ADR-0025): by a model
+    (verified against the text) or by the rules, with versions, uncertain
+    fields, the model's rejected items and the reason for any fallback."""
+
+    __tablename__ = "analysis_extraction_run"
+
+    content_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_record_content.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_processing_job.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    method: Mapped[str] = mapped_column(String(16), nullable=False)  # model | rule
+    model_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    prompt_version: Mapped[str | None] = mapped_column(String(100))
+    rules_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    event_time_text: Mapped[str | None] = mapped_column(String(200))
+    event_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_time_precision: Mapped[str | None] = mapped_column(String(16))
+    event_time_uncertain: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    uncertain_fields: Mapped[list[str]] = mapped_column(ARRAY(String(64)), nullable=False)
+    # Any: [{"field", "value", "reason"}, ...] items the model gave that the text does not support.
+    rejected: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    fallback_reason: Mapped[str | None] = mapped_column(String(400))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+
+    __table_args__ = (
+        CheckConstraint("method IN ('model', 'rule')", name="method"),
+        CheckConstraint(
+            "method = 'rule' OR prompt_version IS NOT NULL", name="model_has_prompt_version"
+        ),
+        CheckConstraint("jsonb_typeof(rejected) = 'array'", name="rejected_array"),
+    )
+
+
+class Statement(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A key factual statement, verbatim from the stored text, with its modality."""
+
+    __tablename__ = "analysis_statement"
+
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_extraction_run.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    char_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    char_end: Mapped[int] = mapped_column(Integer, nullable=False)
+    modality: Mapped[Modality] = mapped_column(text_enum(Modality, "modality"), nullable=False)
+    attributed_to: Mapped[str | None] = mapped_column(String(200))
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    cues: Mapped[list[str]] = mapped_column(ARRAY(String(40)), nullable=False)
+    modality_overridden: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "position"),
+        CheckConstraint(non_blank("statement"), name="statement_not_blank"),
+        CheckConstraint("char_length(statement) <= 2000", name="statement_length"),
+        CheckConstraint("char_start >= 0 AND char_end > char_start", name="span"),
     )
