@@ -77,7 +77,8 @@ export function GlobalSearch({ sections, queryActions }: GlobalSearchProps) {
           },
         };
       });
-    return [...fromQuery, ...matching];
+    // Sections first: typing a section name should still jump there on Enter.
+    return [...matching, ...fromQuery];
   }, [query, sections, queryActions, navigate, location.search]);
 
   function close() {

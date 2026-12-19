@@ -92,6 +92,9 @@ When `make dev` returns, open:
 | Events (search, filters, cursor pages) | http://localhost:8000/api/v1/events |
 | Event points for the globe (GeoJSON) | http://localhost:8000/api/v1/events/points |
 | Event categories | http://localhost:8000/api/v1/events/categories |
+| Event counts and timeline (dashboard) | http://localhost:8000/api/v1/events/stats |
+| Sources that reported events | http://localhost:8000/api/v1/events/sources |
+| Other reports of one event | http://localhost:8000/api/v1/events/{id}/related |
 | PostgreSQL | `localhost:5432` |
 | Redis | `localhost:6379` |
 

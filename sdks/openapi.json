@@ -337,6 +337,22 @@
         "title": "ApiResponse[EventSources]",
         "type": "object"
       },
+      "ApiResponse_EventStats_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventStats"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventStats]",
+        "type": "object"
+      },
       "ApiResponse_EventTimeline_": {
         "properties": {
           "data": {
@@ -495,6 +511,22 @@
           "meta"
         ],
         "title": "ApiResponse[Readiness]",
+        "type": "object"
+      },
+      "ApiResponse_RelatedEvents_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RelatedEvents"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[RelatedEvents]",
         "type": "object"
       },
       "ApiResponse_RetryResult_": {
@@ -711,6 +743,26 @@
           "meta"
         ],
         "title": "ApiResponse[list[ProviderStatus]]",
+        "type": "object"
+      },
+      "ApiResponse_list_SourceOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[SourceOut]]",
         "type": "object"
       },
       "AskRequest": {
@@ -2328,6 +2380,29 @@
         "title": "EarthquakePage",
         "type": "object"
       },
+      "EventCategoryCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "count"
+        ],
+        "title": "EventCategoryCount",
+        "type": "object"
+      },
       "EventCorrelationGraph": {
         "description": "An event's correlations as a small graph (ADR-0028): events are nodes, correlations\nare directed edges from driver to exposed event. Never causal unless documented.",
         "properties": {
@@ -2743,6 +2818,69 @@
           "sources"
         ],
         "title": "EventSources",
+        "type": "object"
+      },
+      "EventStats": {
+        "description": "Counts over stored events for the dashboard. Every number is a database\ncount; nothing is estimated or extrapolated.",
+        "properties": {
+          "active_weather_alerts": {
+            "description": "Active `weather` events whose period has not ended at `as_of`, matching the filters other than the time window (forecasts included)",
+            "title": "Active Weather Alerts",
+            "type": "integer"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/EventCategoryCount"
+            },
+            "title": "By Category",
+            "type": "array"
+          },
+          "by_source": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCount"
+            },
+            "title": "By Source",
+            "type": "array"
+          },
+          "countries_represented": {
+            "description": "Distinct countries among events in the window, as resolved by enrichment",
+            "title": "Countries Represented",
+            "type": "integer"
+          },
+          "earthquakes": {
+            "description": "Of those, events in the `earthquake` subcategory",
+            "title": "Earthquakes",
+            "type": "integer"
+          },
+          "events_detected": {
+            "description": "Events in the window matching the filters",
+            "title": "Events Detected",
+            "type": "integer"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/StatsTimeline"
+          },
+          "window": {
+            "$ref": "#/components/schemas/StatsWindow"
+          }
+        },
+        "required": [
+          "as_of",
+          "window",
+          "events_detected",
+          "earthquakes",
+          "active_weather_alerts",
+          "countries_represented",
+          "by_category",
+          "by_source",
+          "timeline"
+        ],
+        "title": "EventStats",
         "type": "object"
       },
       "EventStatus": {
@@ -5042,6 +5180,43 @@
         "title": "RelatedCountry",
         "type": "object"
       },
+      "RelatedEvents": {
+        "description": "Other reports grouped with an event as the same real-world event (ADR-0021).\n\nGrouping is deterministic deduplication, not AI; each report stays its own\nevent with its own source.",
+        "properties": {
+          "cluster_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The group, or null if the event is ungrouped",
+            "title": "Cluster Id"
+          },
+          "items": {
+            "description": "The other reports, newest first",
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "report_count": {
+            "description": "Reports in the group, this event included",
+            "title": "Report Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "report_count",
+          "items"
+        ],
+        "title": "RelatedEvents",
+        "type": "object"
+      },
       "RelatedOrganization": {
         "properties": {
           "events": {
@@ -5881,6 +6056,31 @@
         "title": "SourceAttribution",
         "type": "object"
       },
+      "SourceCount": {
+        "properties": {
+          "count": {
+            "description": "Events in the window first reported by this source",
+            "title": "Count",
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "description": "Latest time one of those events was seen in this source's data",
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          }
+        },
+        "required": [
+          "source",
+          "count",
+          "last_seen_at"
+        ],
+        "title": "SourceCount",
+        "type": "object"
+      },
       "SourceCoverageOut": {
         "properties": {
           "name": {
@@ -6174,6 +6374,69 @@
         ],
         "title": "StageStatus",
         "type": "string"
+      },
+      "StatsTimeline": {
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "Consecutive buckets covering the window, empty ones included",
+            "items": {
+              "$ref": "#/components/schemas/StatsTimelineBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bucket_seconds",
+          "buckets"
+        ],
+        "title": "StatsTimeline",
+        "type": "object"
+      },
+      "StatsTimelineBucket": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "count"
+        ],
+        "title": "StatsTimelineBucket",
+        "type": "object"
+      },
+      "StatsWindow": {
+        "properties": {
+          "end": {
+            "description": "\u2026 and before this time",
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "description": "Counted events occurred at or after this time",
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "StatsWindow",
+        "type": "object"
       },
       "TimelineBucket": {
         "properties": {
@@ -8701,6 +8964,285 @@
         ]
       }
     },
+    "/api/v1/events/sources": {
+      "get": {
+        "description": "Sources that first reported at least one listed event, sorted by name,\nwith license and attribution. Use their slugs in the `source` filter.",
+        "operationId": "list_event_sources_api_v1_events_sources_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_SourceOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List sources that reported events",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/stats": {
+      "get": {
+        "description": "Counts over stored events in a time window (default: the last 24 hours):\nevents detected, earthquakes, countries represented, events per category\nand per source, and a timeline. `active_weather_alerts` counts active\nweather events that have not ended yet, whatever the window.",
+        "operationId": "event_stats_api_v1_events_stats_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventStats_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Event counts for the dashboard",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/events/timeline": {
       "get": {
         "description": "Events per time bucket by **occurrence** time, by top-level category, for\n[start, end). Every bucket in the period is listed, empty ones too, with\nwhether connected sources were polled for it (`coverage`), so a gap in\nthe data is not mistaken for a quiet period.",
@@ -8991,6 +9533,70 @@
           }
         },
         "summary": "Get one event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/related": {
+      "get": {
+        "description": "Other reports that deterministic deduplication grouped with this event\n(ADR-0021), newest first. Each keeps its own source. For correlated but\ndifferent events see `/api/v1/analysis/events/{event_id}/correlations`.",
+        "operationId": "related_events_api_v1_events__event_id__related_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RelatedEvents_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Other reports of the same event",
         "tags": [
           "events"
         ]

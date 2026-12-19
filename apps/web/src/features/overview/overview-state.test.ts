@@ -8,6 +8,7 @@ describe("overview URL state", () => {
       region: "world",
       view: "globe",
       event: null,
+      window: null,
     });
   });
 
@@ -18,6 +19,7 @@ describe("overview URL state", () => {
       region: "asia",
       view: "list" as const,
       event: "0193f0a2-1b2c-7d3e-8f40-123456789abc",
+      window: { start: "2026-12-18T10:00:00.000Z", end: "2026-12-18T11:00:00.000Z" },
     };
     const params = writeOverviewState(new URLSearchParams("range=7d"), state);
     expect(params.get("range")).toBe("7d");
@@ -26,7 +28,9 @@ describe("overview URL state", () => {
 
   it("drops malformed values", () => {
     const state = parseOverviewState(
-      new URLSearchParams("cat=Bad Slug&cat=weather&sev=huge&region=mars&view=3d&event=1"),
+      new URLSearchParams(
+        "cat=Bad Slug&cat=weather&sev=huge&region=mars&view=3d&event=1&from=2026-12-18T11:00Z&to=2026-12-18T10:00Z",
+      ),
     );
     expect(state).toEqual({
       categories: ["weather"],
@@ -34,6 +38,7 @@ describe("overview URL state", () => {
       region: "world",
       view: "globe",
       event: null,
+      window: null,
     });
   });
 

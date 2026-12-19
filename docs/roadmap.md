@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe, the Global Overview dashboard and the event explorer done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -95,7 +95,7 @@ Goal: real global events, from one public source, on a 3D globe.
 - ✅ First connectors: USGS earthquake GeoJSON feeds, GDELT 2.0 events and Open-Meteo forecasts, reviewed in [data-sources](data-sources/README.md) (ADR-0020). Real recorded fixtures for USGS and Open-Meteo still to capture (`make record-fixtures`)
 - Raw payload retention policy (quarantine for invalid records exists, ADR-0020)
 - ✅ API: list events by bbox/time/category/severity/country/source with search and cursor pagination, GeoJSON points for the globe, event detail with source records and attribution ([ADR-0029](decisions/0029-globe-rendering-and-events-read-api.md))
-- Frontend: ✅ `features/globe` with globe.gl (lazy-loaded, clustering by zoom, [performance notes](frontend/globe.md)), ✅ event detail drawer, time/category/region/severity filters, accessible list view on the Global Overview. Event explorer page still to come
+- Frontend: ✅ `features/globe` with globe.gl (lazy-loaded, clustering by zoom, [performance notes](frontend/globe.md)), ✅ event detail drawer, time/category/region/severity filters, accessible list view, ✅ Global Overview dashboard (headline counts, timeline filter, live feeds, local watchlists; [dashboard notes](frontend/dashboard.md)), ✅ Live Intelligence event explorer and event pages ([explorer notes](frontend/explorer.md))
 - Import-contract check for module boundaries enabled in CI
 - Coverage floor set for service and parser code
 

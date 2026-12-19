@@ -33,6 +33,13 @@ exposed it to the browser.
   confidence and the source records it came from (provenance from the
   sources module's public interface).
 - `GET /api/v1/events/categories`: the taxonomy for filter controls.
+- `GET /api/v1/events/stats` (added with the dashboard): database counts for a time
+  window, events per category and per source, and a bucketed timeline; see
+  [docs/frontend/dashboard.md](../frontend/dashboard.md).
+- `GET /api/v1/events/{id}/related` and `GET /api/v1/events/sources` (added with
+  the explorer): the other reports in an event's deduplication group, and the
+  sources that reported events (filter options); see
+  [docs/frontend/explorer.md](../frontend/explorer.md).
 - Only `active` and `resolved` events are listed; `retracted` ones are not.
 - Country filters match the event's own country or a country enrichment
   derived. `bbox` crosses the antimeridian when `min_lon > max_lon`.

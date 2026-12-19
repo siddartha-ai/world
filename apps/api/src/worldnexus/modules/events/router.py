@@ -17,9 +17,12 @@ from worldnexus.modules.events.read_schemas import (
     CategoryOut,
     EventDetail,
     EventPage,
+    EventStats,
     EventTimeline,
     PointCollection,
+    RelatedEvents,
     SortOrder,
+    SourceOut,
 )
 from worldnexus.modules.events.repository import BoundingBox
 
@@ -225,6 +228,28 @@ async def export_events(
     )
 
 
+@router.get("/stats", summary="Event counts for the dashboard")
+async def event_stats(
+    session: DbSessionDep,
+    response: Response,
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    start: Start = None,
+    end: End = None,
+    bbox: Bbox = None,
+) -> ApiResponse[EventStats]:
+    """Counts over stored events in a time window (default: the last 24 hours):
+    events detected, earthquakes, countries represented, events per category
+    and per source, and a timeline. `active_weather_alerts` counts active
+    weather events that have not ended yet, whatever the window."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    return envelope(await read_service.event_stats(session, filters))
+
+
 @router.get("/categories", summary="List event categories")
 async def list_categories(
     session: DbSessionDep, response: Response
@@ -232,6 +257,27 @@ async def list_categories(
     """The event taxonomy: top-level categories and their subcategories."""
     response.headers["Cache-Control"] = "public, max-age=3600"
     return envelope(await read_service.list_categories(session))
+
+
+@router.get("/sources", summary="List sources that reported events")
+async def list_event_sources(
+    session: DbSessionDep, response: Response
+) -> ApiResponse[list[SourceOut]]:
+    """Sources that first reported at least one listed event, sorted by name,
+    with license and attribution. Use their slugs in the `source` filter."""
+    response.headers["Cache-Control"] = "private, max-age=60"
+    return envelope(await read_service.event_sources(session))
+
+
+@router.get("/{event_id}/related", summary="Other reports of the same event")
+async def related_events(
+    event_id: uuid.UUID, session: DbSessionDep, response: Response
+) -> ApiResponse[RelatedEvents]:
+    """Other reports that deterministic deduplication grouped with this event
+    (ADR-0021), newest first. Each keeps its own source. For correlated but
+    different events see `/api/v1/analysis/events/{event_id}/correlations`."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    return envelope(await read_service.related_events(session, event_id))
 
 
 @router.get("/{event_id}", summary="Get one event")
