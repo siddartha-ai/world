@@ -18,9 +18,24 @@ analysis that always cites its sources.
 > the intelligence processing pipeline (classification, entities, relationships,
 > evidence passages and cited summaries; optional language models;
 > [intelligence-pipeline.md](docs/architecture/intelligence-pipeline.md)),
+> AI-assisted extraction with a measured evaluation set
+> ([extraction-evaluation.md](docs/architecture/extraction-evaluation.md)),
+> a grounded AI analyst that answers questions from stored records with
+> citations and limitations ([ai-analyst.md](docs/architecture/ai-analyst.md)),
+> an evidence and source verification engine (claims, supporting and
+> contradicting evidence, independent origins, labels and history;
+> [evidence-verification.md](docs/architecture/evidence-verification.md)),
+> event correlation across categories with labelled, explained relationships
+> and a knowledge graph view
+> ([event-correlation.md](docs/architecture/event-correlation.md)),
+> country intelligence profiles with sourced sections, timelines and comparison
+> ([country-profiles.md](docs/architecture/country-profiles.md)),
+> the Global Impact Graph linking events to countries, organizations,
+> industries and each other with labelled evidence
+> ([impact-graph.md](docs/architecture/impact-graph.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
-> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
+> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no general event API or
 > globe yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles
@@ -81,7 +96,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make migrate` | Apply Alembic migrations |
 | `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

@@ -100,6 +100,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the AI analyst a question
+         * @description Answers only from stored, current evidence passages. Every sentence that states
+         *     something cites passages (P1, P2...) listed in ``citations`` with their source,
+         *     publication and retrieval dates. ``mode`` says how it was answered: ``model``
+         *     (configured language model, citations validated), ``search`` (no model: the best
+         *     passages quoted) or ``no_evidence`` (nothing stored matches; nothing is guessed).
+         */
+        post: operations["ask_api_v1_analysis_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/events/{event_id}/correlations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Correlation graph for an event
+         * @description Labels: ``directly_documented`` (a source attributes the link, quoted),
+         *     ``strongly_supported`` (time, place and category fit plus a shared detail),
+         *     ``potential_association`` (time, place and category fit) and ``hypothesis`` (weak
+         *     signal). Only the first states a cause, and only as the source's claim; timing
+         *     alone never makes a correlation.
+         */
+        get: operations["event_correlations_api_v1_analysis_events__event_id__correlations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/events/{event_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Claims and evidence for an event
+         * @description Claims are ``supported`` only with two independent origins (or the primary source
+         *     that measured the value) and no contradiction; any independent contradiction makes
+         *     them ``disputed``; everything else is ``unverified``. Copies of one report (same
+         *     publisher, syndicated text, one wire story or press release) count as one origin.
+         *     Labels say who speaks; no source is "verified" because it is stored or reachable.
+         */
+        get: operations["event_evidence_api_v1_analysis_events__event_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/impact-graph/node": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expand one impact graph node
+         * @description An event returns all its (bounded) neighbours: countries, named organizations,
+         *     places and industries, correlated and linked events. A country, entity or industry
+         *     returns a page of its events in the window, newest first; follow ``next_cursor``.
+         *     Edges never claim that one event caused another unless a quoted source says so.
+         */
+        get: operations["impact_node_api_v1_analysis_impact_graph_node_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/impact-graph/seeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Starting points for the impact graph
+         * @description Events that occurred in the window, most active correlations first.
+         */
+        get: operations["impact_seeds_api_v1_analysis_impact_graph_seeds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries": {
         parameters: {
             query?: never;
@@ -113,6 +228,49 @@ export interface paths {
          *     ``code`` (alpha-2) value for the ``country`` filter of other endpoints.
          */
         get: operations["list_countries_api_v1_countries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/countries/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries with recent events
+         * @description Countries that are the primary country of at least one event in the window, most
+         *     active first, with the mean of their events' precise points (null without one).
+         */
+        get: operations["countries_activity_api_v1_countries_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/countries/{code}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Country intelligence profile
+         * @description What stored, sourced events say about the country: counts and lists, each event
+         *     with its sources. Sections no connected source covers are ``unavailable``; nothing
+         *     is estimated, scored or rated.
+         */
+        get: operations["country_profile_api_v1_countries__code__profile_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,14 +472,84 @@ export interface components {
              */
             rate_limits: components["schemas"]["RateWindow"][];
         };
+        /** Answer */
+        Answer: {
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+            /** Fallback Reason */
+            fallback_reason: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Insufficient Evidence */
+            insufficient_evidence: boolean;
+            /** Interpreted */
+            interpreted: {
+                [key: string]: unknown;
+            };
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "model" | "search" | "no_evidence";
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Question */
+            question: string;
+            /** Sentences */
+            sentences: components["schemas"]["AnswerSentence"][];
+        };
+        /** AnswerSentence */
+        AnswerSentence: {
+            /** Citations */
+            citations?: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "inference" | "source_quote" | "finding" | "notice";
+            /** Text */
+            text: string;
+        };
+        /** ApiResponse[Answer] */
+        ApiResponse_Answer_: {
+            data: components["schemas"]["Answer"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[CountryProfile] */
+        ApiResponse_CountryProfile_: {
+            data: components["schemas"]["CountryProfile"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[EventCorrelationGraph] */
+        ApiResponse_EventCorrelationGraph_: {
+            data: components["schemas"]["EventCorrelationGraph"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[EventDetail] */
         ApiResponse_EventDetail_: {
             data: components["schemas"]["EventDetail"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[EventEvidence] */
+        ApiResponse_EventEvidence_: {
+            data: components["schemas"]["EventEvidence"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[EventPage] */
         ApiResponse_EventPage_: {
             data: components["schemas"]["EventPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[ImpactExpansion] */
+        ApiResponse_ImpactExpansion_: {
+            data: components["schemas"]["ImpactExpansion"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[JobDetail] */
@@ -370,10 +598,22 @@ export interface components {
             data: components["schemas"]["CategoryOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[list[CountryActivityOut]] */
+        ApiResponse_list_CountryActivityOut__: {
+            /** Data */
+            data: components["schemas"]["CountryActivityOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[list[CountryOut]] */
         ApiResponse_list_CountryOut__: {
             /** Data */
             data: components["schemas"]["CountryOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[ImpactSeed]] */
+        ApiResponse_list_ImpactSeed__: {
+            /** Data */
+            data: components["schemas"]["ImpactSeed"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[ProviderStatus]] */
@@ -381,6 +621,19 @@ export interface components {
             /** Data */
             data: components["schemas"]["ProviderStatus"][];
             meta: components["schemas"]["ResponseMeta"];
+        };
+        /**
+         * AskRequest
+         * @description A question for the AI analyst.
+         */
+        AskRequest: {
+            /**
+             * Event Ids
+             * @description Two event ids to explain how they relate; otherwise leave empty
+             */
+            event_ids?: string[];
+            /** Question */
+            question: string;
         };
         /** AttributionOut */
         AttributionOut: {
@@ -412,6 +665,13 @@ export interface components {
             /** Required */
             required: boolean;
         };
+        /** CategoryCount */
+        CategoryCount: {
+            /** Category */
+            category: string;
+            /** Events */
+            events: number;
+        };
         /**
          * CategoryOut
          * @description A taxonomy category; subcategories are listed under their parent.
@@ -433,6 +693,108 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** Citation */
+        Citation: {
+            /** Event Id */
+            event_id: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Id */
+            id: string;
+            /** Instruction Like */
+            instruction_like: boolean;
+            /**
+             * Passage Id
+             * Format: uuid
+             */
+            passage_id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** ClaimHistoryOut */
+        ClaimHistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Confidence */
+            confidence: number | null;
+            /** Contradicting Reports */
+            contradicting_reports: number;
+            /** Independent Contradicting */
+            independent_contradicting: number;
+            /** Independent Supporting */
+            independent_supporting: number;
+            /** Is Current */
+            is_current: boolean;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Supporting Reports */
+            supporting_reports: number;
+            /** Verification Version */
+            verification_version: string;
+        };
+        /** ClaimOut */
+        ClaimOut: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /**
+             * Basis
+             * @description source_reported | rule_derived | ai_inference
+             */
+            basis: string;
+            /** Confidence */
+            confidence: number | null;
+            /** Confidence Rationale */
+            confidence_rationale: string | null;
+            /** Contradicting Reports */
+            contradicting_reports: number | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /** History */
+            history: components["schemas"]["ClaimHistoryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Independent Contradicting */
+            independent_contradicting: number | null;
+            /** Independent Supporting */
+            independent_supporting: number | null;
+            /** Model Name */
+            model_name: string | null;
+            /** Producer */
+            producer: string;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Statement */
+            statement: string;
+            /**
+             * Status
+             * @description unverified | supported | disputed | refuted
+             */
+            status: string;
+            /** Supporting Reports */
+            supporting_reports: number | null;
+        };
         /** ConfidenceOut */
         ConfidenceOut: {
             /**
@@ -450,6 +812,154 @@ export interface components {
             rationale: string | null;
             /** Score */
             score: string;
+        };
+        /** CorrelationEdgeOut */
+        CorrelationEdgeOut: {
+            /** Confidence */
+            confidence: number;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            evidence: components["schemas"]["CorrelationEvidenceOut"];
+            /**
+             * Expired
+             * @description Past expires_at and waiting to be re-evaluated
+             */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Explanation */
+            explanation: string;
+            /**
+             * From Event Id
+             * Format: uuid
+             * @description The driver
+             */
+            from_event_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inactive Reason */
+            inactive_reason: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Label
+             * @description directly_documented | strongly_supported | potential_association | hypothesis
+             */
+            label: string;
+            /**
+             * Relation Type
+             * @description infrastructure_disruption | commodity_exposure | software_ecosystem_exposure | industry_exposure
+             */
+            relation_type: string;
+            /** Rule Version */
+            rule_version: string;
+            /** Supporting Record Ids */
+            supporting_record_ids: string[];
+            /**
+             * To Event Id
+             * Format: uuid
+             * @description The exposed event
+             */
+            to_event_id: string;
+        };
+        /** CorrelationEvidenceOut */
+        CorrelationEvidenceOut: {
+            /**
+             * Attribution Excerpt
+             * @description The sentence in which a source attributes the exposed event to the driver
+             */
+            attribution_excerpt: string | null;
+            /** Attribution Record Id */
+            attribution_record_id: string | null;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Hazard Mentioned */
+            hazard_mentioned: string[];
+            /**
+             * Lag Hours
+             * @description Hours from the driver to the exposed event
+             */
+            lag_hours: number | null;
+            /**
+             * Proximity
+             * @description point | country | null (not needed)
+             */
+            proximity: string | null;
+            /** Shared Countries */
+            shared_countries: string[];
+            /** Shared Entities */
+            shared_entities: string[];
+            /** Shared Industries */
+            shared_industries: string[];
+            /** Shared Locations */
+            shared_locations: string[];
+            /**
+             * Shared Terms
+             * @description Shared commodities or CVE identifiers
+             */
+            shared_terms: string[];
+        };
+        /** CorrelationNodeOut */
+        CorrelationNodeOut: {
+            /** Category */
+            category: string;
+            /** Country Codes */
+            country_codes: string[];
+            /**
+             * Depth
+             * @description 0 for the requested event, 1 for its neighbours, 2 beyond
+             */
+            depth: number;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Title */
+            title: string;
+        };
+        /** CountryActivityOut */
+        CountryActivityOut: {
+            /** Code */
+            code: string;
+            /** Events */
+            events: number;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Lat
+             * @description Mean of the events' precise points, if any
+             */
+            lat: number | null;
+            /** Lon */
+            lon: number | null;
+            /** Name */
+            name: string;
         };
         /**
          * CountryMethod
@@ -472,6 +982,66 @@ export interface components {
              * Code
              * @description ISO 3166-1 alpha-2 code
              * @example IN
+             */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** CountryOverview */
+        CountryOverview: {
+            /** By Category */
+            by_category: components["schemas"]["CategoryCount"][];
+            /** First Event At */
+            first_event_at: string | null;
+            /** Last Updated At */
+            last_updated_at: string | null;
+            /** Total Events */
+            total_events: number;
+            /**
+             * Unavailable
+             * @description Facts WorldNexus has no source for (shown as unavailable, never estimated)
+             */
+            unavailable: string[];
+        };
+        /**
+         * CountryProfile
+         * @description What stored, sourced records say about one country over a window. Counts and lists
+         *     only: no scores, ratings or estimates.
+         */
+        CountryProfile: {
+            country: components["schemas"]["CountryRef"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            overview: components["schemas"]["CountryOverview"];
+            /** Related Countries */
+            related_countries: components["schemas"]["RelatedCountry"][];
+            /** Related Organizations */
+            related_organizations: components["schemas"]["RelatedOrganization"][];
+            /** Sections */
+            sections: components["schemas"]["ProfileSection"][];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineDay"][];
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** CountryRef */
+        CountryRef: {
+            /** Alpha3 */
+            alpha3: string;
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2 code
              */
             code: string;
             /** Name */
@@ -503,6 +1073,29 @@ export interface components {
             status: "ok" | "unavailable";
         };
         /**
+         * EventCorrelationGraph
+         * @description An event's correlations as a small graph (ADR-0028): events are nodes, correlations
+         *     are directed edges from driver to exposed event. Never causal unless documented.
+         */
+        EventCorrelationGraph: {
+            /** Edges */
+            edges: components["schemas"]["CorrelationEdgeOut"][];
+            /** Evaluated At */
+            evaluated_at: string | null;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["CorrelationNodeOut"][];
+            /**
+             * Truncated
+             * @description True when the node limit cut the graph short
+             */
+            truncated: boolean;
+        };
+        /**
          * EventDetail
          * @description One event with everything stored about it.
          */
@@ -516,7 +1109,7 @@ export interface components {
              */
             description: string | null;
             /** Evidence */
-            evidence: components["schemas"]["EvidenceOut"][];
+            evidence: components["schemas"]["EventEvidenceOut"][];
             /**
              * First Seen At
              * Format: date-time
@@ -559,6 +1152,43 @@ export interface components {
             subcategory: components["schemas"]["CategoryRef"] | null;
             /** Title */
             title: string;
+        };
+        /**
+         * EventEvidence
+         * @description Every current claim about an event, with the records behind it (ADR-0027).
+         */
+        EventEvidence: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Claims */
+            claims: components["schemas"]["ClaimOut"][];
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Origins
+             * @description Independent origins among the cited records: copies count once
+             */
+            origins: components["schemas"]["OriginOut"][];
+            /**
+             * Reports
+             * @description Distinct source records cited as evidence
+             */
+            reports: number;
+        };
+        /** EventEvidenceOut */
+        EventEvidenceOut: {
+            kind: components["schemas"]["EvidenceKind"];
+            /** Publisher */
+            publisher: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Title */
+            title: string | null;
+            /** Uri */
+            uri: string;
         };
         /** EventPage */
         EventPage: {
@@ -624,15 +1254,55 @@ export interface components {
         EvidenceKind: "web_page" | "bulletin" | "document" | "image" | "dataset";
         /** EvidenceOut */
         EvidenceOut: {
-            kind: components["schemas"]["EvidenceKind"];
-            /** Publisher */
-            publisher: string | null;
+            /** Excerpt */
+            excerpt: string | null;
+            /**
+             * Label
+             * @description primary_source | secondary_reporting | official_statement | unverified_report; never 'verified'
+             */
+            label: string | null;
+            /**
+             * Modality
+             * @description asserted | reported | speculative
+             */
+            modality: string | null;
+            /**
+             * Origin Key
+             * @description Records with the same origin are one source
+             */
+            origin_key: string | null;
+            /** Origin Note */
+            origin_note: string | null;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Quality
+             * @description high | medium | low
+             */
+            quality: string | null;
+            /** Quality Flags */
+            quality_flags: string[];
             /** Retrieved At */
             retrieved_at: string | null;
-            /** Title */
-            title: string | null;
-            /** Uri */
-            uri: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /**
+             * Source Type
+             * @description primary | official | news | aggregator | unknown
+             */
+            source_type: string;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Stance
+             * @description supports | refutes | context
+             */
+            stance: string;
         };
         /**
          * FieldError
@@ -672,6 +1342,135 @@ export interface components {
          * @enum {string}
          */
         HealthStatus: "disabled" | "not_configured" | "unknown" | "healthy" | "degraded" | "down" | "rate_limited";
+        /** ImpactEdge */
+        ImpactEdge: {
+            /** Confidence */
+            confidence: number | null;
+            /** Evaluated At */
+            evaluated_at?: string | null;
+            /**
+             * Evidence Class
+             * @description direct: a source states it; inferred: rules derived it from shared time, place, names or categories; hypothetical: a weak signal to check. Never a claim that one event caused another unless a quoted source says so.
+             * @enum {string}
+             */
+            evidence_class: "direct" | "inferred" | "hypothetical";
+            /** Explanation */
+            explanation: string;
+            /** Id */
+            id: string;
+            /**
+             * Label
+             * @description Correlation label, if a correlation
+             */
+            label?: string | null;
+            /**
+             * Quote
+             * @description Source text the edge rests on
+             */
+            quote?: string | null;
+            /**
+             * Relation
+             * @description located_in, mentions, a correlation relation type (infrastructure_disruption, ...) or a relationship-stage link type (shared_actor, ...)
+             */
+            relation: string;
+            /**
+             * Source
+             * @description Node id; for correlations the driver event
+             */
+            source: string;
+            /** Sources */
+            sources: components["schemas"]["SourceAttribution"][];
+            /** Target */
+            target: string;
+        };
+        /** ImpactEventFacts */
+        ImpactEventFacts: {
+            /** Category */
+            category: string;
+            /** Country Codes */
+            country_codes: string[];
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+        };
+        /**
+         * ImpactExpansion
+         * @description One node's neighbourhood: the node, its neighbours and the edges to them.
+         */
+        ImpactExpansion: {
+            center: components["schemas"]["ImpactNode"];
+            /** Edges */
+            edges: components["schemas"]["ImpactEdge"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page, if any
+             */
+            next_cursor: string | null;
+            /**
+             * Nodes
+             * @description Neighbours (the center is not repeated)
+             */
+            nodes: components["schemas"]["ImpactNode"][];
+            /**
+             * Total Neighbors
+             * @description Neighbours available for this node
+             */
+            total_neighbors: number;
+        };
+        /** ImpactNode */
+        ImpactNode: {
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Entity Type
+             * @description For entity nodes
+             */
+            entity_type?: string | null;
+            event?: components["schemas"]["ImpactEventFacts"] | null;
+            /**
+             * Id
+             * @description event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name> (names lower-cased)
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "event" | "entity" | "country" | "industry";
+            /** Label */
+            label: string;
+        };
+        /** ImpactSeed */
+        ImpactSeed: {
+            /** Correlations */
+            correlations: number;
+            node: components["schemas"]["ImpactNode"];
+        };
         /** JobDetail */
         JobDetail: {
             /** Attempts */
@@ -824,6 +1623,17 @@ export interface components {
          * @enum {string}
          */
         LocationRole: "primary" | "origin" | "affected" | "mentioned";
+        /** OriginOut */
+        OriginOut: {
+            /** Key */
+            key: string;
+            /** Note */
+            note: string | null;
+            /** Source Names */
+            source_names: string[];
+            /** Source Record Ids */
+            source_record_ids: string[];
+        };
         /** PageInfo */
         PageInfo: {
             /** Limit */
@@ -1001,6 +1811,69 @@ export interface components {
              */
             type: string;
         };
+        /** ProfileEvent */
+        ProfileEvent: {
+            /** Category */
+            category: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Sources */
+            sources: components["schemas"]["SourceAttribution"][];
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ProfileSection */
+        ProfileSection: {
+            /** Categories */
+            categories: string[];
+            /** Event Count */
+            event_count: number;
+            /** Events */
+            events: components["schemas"]["ProfileEvent"][];
+            /**
+             * Key
+             * @description recent | natural_disasters | weather | finance | cybersecurity | technology | energy
+             */
+            key: string;
+            /**
+             * Last Updated At
+             * @description Latest last-seen time of its events
+             */
+            last_updated_at: string | null;
+            /**
+             * Note
+             * @description What this section does and does not cover
+             */
+            note: string | null;
+            /**
+             * Status
+             * @description available (events listed) | no_events (sources exist, none for this country in the window) | unavailable (no connected source has produced such data)
+             */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ProviderDomain
          * @description The module whose data the provider feeds (CLAUDE.md §3).
@@ -1075,6 +1948,22 @@ export interface components {
              */
             status: "ok" | "unavailable";
         };
+        /** RelatedCountry */
+        RelatedCountry: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Shared Events */
+            shared_events: number;
+        };
+        /** RelatedOrganization */
+        RelatedOrganization: {
+            /** Events */
+            events: number;
+            /** Name */
+            name: string;
+        };
         /**
          * ResponseMeta
          * @description Metadata present on every successful response.
@@ -1113,6 +2002,30 @@ export interface components {
              * @description Unit of `native`, e.g. 'Mw'
              */
             unit: string | null;
+        };
+        /** SourceAttribution */
+        SourceAttribution: {
+            /**
+             * Attribution
+             * @description Attribution text the source's terms require
+             */
+            attribution: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** License */
+            license: string;
+            /** Published At */
+            published_at: string | null;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Url
+             * @description Link to the original record, http(s) only
+             */
+            source_url: string | null;
         };
         /**
          * SourceOut
@@ -1206,6 +2119,20 @@ export interface components {
          * @enum {string}
          */
         StageStatus: "succeeded" | "skipped" | "failed";
+        /** TimelineDay */
+        TimelineDay: {
+            /** By Category */
+            by_category: {
+                [key: string]: number;
+            };
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Total */
+            total: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1384,6 +2311,180 @@ export interface operations {
             };
         };
     };
+    ask_api_v1_analysis_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Answer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_correlations_api_v1_analysis_events__event_id__correlations_get: {
+        parameters: {
+            query?: {
+                /** @description Hops from the event */
+                depth?: number;
+                /** @description Also return expired and switched-off correlations */
+                include_stale?: boolean;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventCorrelationGraph_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_evidence_api_v1_analysis_events__event_id__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventEvidence_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    impact_node_api_v1_analysis_impact_graph_node_get: {
+        parameters: {
+            query: {
+                /** @description event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name> */
+                id: string;
+                /** @description Event window, in days up to now */
+                days?: number;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ImpactExpansion_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    impact_seeds_api_v1_analysis_impact_graph_seeds_get: {
+        parameters: {
+            query?: {
+                /** @description Event window, in days up to now */
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ImpactSeed__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_countries_api_v1_countries_get: {
         parameters: {
             query?: never;
@@ -1400,6 +2501,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_CountryOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    countries_activity_api_v1_countries_activity_get: {
+        parameters: {
+            query?: {
+                /** @description Window length, in days up to now */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_CountryActivityOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    country_profile_api_v1_countries__code__profile_get: {
+        parameters: {
+            query?: {
+                /** @description Window length, in days up to now */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                /** @description ISO 3166-1 code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CountryProfile_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

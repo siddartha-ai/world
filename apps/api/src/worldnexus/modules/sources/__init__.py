@@ -67,6 +67,7 @@ from worldnexus.modules.sources.providers.metadata import (
     ProviderKind,
     ProviderMetadata,
     RateWindow,
+    SourceType,
 )
 from worldnexus.modules.sources.providers.ratelimit import (
     InMemoryRateLimitBackend,
@@ -139,6 +140,7 @@ __all__ = [
     "ResponseTooLargeError",
     "RunSummary",
     "SourceSummary",
+    "SourceType",
     "StoredRecord",
     "UnknownProviderError",
     "build_provider",

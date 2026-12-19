@@ -208,7 +208,12 @@ Use `self.now()` (not `datetime.now`) for the fetch time, so tests can fix the c
 
 ### Metadata for ingestion
 
-Two optional `ProviderMetadata` fields are used by the ingestion pipeline:
+Optional `ProviderMetadata` fields used by the pipelines:
+`source_type` (`primary`, `official`, `news`, `aggregator` or the default
+`unknown`, copied to `sources_source.source_type`; it decides how the
+provider's records are labelled as evidence, never whether they are true, so
+review it with the terms and record it in the source's doc, see
+[ADR-0027](decisions/0027-evidence-and-source-verification.md)),
 `kind` (`api`, `feed` or `dataset`, copied to `sources_source.kind`) and
 `poll_interval_seconds` (how often Celery beat polls the provider once it is
 enabled; `None` means manual ingestion only). Base the interval on how often

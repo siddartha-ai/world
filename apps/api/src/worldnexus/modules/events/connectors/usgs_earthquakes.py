@@ -37,6 +37,7 @@ from worldnexus.modules.sources import (
     ProviderSettings,
     RateWindow,
     RawRecord,
+    SourceType,
 )
 
 SLUG: Final = "usgs-earthquakes"
@@ -178,6 +179,7 @@ class UsgsEarthquakesProvider(BaseProvider[CanonicalEvent | None]):
         allowed_hosts=frozenset({"earthquake.usgs.gov"}),
         review_doc="docs/data-sources/usgs-earthquakes.md",
         kind=ProviderKind.FEED,
+        source_type=SourceType.PRIMARY,
         poll_interval_seconds=300,
     )
 

@@ -28,9 +28,9 @@ from worldnexus.modules.events.read_schemas import (
     ConfidenceOut,
     CountryRefOut,
     EventDetail,
+    EventEvidenceOut,
     EventPage,
     EventSummary,
-    EvidenceOut,
     LocationOut,
     PageInfo,
     PointCollection,
@@ -354,7 +354,7 @@ async def get_event(session: AsyncSession, event_id: uuid.UUID) -> EventDetail:
             for loc, lat, lon in found.locations
         ],
         evidence=[
-            EvidenceOut(
+            EventEvidenceOut(
                 kind=e.kind,
                 uri=e.uri,
                 title=e.title,

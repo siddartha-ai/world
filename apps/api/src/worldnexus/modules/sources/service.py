@@ -65,6 +65,7 @@ class RecordSnapshot:
     source_name: str
     source_license: str
     source_attribution: str
+    source_type: str  # primary | official | news | aggregator | unknown (ADR-0027)
     external_id: str
     source_url: str | None
     published_at: datetime | None
@@ -84,6 +85,7 @@ def _snapshot(record: SourceRecord, source: Source) -> RecordSnapshot:
         source_name=source.name,
         source_license=source.license,
         source_attribution=source.attribution,
+        source_type=source.source_type,
         external_id=record.external_id,
         source_url=record.source_url,
         published_at=record.published_at,

@@ -1,8 +1,8 @@
 """API schemas of the analysis module (admin pipeline API)."""
 
 import uuid
-from datetime import datetime
-from typing import Any
+from datetime import date, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -82,3 +82,325 @@ class JobPage(BaseModel):
 
 class RetryResult(BaseModel):
     requeued: int
+
+
+class AskRequest(BaseModel):
+    """A question for the AI analyst."""
+
+    question: str = Field(min_length=3, max_length=500)
+    event_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=2,
+        description="Two event ids to explain how they relate; otherwise leave empty",
+    )
+
+
+# --- evidence and verification (ADR-0027) ---------------------------------------------
+
+
+class EvidenceOut(BaseModel):
+    source_record_id: uuid.UUID
+    source_name: str
+    source_url: str | None
+    source_type: str = Field(description="primary | official | news | aggregator | unknown")
+    stance: str = Field(description="supports | refutes | context")
+    label: str | None = Field(
+        description="primary_source | secondary_reporting | official_statement |"
+        " unverified_report; never 'verified'"
+    )
+    excerpt: str | None
+    modality: str | None = Field(description="asserted | reported | speculative")
+    published_at: datetime | None
+    retrieved_at: datetime | None
+    origin_key: str | None = Field(description="Records with the same origin are one source")
+    origin_note: str | None
+    quality: str | None = Field(description="high | medium | low")
+    quality_flags: list[str]
+
+
+class ClaimHistoryOut(BaseModel):
+    at: datetime
+    status: str
+    is_current: bool
+    confidence: float | None
+    supporting_reports: int
+    contradicting_reports: int
+    independent_supporting: int
+    independent_contradicting: int
+    reason: str
+    verification_version: str
+
+
+class ClaimOut(BaseModel):
+    id: uuid.UUID
+    statement: str
+    basis: str = Field(description="source_reported | rule_derived | ai_inference")
+    status: str = Field(description="unverified | supported | disputed | refuted")
+    confidence: float | None
+    confidence_rationale: str | None
+    supporting_reports: int | None
+    contradicting_reports: int | None
+    independent_supporting: int | None
+    independent_contradicting: int | None
+    producer: str
+    model_name: str | None
+    prompt_version: str | None
+    assessed_at: datetime | None
+    evidence: list[EvidenceOut]
+    history: list[ClaimHistoryOut]
+
+
+class OriginOut(BaseModel):
+    key: str
+    note: str | None
+    source_record_ids: list[uuid.UUID]
+    source_names: list[str]
+
+
+class EventEvidence(BaseModel):
+    """Every current claim about an event, with the records behind it (ADR-0027)."""
+
+    event_id: uuid.UUID
+    claims: list[ClaimOut]
+    origins: list[OriginOut] = Field(
+        description="Independent origins among the cited records: copies count once"
+    )
+    reports: int = Field(description="Distinct source records cited as evidence")
+    assessed_at: datetime | None
+
+
+# --- event correlation and knowledge graph (ADR-0028) ---------------------------------
+
+
+class CorrelationNodeOut(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    place_name: str | None
+    country_codes: list[str]
+    depth: int = Field(description="0 for the requested event, 1 for its neighbours, 2 beyond")
+
+
+class CorrelationEvidenceOut(BaseModel):
+    lag_hours: float | None = Field(description="Hours from the driver to the exposed event")
+    distance_km: float | None
+    proximity: str | None = Field(description="point | country | null (not needed)")
+    shared_countries: list[str]
+    shared_entities: list[str]
+    shared_locations: list[str]
+    shared_industries: list[str]
+    shared_terms: list[str] = Field(description="Shared commodities or CVE identifiers")
+    hazard_mentioned: list[str]
+    attribution_excerpt: str | None = Field(
+        description="The sentence in which a source attributes the exposed event to the driver"
+    )
+    attribution_record_id: uuid.UUID | None
+
+
+class CorrelationEdgeOut(BaseModel):
+    id: uuid.UUID
+    from_event_id: uuid.UUID = Field(description="The driver")
+    to_event_id: uuid.UUID = Field(description="The exposed event")
+    relation_type: str = Field(
+        description="infrastructure_disruption | commodity_exposure | "
+        "software_ecosystem_exposure | industry_exposure"
+    )
+    label: str = Field(
+        description="directly_documented | strongly_supported | potential_association | hypothesis"
+    )
+    confidence: float
+    explanation: str
+    evidence: CorrelationEvidenceOut
+    supporting_record_ids: list[uuid.UUID]
+    rule_version: str
+    evaluated_at: datetime
+    expires_at: datetime
+    is_active: bool
+    expired: bool = Field(description="Past expires_at and waiting to be re-evaluated")
+    inactive_reason: str | None
+
+
+class EventCorrelationGraph(BaseModel):
+    """An event's correlations as a small graph (ADR-0028): events are nodes, correlations
+    are directed edges from driver to exposed event. Never causal unless documented."""
+
+    event_id: uuid.UUID
+    nodes: list[CorrelationNodeOut]
+    edges: list[CorrelationEdgeOut]
+    truncated: bool = Field(description="True when the node limit cut the graph short")
+    evaluated_at: datetime | None
+
+
+# --- country intelligence profiles -------------------------------------------------------
+
+
+class CountryRef(BaseModel):
+    code: str = Field(description="ISO 3166-1 alpha-2 code")
+    alpha3: str
+    name: str
+
+
+class SourceAttribution(BaseModel):
+    source_name: str
+    source_url: str | None = Field(description="Link to the original record, http(s) only")
+    attribution: str = Field(description="Attribution text the source's terms require")
+    license: str
+    published_at: datetime | None
+    fetched_at: datetime
+
+
+class ProfileEvent(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    last_seen_at: datetime
+    place_name: str | None
+    sources: list[SourceAttribution]
+
+
+class ProfileSection(BaseModel):
+    key: str = Field(
+        description="recent | natural_disasters | weather | finance | cybersecurity | "
+        "technology | energy"
+    )
+    title: str
+    categories: list[str]
+    status: str = Field(
+        description="available (events listed) | no_events (sources exist, none for this "
+        "country in the window) | unavailable (no connected source has produced such data)"
+    )
+    note: str | None = Field(description="What this section does and does not cover")
+    event_count: int
+    last_updated_at: datetime | None = Field(description="Latest last-seen time of its events")
+    events: list[ProfileEvent]
+
+
+class CategoryCount(BaseModel):
+    category: str
+    events: int
+
+
+class TimelineDay(BaseModel):
+    date: date
+    total: int
+    by_category: dict[str, int]
+
+
+class RelatedCountry(BaseModel):
+    code: str
+    name: str | None
+    shared_events: int
+
+
+class RelatedOrganization(BaseModel):
+    name: str
+    events: int
+
+
+class CountryOverview(BaseModel):
+    total_events: int
+    by_category: list[CategoryCount]
+    first_event_at: datetime | None
+    last_updated_at: datetime | None
+    unavailable: list[str] = Field(
+        description="Facts WorldNexus has no source for (shown as unavailable, never estimated)"
+    )
+
+
+class CountryProfile(BaseModel):
+    """What stored, sourced records say about one country over a window. Counts and lists
+    only: no scores, ratings or estimates."""
+
+    country: CountryRef
+    window_start: datetime
+    window_end: datetime
+    generated_at: datetime
+    overview: CountryOverview
+    sections: list[ProfileSection]
+    timeline: list[TimelineDay]
+    related_countries: list[RelatedCountry]
+    related_organizations: list[RelatedOrganization]
+
+
+class CountryActivityOut(BaseModel):
+    code: str
+    name: str
+    events: int
+    last_seen_at: datetime
+    lat: float | None = Field(description="Mean of the events' precise points, if any")
+    lon: float | None
+
+
+# --- Global Impact Graph (ADR-0031) --------------------------------------------------
+
+ImpactNodeKind = Literal["event", "entity", "country", "industry"]
+EvidenceClass = Literal["direct", "inferred", "hypothetical"]
+
+
+class ImpactEventFacts(BaseModel):
+    event_id: uuid.UUID
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    last_seen_at: datetime
+    place_name: str | None
+    country_codes: list[str]
+
+
+class ImpactNode(BaseModel):
+    id: str = Field(
+        description="event:<uuid>, country:<alpha-2>, industry:<name> or "
+        "entity:<organization|company|location>:<name> (names lower-cased)"
+    )
+    kind: ImpactNodeKind
+    label: str
+    entity_type: str | None = Field(default=None, description="For entity nodes")
+    country_code: str | None = None
+    event: ImpactEventFacts | None = None
+
+
+class ImpactEdge(BaseModel):
+    id: str
+    source: str = Field(description="Node id; for correlations the driver event")
+    target: str
+    relation: str = Field(
+        description="located_in, mentions, a correlation relation type "
+        "(infrastructure_disruption, ...) or a relationship-stage link type (shared_actor, ...)"
+    )
+    evidence_class: EvidenceClass = Field(
+        description="direct: a source states it; inferred: rules derived it from shared "
+        "time, place, names or categories; hypothetical: a weak signal to check. "
+        "Never a claim that one event caused another unless a quoted source says so."
+    )
+    label: str | None = Field(default=None, description="Correlation label, if a correlation")
+    confidence: float | None
+    explanation: str
+    quote: str | None = Field(default=None, description="Source text the edge rests on")
+    sources: list[SourceAttribution]
+    evaluated_at: datetime | None = None
+
+
+class ImpactExpansion(BaseModel):
+    """One node's neighbourhood: the node, its neighbours and the edges to them."""
+
+    center: ImpactNode
+    nodes: list[ImpactNode] = Field(description="Neighbours (the center is not repeated)")
+    edges: list[ImpactEdge]
+    total_neighbors: int = Field(description="Neighbours available for this node")
+    next_cursor: str | None = Field(description="Pass as cursor for the next page, if any")
+    generated_at: datetime
+
+
+class ImpactSeed(BaseModel):
+    node: ImpactNode
+    correlations: int

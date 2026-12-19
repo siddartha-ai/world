@@ -1,13 +1,10 @@
-/**
- * Returns `value` if it is an absolute http(s) URL, else null. Source data is
- * untrusted: never put a `javascript:` or other scheme into an href.
- */
-export function safeHttpUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
+/** Only http(s) links are rendered; anything else (javascript:, data:) is dropped. */
+export function safeExternalUrl(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
   try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+    const url = new URL(raw);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }

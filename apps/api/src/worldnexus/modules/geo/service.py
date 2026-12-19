@@ -28,3 +28,19 @@ async def list_countries(session: AsyncSession) -> list[CountryOut]:
         CountryOut(code=c.iso_alpha2, alpha3=c.iso_alpha3, name=c.name)
         for c in await CountryRepository(session).list_all()
     ]
+
+
+async def get_country(session: AsyncSession, code: str) -> CountryOut | None:
+    """One country by ISO 3166-1 alpha-2 or alpha-3 code (any case), or None."""
+    if len(code.strip()) not in (2, 3):
+        return None
+    country = await CountryRepository(session).get_by_iso_code(code)
+    if country is None:
+        return None
+    return CountryOut(code=country.iso_alpha2, alpha3=country.iso_alpha3, name=country.name)
+
+
+async def countries_by_alpha2(session: AsyncSession, codes: Iterable[str]) -> dict[str, CountryOut]:
+    """Known countries among ``codes``, by alpha-2 code."""
+    wanted = {c.upper() for c in codes}
+    return {c.code: c for c in await list_countries(session) if c.code in wanted}

@@ -2,7 +2,15 @@ import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
 import { AppShell, ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
 import { SECTIONS, sectionById } from "./navigation";
-import { DevelopersPage, OverviewPage } from "./pages";
+import {
+  AnalystPage,
+  CountriesPage,
+  CountryComparePage,
+  CountryProfilePage,
+  DevelopersPage,
+  ImpactGraphPage,
+  OverviewPage,
+} from "./pages";
 
 /*
  * Route table. Every page except the shell is lazy-loaded, so a section's code
@@ -15,6 +23,9 @@ import { DevelopersPage, OverviewPage } from "./pages";
 const PAGES: Partial<Record<string, ReactNode>> = {
   overview: <OverviewPage />,
   developers: <DevelopersPage />,
+  "ai-intelligence": <AnalystPage />,
+  countries: <CountriesPage />,
+  "impact-graph": <ImpactGraphPage />,
 };
 
 function sectionRoute(id: string): RouteObject {
@@ -34,6 +45,9 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
         children: [
           ...SECTIONS.map((s) => sectionRoute(s.id)),
+          // Country Intelligence sub-pages ("compare" before the :code match).
+          { path: "countries/compare", element: <CountryComparePage /> },
+          { path: "countries/:code", element: <CountryProfilePage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

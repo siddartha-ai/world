@@ -64,7 +64,14 @@ evidence passages and summaries; [intelligence-pipeline.md](architecture/intelli
 Run it by hand with `make analyze`, see its health with `make analyze ARGS=status`,
 process records stored before it existed with `make analyze ARGS=backfill`
 and retry dead jobs with `make analyze ARGS="retry --dead"`. It needs no
-language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`.
+language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`
+(`ANALYSIS_LLM_EXTRACTION=true` for categories, entities and statements).
+`make analyze ARGS=evaluate` scores extraction on the synthetic evaluation set
+([extraction-evaluation.md](architecture/extraction-evaluation.md)).
+The AI Intelligence page (`/ai-intelligence`) answers questions from those
+stored passages; without a model it quotes the best matches, and with
+`ANALYSIS_LLM_ANALYST=true` the configured model writes cited answers
+([ai-analyst.md](architecture/ai-analyst.md)).
 For the admin API (`/api/v1/admin/pipeline`), set `ADMIN_API_TOKEN` to a long
 random value (e.g. `openssl rand -hex 32`).
 
@@ -103,7 +110,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
 | `make api-client` | Regenerate the web app's typed API client (`apps/web/src/lib/api/openapi.json` and `schema.d.ts`) from the backend. Run it after changing an API route or schema |
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
 | `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
 | `make down` | Stop and remove containers. Data volumes are kept |

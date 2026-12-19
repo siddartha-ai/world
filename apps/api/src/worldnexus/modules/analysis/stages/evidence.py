@@ -1,4 +1,4 @@
-"""Stage 7, evidence storage: the record's text as citable passages with provenance.
+"""Stage 8, evidence storage: the record's text as citable passages with provenance.
 
 Each field's normalized text is split into sentence-aligned passages of at
 most ``MAX_PASSAGE_CHARS``, with offsets into the normalized text. A passage

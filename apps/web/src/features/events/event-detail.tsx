@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { SeverityBadge } from "@/components/severity";
 import { formatDateTime } from "@/lib/format";
-import { safeHttpUrl } from "@/lib/url";
+import { safeExternalUrl } from "@/lib/url";
 import type { EventDetail as EventDetailData, EventSource } from "./api";
 import { CategoryBadge } from "./category-badge";
 import {
@@ -41,8 +41,8 @@ function ExternalAnchor({ href, children }: { href: string; children: ReactNode 
 
 /** A source's name, license and attribution, linked where the URL is safe. */
 export function SourceAttribution({ source }: { source: EventSource }) {
-  const terms = safeHttpUrl(source.terms_url);
-  const home = safeHttpUrl(source.homepage_url);
+  const terms = safeExternalUrl(source.terms_url);
+  const home = safeExternalUrl(source.homepage_url);
   return (
     <div className="flex flex-col gap-0.5 type-small">
       <span className="text-foreground">
@@ -141,7 +141,7 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
         ) : (
           <ul className="flex flex-col divide-y divide-border-subtle rounded-md border border-border-subtle">
             {event.source_records.map((record) => {
-              const url = safeHttpUrl(record.source_url);
+              const url = safeExternalUrl(record.source_url);
               return (
                 <li
                   key={`${record.source.slug}:${record.external_id}`}
@@ -185,7 +185,7 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
           </h3>
           <ul className="flex flex-col gap-1">
             {event.evidence.map((item) => {
-              const url = safeHttpUrl(item.uri);
+              const url = safeExternalUrl(item.uri);
               const label = item.title ?? item.publisher ?? item.uri;
               return (
                 <li key={item.uri} className="type-small">

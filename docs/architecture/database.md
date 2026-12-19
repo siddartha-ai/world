@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0006`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md)) |
+| Status | **Implemented** (migrations `0002`–`0010`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md), [ADR-0026](../decisions/0026-grounded-ai-analyst.md), [ADR-0027](../decisions/0027-evidence-and-source-verification.md), [ADR-0028](../decisions/0028-event-correlation-and-knowledge-graph.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -458,6 +458,34 @@ pipeline and never over source or event data:
   generated `tsvector` (GIN index) and safety flags.
 - `analysis_event_link`: typed links between two events (`same_incident`,
   `possibly_same_incident`, `shared_actor`, `co_located`) with rationale; never causal.
+- `analysis_extraction_run` (migration `0007`, ADR-0025): how one content row
+  was interpreted: `method` (`model` or `rule`), model name, prompt and rules
+  versions, event time as written and resolved, uncertain fields, `rejected`
+  model items with reasons, fallback reason and token counts. One per content.
+- `analysis_statement` (0007): key factual statements verbatim with offsets,
+  `modality` (`asserted`, `reported`, `speculative`), attribution, cues and
+  whether the rules weakened a model's modality (CASCADE with the run).
+- `analysis_analyst_answer` (migration `0008`, ADR-0026): one audit row per
+  analyst answer: question, `mode` (`model`, `search`, `no_evidence`), model
+  name and prompt version (required in `model` mode), the parsed question,
+  retrieved and cited passage ids, insufficient-evidence flag and fallback
+  reason. No foreign keys: passage ids stay readable after reprocessing.
+- Verification (migration `0009`, ADR-0027): `sources_source.source_type`
+  (`primary`, `official`, `news`, `aggregator`, `unknown`); `analysis_claim`
+  gains `basis` (`source_reported`, `rule_derived`, `ai_inference`),
+  `claim_key` (unique per event while current), `is_current`, report and
+  independent-origin counts (independent never above reports), confidence
+  rationale, assessment time and version; `analysis_claim_evidence` gains
+  `label`, `origin_key`/`origin_note`, `modality`, publication and retrieval
+  time, `quality` and `quality_flags`; `analysis_claim_history` keeps one row
+  per assessment change (CASCADE with the claim).
+- `analysis_event_correlation` (migration `0010`, ADR-0028): a cross-category
+  relationship from a driver event to an exposed event (both CASCADE),
+  `relation_type`, `label` (`directly_documented`, `strongly_supported`,
+  `potential_association`, `hypothesis`), confidence, explanation, evidence
+  (JSONB signals), supporting record ids, rule version, `evaluated_at`,
+  `expires_at` (after evaluation), `is_active` with `inactive_reason` when
+  switched off; unique per ordered pair and relation type; job `SET NULL`.
 
 ## Delete behaviour at a glance
 

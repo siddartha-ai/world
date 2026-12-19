@@ -141,7 +141,7 @@ class LocationOut(PointOut):
     country_code: str | None
 
 
-class EvidenceOut(BaseModel):
+class EventEvidenceOut(BaseModel):
     kind: EvidenceKind
     uri: str
     title: str | None
@@ -178,5 +178,5 @@ class EventDetail(EventSummary):
     last_seen_at: datetime
     confidence: ConfidenceOut | None
     locations: list[LocationOut]
-    evidence: list[EvidenceOut]
+    evidence: list[EventEvidenceOut]
     source_records: list[SourceRecordOut]

@@ -9,8 +9,9 @@ summarized intelligence. Decision record:
 sources_source_record ──change feed──▶ analysis_processing_job (one per record version)
                                           │  claimed with FOR UPDATE SKIP LOCKED
                                           ▼
- extraction → normalization → classification → entities → deduplication
-            → relationships → evidence → summaries
+ extraction → normalization → interpretation → classification → entities
+            → deduplication → relationships → evidence → summaries → verification
+            → correlation
    (each stage: own transaction, own analysis_stage_run row, own version)
 ```
 
@@ -19,7 +20,7 @@ sources_source_record ──change feed──▶ analysis_processing_job (one pe
 | How | Command |
 |---|---|
 | Scheduled | Celery beat entry `analysis:pipeline` every `ANALYSIS_PIPELINE_INTERVAL_SECONDS` (default 60) → task `analysis.run_pipeline` on the `analysis` queue, served by the `analysis-worker` compose service |
-| By hand | `make analyze` (one batch), `make analyze ARGS="run --until-empty"`, `make analyze ARGS=backfill` (enqueue every stored record), `make analyze ARGS=status`, `make analyze ARGS="retry --dead"` |
+| By hand | `make analyze ARGS=evaluate` (score extraction on the evaluation set), `make analyze` (one batch), `make analyze ARGS="run --until-empty"`, `make analyze ARGS=backfill` (enqueue every stored record), `make analyze ARGS=status`, `make analyze ARGS="retry --dead"`, `make analyze ARGS=correlations` (re-evaluate expired correlations) |
 | Admin API | `/api/v1/admin/pipeline*`, see below |
 
 Set `ANALYSIS_PIPELINE_ENABLED=false` to stop scheduling. The pipeline needs no
@@ -31,7 +32,7 @@ rule-based and deterministic.
 - **Key:** `(source_record_id, content_hash, pipeline_version)`, unique.
   Enqueueing the same content twice does nothing; a changed record or a new
   `PIPELINE_VERSION` gets a new job. `PIPELINE_VERSION` is `p1-` plus every
-  stage version, e.g. `p1-x1-n1-k1c1-t1r1-d1-l1-v1-s1`.
+  stage version, e.g. `p1-x1-n1-i1c1r2f1p1-k2-t2-d1-l1-v1-s1`.
 - **Change feed:** a cursor (`analysis_pipeline_cursor`) over the records'
   `(updated_at, id)`, re-reading the last 10 minutes so late commits are not
   missed. Only `valid` records are enqueued.
@@ -52,15 +53,25 @@ rule-based and deterministic.
 |---|---|---|---|
 | `extraction` | x1 | the raw payload (known keys per source, or title/description/body fields) and the events made from the record | field list in its stage output |
 | `normalization` | n1 | extracted fields | `analysis_record_content`: original fields, Unicode-normalized text, its hash, language guess (`en` or `und`) |
-| `classification` | k1 + rules c1 | event categories from the source; else keyword cues over the taxonomy | `analysis_classification` (category, subcategory, method `source`/`rule`/`none`, confidence, uncertain flag, matched cues) |
-| `entities` | t1 + rules r1 | normalized text, source-supplied actors and places | `analysis_extracted_entity` (type, surface text exactly as written, offsets, normalized value, confidence, uncertain flag, method) |
+| `interpretation` | i1 + rules c1r2f1 + prompt `extract-p1` | normalized text, source-supplied actors and places; the model only with `ANALYSIS_LLM_EXTRACTION=true` | `analysis_extraction_run` (method, model, versions, event time, uncertain fields, rejected model items, fallback reason) and `analysis_statement` (verbatim key statements, modality); see [ADR-0025](../decisions/0025-ai-assisted-extraction.md) |
+| `classification` | k2 | event categories from the source; else the interpretation's category | `analysis_classification` (category, subcategory, method `source`/`model`/`rule`/`none`, confidence, uncertain flag, matched cues) |
+| `entities` | t2 | the interpretation's entities | `analysis_extracted_entity` (type, surface text exactly as written, offsets, normalized value, confidence, uncertain flag, method `rule`/`model`/`source`/`gazetteer`) |
 | `deduplication` | d1 | ADR-0021 clusters and decisions for the record's events | stage output (cluster ids, peers); no new grouping |
 | `relationships` | l1 | clusters, PostGIS distance, shared actors | `analysis_event_link` (`same_incident`, `possibly_same_incident`, `shared_actor`, `co_located`, with rationale) |
 | `evidence` | v1 | normalized text | `analysis_evidence_passage` (sentence-aligned passages up to 1200 chars, offsets, full-text vector, `instruction_like` flag) |
 | `summaries` | s1 (prompt `summary-p1`) | event digests and passages | `analysis_event_summary` + one `analysis_claim` per sentence + `analysis_claim_evidence` links to source records |
+| `verification` | y1 | the event group's records, key statements and summary claims | source-reported claims, labelled and graded evidence with origins, claim status, confidence and `analysis_claim_history`; see [evidence-verification.md](evidence-verification.md) |
+| `correlation` | r1 | candidate events of compatible categories (time, place, shared actors), their text and extracted entities | `analysis_event_correlation` (driver → exposed, relation type, label, confidence, evidence, explanation, expiry; stale ones switched off); see [event-correlation.md](event-correlation.md) |
 
 Rules in brief:
 
+- **Interpretation:** one extractor (`assisted.py`) produces category,
+  entities, event time and key statements, from the rules or, when enabled,
+  from a model whose answer is verified against the text: anything not written
+  in the text is rejected with a reason, categories must be taxonomy codes,
+  and a statement's modality is the weaker of the model's and the rules', so
+  speculation is never stored as fact. Quality is measured in
+  [extraction-evaluation.md](extraction-evaluation.md).
 - **Classification:** the source's own category wins. Otherwise each taxonomy
   subcategory has keyword cues; the best-scoring subcategory wins, a tie gives
   no category, and a single cue is marked uncertain.
@@ -100,6 +111,8 @@ kept with `is_current = false`.
 | `ANALYSIS_LLM_BASE_URL` | required for `openai-compatible` (e.g. a local server's `/v1`), optional for `anthropic` |
 | `ANALYSIS_LLM_TIMEOUT_SECONDS`, `ANALYSIS_LLM_MAX_OUTPUT_TOKENS` | bounds per request |
 | `ANALYSIS_LLM_SUMMARIES` | use the model for summaries (default `false`) |
+| `ANALYSIS_LLM_EXTRACTION` | use the model in the interpretation stage (default `false`) |
+| `ANALYSIS_LLM_ANALYST` | let the model write AI analyst answers (default `false`; [ai-analyst.md](ai-analyst.md)) |
 
 Calls are plain HTTPS through `httpx2` with one retry on 429/5xx, a 2 MB
 response cap, and error messages that carry only the status and error type.

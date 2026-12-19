@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
 from worldnexus.core.settings import Settings
+from worldnexus.modules.analysis.analyst import Answer, answer_question
+from worldnexus.modules.analysis.correlation_service import correlation_graph
 from worldnexus.modules.analysis.engine import (
     FEED_CURSOR,
     PIPELINE_VERSION,
@@ -24,17 +26,25 @@ from worldnexus.modules.analysis.repository import (
     CursorRepository,
     JobRepository,
     StageRunRepository,
+    VerificationRepository,
 )
 from worldnexus.modules.analysis.schemas import (
+    ClaimHistoryOut,
+    ClaimOut,
+    EventCorrelationGraph,
+    EventEvidence,
+    EvidenceOut,
     JobDetail,
     JobOut,
     JobPage,
+    OriginOut,
     PipelineHealth,
     RetryResult,
     StageHealth,
     StageRunOut,
 )
-from worldnexus.modules.sources import record_keys_for_ids
+from worldnexus.modules.events import event_digests
+from worldnexus.modules.sources import record_keys_for_ids, record_snapshots
 
 STALLED_AFTER: Final = timedelta(minutes=30)
 MAX_PAGE: Final = 200
@@ -231,3 +241,141 @@ __all__ = [
     "retry_dead_jobs",
     "retry_job",
 ]
+
+
+async def ask_analyst(
+    session: AsyncSession,
+    settings: Settings,
+    question: str,
+    *,
+    event_ids: list[uuid.UUID],
+    now: datetime,
+) -> Answer:
+    """Answer one analyst question from stored passages and keep its audit record."""
+    llm, _ = configured_llm(settings) if settings.analysis_llm_analyst else (None, None)
+    answer = await answer_question(
+        session, question, settings=settings, llm=llm, now=now, event_ids=event_ids
+    )
+    await session.commit()
+    return answer
+
+
+# --- evidence and verification (ADR-0027) ---------------------------------------------
+
+HISTORY_LIMIT: Final = 20
+
+
+class EventNotFoundError(AppError):
+    status_code = 404
+    title = "Event not found"
+    code = "event_not_found"
+
+
+async def event_evidence(session: AsyncSession, event_id: uuid.UUID) -> EventEvidence:
+    """The event's current claims with their evidence, origins and history."""
+    if not await event_digests(session, [event_id]):
+        raise EventNotFoundError(f"No event {event_id}.")
+    repo = VerificationRepository(session)
+    claims = await repo.current_claims(event_id)
+    history = await repo.history([c.id for c in claims])
+    record_ids = {e.source_record_id for c in claims for e in c.evidence}
+    snapshots = await record_snapshots(session, record_ids)
+    origins: dict[str, OriginOut] = {}
+    out: list[ClaimOut] = []
+    for claim in claims:
+        evidence: list[EvidenceOut] = []
+        for row in sorted(claim.evidence, key=lambda e: (e.stance.value, str(e.source_record_id))):
+            snap = snapshots.get(row.source_record_id)
+            name = snap.source_name if snap else "Unknown source"
+            evidence.append(
+                EvidenceOut(
+                    source_record_id=row.source_record_id,
+                    source_name=name,
+                    source_url=snap.source_url if snap else None,
+                    source_type=snap.source_type if snap else "unknown",
+                    stance=row.stance.value,
+                    label=row.label.value if row.label else None,
+                    excerpt=row.excerpt,
+                    modality=row.modality,
+                    published_at=row.published_at or (snap.published_at if snap else None),
+                    retrieved_at=row.retrieved_at or (snap.fetched_at if snap else None),
+                    origin_key=row.origin_key,
+                    origin_note=row.origin_note,
+                    quality=row.quality.value if row.quality else None,
+                    quality_flags=list(row.quality_flags),
+                )
+            )
+            if row.origin_key:
+                origin = origins.setdefault(
+                    row.origin_key,
+                    OriginOut(
+                        key=row.origin_key,
+                        note=row.origin_note,
+                        source_record_ids=[],
+                        source_names=[],
+                    ),
+                )
+                if row.source_record_id not in origin.source_record_ids:
+                    origin.source_record_ids.append(row.source_record_id)
+                if name not in origin.source_names:
+                    origin.source_names.append(name)
+        out.append(
+            ClaimOut(
+                id=claim.id,
+                statement=claim.statement,
+                basis=claim.basis.value,
+                status=claim.status.value,
+                confidence=float(claim.confidence) if claim.confidence is not None else None,
+                confidence_rationale=claim.confidence_rationale,
+                supporting_reports=claim.supporting_reports,
+                contradicting_reports=claim.contradicting_reports,
+                independent_supporting=claim.independent_supporting,
+                independent_contradicting=claim.independent_contradicting,
+                producer=claim.producer.value,
+                model_name=claim.model_name,
+                prompt_version=claim.prompt_version,
+                assessed_at=claim.assessed_at,
+                evidence=evidence,
+                history=[
+                    ClaimHistoryOut(
+                        at=h.created_at,
+                        status=h.status.value,
+                        is_current=h.is_current,
+                        confidence=float(h.confidence) if h.confidence is not None else None,
+                        supporting_reports=h.supporting_reports,
+                        contradicting_reports=h.contradicting_reports,
+                        independent_supporting=h.independent_supporting,
+                        independent_contradicting=h.independent_contradicting,
+                        reason=h.reason,
+                        verification_version=h.verification_version,
+                    )
+                    for h in history.get(claim.id, [])[:HISTORY_LIMIT]
+                ],
+            )
+        )
+    # Disputed claims first, then source-reported facts, then summaries.
+    order = {"disputed": 0, "supported": 1, "unverified": 2, "refuted": 3}
+    basis_order = {"source_reported": 0, "ai_inference": 1, "rule_derived": 2}
+    out.sort(key=lambda c: (order.get(c.status, 9), basis_order.get(c.basis, 9)))
+    assessed = [c.assessed_at for c in claims if c.assessed_at is not None]
+    return EventEvidence(
+        event_id=event_id,
+        claims=out,
+        origins=sorted(origins.values(), key=lambda o: (-len(o.source_record_ids), o.key)),
+        reports=len(record_ids),
+        assessed_at=max(assessed) if assessed else None,
+    )
+
+
+# --- event correlation (ADR-0028) -----------------------------------------------------
+
+
+async def event_correlations(
+    session: AsyncSession, event_id: uuid.UUID, *, depth: int, include_stale: bool
+) -> EventCorrelationGraph:
+    graph = await correlation_graph(
+        session, event_id, now=datetime.now(UTC), depth=depth, include_stale=include_stale
+    )
+    if graph is None:
+        raise EventNotFoundError(f"No event {event_id}.")
+    return graph
