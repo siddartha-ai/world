@@ -68,6 +68,11 @@ class SourceOut(BaseModel):
     attribution: str
     homepage_url: str | None
     terms_url: str | None
+    source_type: str = Field(
+        default="unknown",
+        description="primary (the authority that measures it), official, news, aggregator "
+        "(re-publishes others' reports) or unknown (ADR-0027)",
+    )
 
 
 class EventSummary(BaseModel):

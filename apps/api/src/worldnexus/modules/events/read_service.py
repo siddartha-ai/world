@@ -10,6 +10,7 @@ import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -88,6 +89,7 @@ class EventFilters:
     start: datetime | None = None
     end: datetime | None = None
     bbox: BoundingBox | None = None
+    min_severity_native: Decimal | None = None
 
 
 # --- cursors ------------------------------------------------------------------------
@@ -144,6 +146,7 @@ async def resolve_query(session: AsyncSession, filters: EventFilters) -> EventQu
         start=filters.start,
         end=filters.end,
         bbox=filters.bbox,
+        min_severity_native=filters.min_severity_native,
     )
 
 
@@ -158,6 +161,7 @@ def _source_out(source: SourceSummary) -> SourceOut:
         attribution=source.attribution,
         homepage_url=source.homepage_url,
         terms_url=source.terms_url,
+        source_type=source.source_type,
     )
 
 
@@ -246,6 +250,19 @@ async def list_events(
     limit: int = 50,
 ) -> EventPage:
     """One page of events matching the filters, by occurrence time."""
+    rows, context, page = await page_rows(session, filters, sort=sort, cursor=cursor, limit=limit)
+    return EventPage(items=[_summary(r, context) for r in rows], page=page)
+
+
+async def page_rows(
+    session: AsyncSession,
+    filters: EventFilters,
+    *,
+    sort: SortOrder,
+    cursor: str | None,
+    limit: int,
+) -> tuple[list[SummaryRow], _Context, PageInfo]:
+    """The rows of one keyset page, their provenance context and page info."""
     after = decode_cursor(cursor) if cursor else None
     query = await resolve_query(session, filters)
     rows = await EventReadRepository(session).page(
@@ -260,10 +277,17 @@ async def list_events(
         if has_more and last
         else None
     )
-    return EventPage(
-        items=[_summary(r, context) for r in rows],
-        page=PageInfo(next_cursor=next_cursor, limit=limit),
-    )
+    return rows, context, PageInfo(next_cursor=next_cursor, limit=limit)
+
+
+def page_sources(rows: Iterable[SummaryRow], context: _Context) -> list[SourceOut]:
+    """The distinct sources of ``rows``' origin records, sorted by name, for attribution."""
+    found: dict[str, SourceOut] = {}
+    for row in rows:
+        origin = context.provenance.get(row.origin_record_id) if row.origin_record_id else None
+        if origin:
+            found.setdefault(origin.source.slug, _source_out(origin.source))
+    return sorted(found.values(), key=lambda s: s.name)
 
 
 async def event_points(

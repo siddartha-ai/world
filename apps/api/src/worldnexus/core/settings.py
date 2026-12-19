@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     # Saved scenarios per client IP per minute for POST /api/v1/scenarios; 0 turns it off.
     scenario_rate_limit_per_minute: int = Field(default=20, ge=0, le=10_000)
 
+    # Public API limits (ADR-0034): requests per minute for every /api/v1 route except
+    # health, per client IP without an API key and per key with one; 0 turns a limit off.
+    public_api_rate_limit_per_minute: int = Field(default=120, ge=0, le=100_000)
+    api_key_rate_limit_per_minute: int = Field(default=600, ge=0, le=100_000)
+    # Server-sent event stream of new events (GET /api/v1/stream/events).
+    stream_poll_seconds: float = Field(default=5.0, ge=0.05, le=300)
+    stream_max_seconds: float = Field(default=900.0, ge=0.1, le=86_400)
+    stream_max_connections: int = Field(default=50, ge=0, le=10_000)
+
     # Operator API (/api/v1/admin). Empty: the admin API answers 404.
     admin_api_token: SecretStr | None = Field(default=None, min_length=32)
 

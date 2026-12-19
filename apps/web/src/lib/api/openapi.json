@@ -209,6 +209,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_CountryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CountryOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[CountryOut]",
+        "type": "object"
+      },
       "ApiResponse_CountryProfile_": {
         "properties": {
           "data": {
@@ -223,6 +239,22 @@
           "meta"
         ],
         "title": "ApiResponse[CountryProfile]",
+        "type": "object"
+      },
+      "ApiResponse_EarthquakePage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EarthquakePage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EarthquakePage]",
         "type": "object"
       },
       "ApiResponse_EventCorrelationGraph_": {
@@ -287,6 +319,22 @@
           "meta"
         ],
         "title": "ApiResponse[EventPage]",
+        "type": "object"
+      },
+      "ApiResponse_EventSources_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventSources"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventSources]",
         "type": "object"
       },
       "ApiResponse_EventTimeline_": {
@@ -367,6 +415,22 @@
           "meta"
         ],
         "title": "ApiResponse[Liveness]",
+        "type": "object"
+      },
+      "ApiResponse_NewsPage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NewsPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[NewsPage]",
         "type": "object"
       },
       "ApiResponse_PipelineHealth_": {
@@ -513,6 +577,22 @@
         "title": "ApiResponse[ScenarioRun]",
         "type": "object"
       },
+      "ApiResponse_WeatherPage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WeatherPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[WeatherPage]",
+        "type": "object"
+      },
       "ApiResponse_list_CategoryOut__": {
         "properties": {
           "data": {
@@ -571,6 +651,26 @@
           "meta"
         ],
         "title": "ApiResponse[list[CountryOut]]",
+        "type": "object"
+      },
+      "ApiResponse_list_DayUsageOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DayUsageOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[DayUsageOut]]",
         "type": "object"
       },
       "ApiResponse_list_ImpactSeed__": {
@@ -1169,6 +1269,38 @@
           "history"
         ],
         "title": "ClaimOut",
+        "type": "object"
+      },
+      "ClientUsage": {
+        "properties": {
+          "client": {
+            "description": "`anonymous` or `key:<prefix>`",
+            "title": "Client",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The API key's name, for keys",
+            "title": "Name"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "client",
+          "name",
+          "requests"
+        ],
+        "title": "ClientUsage",
         "type": "object"
       },
       "ConfidenceOut": {
@@ -1823,6 +1955,61 @@
         "title": "CoverageWindow",
         "type": "object"
       },
+      "DayUsageOut": {
+        "properties": {
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "clients": {
+            "items": {
+              "$ref": "#/components/schemas/ClientUsage"
+            },
+            "title": "Clients",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Requests answered 5xx",
+            "title": "Errors",
+            "type": "integer"
+          },
+          "rate_limited": {
+            "description": "Requests answered 429",
+            "title": "Rate Limited",
+            "type": "integer"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteUsage"
+            },
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "requests",
+          "rate_limited",
+          "errors",
+          "by_status",
+          "clients",
+          "routes"
+        ],
+        "title": "DayUsageOut",
+        "type": "object"
+      },
       "DependencyCheck": {
         "properties": {
           "latency_ms": {
@@ -1844,6 +2031,301 @@
           "latency_ms"
         ],
         "title": "DependencyCheck",
+        "type": "object"
+      },
+      "Earthquake": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At most 280 characters; see the detail endpoint",
+            "title": "Description"
+          },
+          "earthquake": {
+            "$ref": "#/components/schemas/EarthquakeDetails"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_updated_at": {
+            "format": "date-time",
+            "title": "Last Updated At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The primary point, where the globe draws it"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "occurred_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Until"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityOut"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source of the record that created the event"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The original record's page at the source",
+            "title": "Source Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "subcategory",
+          "status",
+          "occurred_at",
+          "occurred_until",
+          "last_updated_at",
+          "severity",
+          "country",
+          "location",
+          "source",
+          "source_url",
+          "earthquake"
+        ],
+        "title": "Earthquake",
+        "type": "object"
+      },
+      "EarthquakeDetails": {
+        "description": "Values the seismic network reported; null when it gave none.",
+        "properties": {
+          "depth_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Depth Km"
+          },
+          "felt_reports": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Felt Reports"
+          },
+          "magnitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Magnitude"
+          },
+          "magnitude_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "e.g. `mww`, `ml`",
+            "title": "Magnitude Type"
+          },
+          "mmi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum estimated instrumental intensity",
+            "title": "Mmi"
+          },
+          "pager_alert": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "USGS PAGER alert level, if issued",
+            "title": "Pager Alert"
+          },
+          "review_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`automatic` or `reviewed` (USGS)",
+            "title": "Review Status"
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Significance"
+          },
+          "tsunami_flag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The network's tsunami flag: a large ocean event, not a tsunami warning",
+            "title": "Tsunami Flag"
+          }
+        },
+        "required": [
+          "magnitude",
+          "magnitude_type",
+          "depth_km",
+          "review_status",
+          "tsunami_flag",
+          "felt_reports",
+          "significance",
+          "pager_alert",
+          "mmi"
+        ],
+        "title": "EarthquakeDetails",
+        "type": "object"
+      },
+      "EarthquakePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Earthquake"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "sources": {
+            "description": "Sources of the returned items",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sources"
+        ],
+        "title": "EarthquakePage",
         "type": "object"
       },
       "EventCorrelationGraph": {
@@ -2217,6 +2699,51 @@
         ],
         "title": "EventSourceRole",
         "type": "string"
+      },
+      "EventSources": {
+        "description": "Where everything stored about one event came from.",
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EventEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "source_records": {
+            "description": "Origin record first",
+            "items": {
+              "$ref": "#/components/schemas/SourceRecordOut"
+            },
+            "title": "Source Records",
+            "type": "array"
+          },
+          "sources": {
+            "description": "Distinct sources, for attribution",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "title",
+          "source_records",
+          "evidence",
+          "sources"
+        ],
+        "title": "EventSources",
+        "type": "object"
       },
       "EventStatus": {
         "enum": [
@@ -3481,6 +4008,31 @@
         "title": "LocationRole",
         "type": "string"
       },
+      "MeasuredValue": {
+        "properties": {
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "MeasuredValue",
+        "type": "object"
+      },
       "MetricSpec": {
         "properties": {
           "description": {
@@ -3546,6 +4098,42 @@
           "mean"
         ],
         "title": "MetricSummary",
+        "type": "object"
+      },
+      "NewsPage": {
+        "description": "Events reported by news and news-aggregator sources, each linking to its report.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "description": "What these items are and are not",
+            "title": "Note",
+            "type": "string"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "sources": {
+            "description": "News and aggregator sources searched; show their attribution",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sources",
+          "note"
+        ],
+        "title": "NewsPage",
         "type": "object"
       },
       "OriginOut": {
@@ -4507,6 +5095,25 @@
         "title": "RetryResult",
         "type": "object"
       },
+      "RouteUsage": {
+        "properties": {
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          },
+          "route": {
+            "description": "Method and route template",
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route",
+          "requests"
+        ],
+        "title": "RouteUsage",
+        "type": "object"
+      },
       "SaveScenarioRequest": {
         "properties": {
           "country_codes": {
@@ -5337,6 +5944,12 @@
             "title": "Slug",
             "type": "string"
           },
+          "source_type": {
+            "default": "unknown",
+            "description": "primary (the authority that measures it), official, news, aggregator (re-publishes others' reports) or unknown (ADR-0027)",
+            "title": "Source Type",
+            "type": "string"
+          },
           "terms_url": {
             "anyOf": [
               {
@@ -5634,6 +6247,214 @@
         ],
         "title": "TimelineDay",
         "type": "object"
+      },
+      "WeatherDetails": {
+        "properties": {
+          "forecast": {
+            "description": "True for model forecasts (Open-Meteo): not observations or warnings",
+            "title": "Forecast",
+            "type": "boolean"
+          },
+          "variables": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MeasuredValue"
+            },
+            "description": "Daily values the source reported, by variable name",
+            "title": "Variables",
+            "type": "object"
+          },
+          "wmo_weather_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wmo Weather Code"
+          }
+        },
+        "required": [
+          "forecast",
+          "wmo_weather_code",
+          "variables"
+        ],
+        "title": "WeatherDetails",
+        "type": "object"
+      },
+      "WeatherEvent": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At most 280 characters; see the detail endpoint",
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_updated_at": {
+            "format": "date-time",
+            "title": "Last Updated At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The primary point, where the globe draws it"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "occurred_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Until"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityOut"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source of the record that created the event"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The original record's page at the source",
+            "title": "Source Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "weather": {
+            "$ref": "#/components/schemas/WeatherDetails"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "subcategory",
+          "status",
+          "occurred_at",
+          "occurred_until",
+          "last_updated_at",
+          "severity",
+          "country",
+          "location",
+          "source",
+          "source_url",
+          "weather"
+        ],
+        "title": "WeatherEvent",
+        "type": "object"
+      },
+      "WeatherPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WeatherEvent"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "sources": {
+            "description": "Sources of the returned items",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sources"
+        ],
+        "title": "WeatherPage",
+        "type": "object"
       }
     }
   },
@@ -5653,6 +6474,25 @@
         "description": "Job counts by status, failures and mean duration per stage over 24 hours, the\noldest waiting job, the change-feed position and the configured model provider\n(never its credential).",
         "operationId": "get_pipeline_health_api_v1_admin_pipeline_get",
         "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
           {
             "in": "header",
             "name": "authorization",
@@ -5755,6 +6595,25 @@
             }
           },
           {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -5804,6 +6663,25 @@
       "post": {
         "operationId": "retry_dead_api_v1_admin_pipeline_jobs_retry_dead_post",
         "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
           {
             "in": "header",
             "name": "authorization",
@@ -5862,6 +6740,25 @@
               "format": "uuid",
               "title": "Job Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
             }
           },
           {
@@ -5926,6 +6823,25 @@
             }
           },
           {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
+          {
             "in": "header",
             "name": "authorization",
             "required": false,
@@ -5971,10 +6887,115 @@
         ]
       }
     },
+    "/api/v1/admin/usage": {
+      "get": {
+        "description": "Requests per UTC day by client (anonymous or API key), route template and\nstatus, newest day first. Counters are kept 40 days; health checks are not\ncounted. No IP addresses are stored.",
+        "operationId": "get_usage_api_v1_admin_usage_get",
+        "parameters": [
+          {
+            "description": "UTC days, ending today",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "description": "UTC days, ending today",
+              "maximum": 31,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_DayUsageOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Public API usage per day",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/analysis/ask": {
       "post": {
         "description": "Answers only from stored, current evidence passages. Every sentence that states\nsomething cites passages (P1, P2...) listed in ``citations`` with their source,\npublication and retrieval dates. ``mode`` says how it was answered: ``model``\n(configured language model, citations validated), ``search`` (no model: the best\npassages quoted) or ``no_evidence`` (nothing stored matches; nothing is guessed).",
         "operationId": "ask_api_v1_analysis_ask_post",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6054,6 +7075,25 @@
               "title": "Include Stale",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6098,6 +7138,25 @@
               "format": "uuid",
               "title": "Event Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
             }
           }
         ],
@@ -6190,6 +7249,25 @@
               ],
               "title": "Cursor"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6251,6 +7329,25 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6286,6 +7383,27 @@
       "get": {
         "description": "Every ISO 3166-1 country known to WorldNexus, sorted by name. Use the\n``code`` (alpha-2) value for the ``country`` filter of other endpoints.",
         "operationId": "list_countries_api_v1_countries_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -6333,6 +7451,25 @@
               "title": "Days",
               "type": "integer"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6361,6 +7498,72 @@
         "summary": "Countries with recent events",
         "tags": [
           "countries"
+        ]
+      }
+    },
+    "/api/v1/countries/{code}": {
+      "get": {
+        "description": "One ISO 3166-1 country. Its intelligence profile, built from stored events,\nis at `/countries/{code}/profile`.",
+        "operationId": "get_country_api_v1_countries__code__get",
+        "parameters": [
+          {
+            "description": "ISO 3166-1 alpha-2 or alpha-3 code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "ISO 3166-1 alpha-2 or alpha-3 code",
+              "pattern": "^[A-Za-z]{2,3}$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CountryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Get one country",
+        "tags": [
+          "geo"
         ]
       }
     },
@@ -6395,6 +7598,25 @@
               "title": "Days",
               "type": "integer"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6423,6 +7645,277 @@
         "summary": "Country intelligence profile",
         "tags": [
           "countries"
+        ]
+      }
+    },
+    "/api/v1/earthquakes": {
+      "get": {
+        "description": "Earthquake events with the magnitude, depth, review status and alerts the\nseismic network reported. Magnitude, type and depth are as published by the\nsource (USGS); null when it gave none.",
+        "operationId": "list_earthquakes_api_v1_earthquakes_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "Lowest magnitude to include",
+            "in": "query",
+            "name": "min_magnitude",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 10.0,
+                  "minimum": -2.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lowest magnitude to include",
+              "title": "Min Magnitude"
+            }
+          },
+          {
+            "description": "By occurrence time",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "description": "By occurrence time",
+              "enum": [
+                "newest",
+                "oldest"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EarthquakePage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List earthquakes",
+        "tags": [
+          "feeds"
         ]
       }
     },
@@ -6646,6 +8139,25 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -6681,6 +8193,27 @@
       "get": {
         "description": "The event taxonomy: top-level categories and their subcategories.",
         "operationId": "list_categories_api_v1_events_categories_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -6884,6 +8417,25 @@
                 "68,6,98,36"
               ],
               "title": "Bbox"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
             }
           }
         ],
@@ -7099,6 +8651,25 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -7311,6 +8882,25 @@
               "description": "Bucket size; omit to pick one (about 240)",
               "title": "Bucket Seconds"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -7356,6 +8946,25 @@
               "title": "Event Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -7382,6 +8991,70 @@
           }
         },
         "summary": "Get one event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/sources": {
+      "get": {
+        "description": "Every stored source record that reports the event (origin first) and its\nevidence links, with the distinct sources and their license and attribution.",
+        "operationId": "get_event_sources_api_v1_events__event_id__sources_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventSources_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Sources of one event",
         "tags": [
           "events"
         ]
@@ -7463,10 +9136,301 @@
         ]
       }
     },
+    "/api/v1/news": {
+      "get": {
+        "description": "Events reported by news and news-aggregator sources, each with a link to the\nreport (`source_url`). WorldNexus stores no article text; see `note`.",
+        "operationId": "list_news_api_v1_news_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "By occurrence time",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "description": "By occurrence time",
+              "enum": [
+                "newest",
+                "oldest"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NewsPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List news-reported events",
+        "tags": [
+          "feeds"
+        ]
+      }
+    },
     "/api/v1/providers": {
       "get": {
         "description": "Every registered external data provider: metadata, attribution, terms and\ndocumentation links, access model and request budget, whether it is\nenabled and configured, and its health as observed from real fetches.\nCredentials are never returned. This endpoint never calls a provider.",
         "operationId": "list_providers_api_v1_providers_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7509,6 +9473,25 @@
               "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
               "title": "Slug",
               "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
             }
           }
         ],
@@ -7574,6 +9557,25 @@
               ],
               "title": "Cursor"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -7607,6 +9609,27 @@
       "post": {
         "description": "Computes and stores the scenario with its model version, assumptions, inputs and\ninput hash. Limited per client IP (``SCENARIO_RATE_LIMIT_PER_MINUTE``).",
         "operationId": "save_scenario_api_v1_scenarios_post",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7650,6 +9673,27 @@
       "get": {
         "description": "The latest version of each model with its parameters (bounds, defaults, plausible\nranges), output metrics, assumptions and formulas, and the industries to choose from.",
         "operationId": "scenario_models_api_v1_scenarios_models_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -7683,6 +9727,27 @@
       "post": {
         "description": "Runs the base, best and worst cases and a one-at-a-time sensitivity table. The\nresponse is marked ``hypothetical``; same inputs, same results.",
         "operationId": "run_scenario_api_v1_scenarios_run_post",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7736,6 +9801,25 @@
               "title": "Scenario Id",
               "type": "string"
             }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
           }
         ],
         "responses": {
@@ -7764,6 +9848,433 @@
         "summary": "Get a saved scenario",
         "tags": [
           "scenarios"
+        ]
+      }
+    },
+    "/api/v1/stream/events": {
+      "get": {
+        "description": "Server-sent events (`text/event-stream`) for events WorldNexus stores from now\non (or after `since`, or after `Last-Event-ID` when reconnecting). Each message\nis `event: event`, an `id` to resume from and the event as JSON. A comment\nline is sent when a poll finds nothing. The server closes the stream after\n`STREAM_MAX_SECONDS`; reconnect with `Last-Event-ID`. Delivery is at least\nonce: de-duplicate by event id.",
+        "operationId": "stream_events_api_v1_stream_events_get",
+        "parameters": [
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Also send events first stored after this time (at most 24 h ago)",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also send events first stored after this time (at most 24 h ago)",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Resume after this stream position",
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Resume after this stream position",
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "`text/event-stream`: `event: event` messages whose data is an EventSummary and whose id is the stream position"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Stream newly stored events",
+        "tags": [
+          "stream"
+        ]
+      }
+    },
+    "/api/v1/weather": {
+      "get": {
+        "description": "Weather events with the daily values the source reported. Open-Meteo items\nare model forecasts (`weather.forecast` is true), not observations or official\nwarnings.",
+        "operationId": "list_weather_api_v1_weather_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "By occurrence time",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "description": "By occurrence time",
+              "enum": [
+                "newest",
+                "oldest"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_WeatherPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List weather events",
+        "tags": [
+          "feeds"
         ]
       }
     }

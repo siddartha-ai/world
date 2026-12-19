@@ -43,6 +43,15 @@ erDiagram
         timestamptz last_login_at
     }
 
+    identity_api_key {
+        uuid id PK
+        varchar name
+        varchar prefix "unique, public part of the key"
+        varchar key_hash "SHA-256 of the key"
+        int rate_limit_per_minute "null: default limit"
+        timestamptz revoked_at
+    }
+
     geo_country {
         uuid id PK
         char2 iso_alpha2 UK
@@ -281,7 +290,8 @@ erDiagram
     sources_source_record ||--o{ analysis_claim_evidence : "cited as (RESTRICT)"
 ```
 
-`identity_user` has no relationships yet. Its first links (API keys, roles) arrive with Phase 8.
+`identity_user` has no relationships yet. Public API keys (`identity_api_key`, ADR-0034) are
+issued by operators and deliberately not linked to a user.
 
 ## Tables
 
@@ -292,6 +302,11 @@ erDiagram
 unique regardless of case (unique index on `lower(email)`) and must look like
 `local@domain`. There is no credential column on purpose: the authentication
 method is decided in Phase 8, and a password hash that nothing writes would be dead schema.
+
+**`identity_api_key`** (migration 0012, [ADR-0034](../decisions/0034-public-rest-api.md)).
+A public API key: an operator-chosen `name`, the unique public `prefix`
+(`wnx_<prefix>_...`), the SHA-256 `key_hash` (the key itself is never stored),
+an optional `rate_limit_per_minute` and `revoked_at`. No owner or personal data.
 
 ### geo: places
 

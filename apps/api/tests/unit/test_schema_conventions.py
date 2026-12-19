@@ -54,8 +54,8 @@ def _module(table_name: str) -> str:
     return table_name.split("_", 1)[0]
 
 
-def test_twenty_nine_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 35
+def test_every_table_is_module_prefixed() -> None:
+    assert len(TABLES) == 36
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

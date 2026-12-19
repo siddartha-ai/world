@@ -116,6 +116,7 @@ async def _handle_app_error(request: Request, exc: Exception) -> JSONResponse:
         title=exc.title,
         detail=exc.detail,
         code=exc.code,
+        headers=exc.headers,
     )
 
 

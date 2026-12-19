@@ -26,6 +26,7 @@ from worldnexus.modules.sources.provenance import (
     record_ids_from_sources,
     record_provenance,
     source_summaries,
+    sources_of_types,
 )
 from worldnexus.modules.sources.providers.base import (
     BaseProvider,
@@ -162,6 +163,7 @@ __all__ = [
     "record_versions_changed_since",
     "resolve_valid_record_ids",
     "source_summaries",
+    "sources_of_types",
     "start_ingestion_run",
     "store_raw_record",
     "sync_source",

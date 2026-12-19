@@ -349,6 +349,8 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_events_event_occurred_at", "occurred_at"),
         Index("ix_events_event_category_occurred_at", "category_id", "occurred_at"),
+        # The public event stream follows (first_seen_at, id) (ADR-0034).
+        Index("ix_events_event_first_seen_at_id", "first_seen_at", "id"),
         # Default listings hide retracted events.
         Index(
             "ix_events_event_visible_occurred_at",

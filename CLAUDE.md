@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab and historical event replay done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab, historical event replay and the public REST API (feeds, event stream, API keys, rate limits) done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -124,6 +124,7 @@ make dev                # build + start db, redis, api, web; waits for health ch
 make migrate            # alembic upgrade head
 make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
 make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead", ARGS=correlations)
+make apikey ARGS="create NAME"   # public API keys (ARGS=list, ARGS="revoke PREFIX")
 make openapi            # print the OpenAPI document (JSON)
 make api-client         # regenerate the web app's API types from it (after API changes)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest

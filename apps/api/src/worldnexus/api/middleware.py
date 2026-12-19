@@ -4,7 +4,9 @@
   across a proxy) or generates a new one.
 - Exposes it to logs and error bodies via a context variable, and returns it
   in the ``X-Request-ID`` response header.
-- Writes one structured access record per request.
+- Writes one structured access record per request (method, path, matched route,
+  status, duration and client label, never the IP address or query string) and
+  counts it in the daily usage counters (ADR-0034).
 - Renders unhandled exceptions as a 500 Problem Details response.
 """
 
@@ -12,12 +14,15 @@ import logging
 import re
 import time
 import uuid
-from typing import Final
+from datetime import UTC, datetime
+from typing import Any, Final
 
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from worldnexus.api.dependencies import AppResources
 from worldnexus.api.errors import internal_error_response
+from worldnexus.api.usage import UNMATCHED, record_usage
 from worldnexus.core.request_context import reset_request_id, set_request_id
 
 REQUEST_ID_HEADER: Final = "X-Request-ID"
@@ -62,7 +67,10 @@ class RequestContextMiddleware:
             if message["type"] == "http.response.start":
                 response_started = True
                 status_code = message["status"]
-                MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+                headers = MutableHeaders(scope=message)
+                headers[REQUEST_ID_HEADER] = request_id
+                for name, value in _rate_limit_headers(scope).items():
+                    headers.setdefault(name, value)
             await send(message)
 
         try:
@@ -74,6 +82,8 @@ class RequestContextMiddleware:
             response = internal_error_response(scope["path"])
             await response(scope, receive, send_with_request_id)
         finally:
+            route = _route_template(scope, status_code)
+            client = _client_label(scope)
             access_logger.info(
                 "request",
                 extra={
@@ -81,9 +91,61 @@ class RequestContextMiddleware:
                         "method": scope["method"],
                         # Path only: query strings can carry tokens.
                         "path": scope["path"],
+                        "route": route,
+                        "client": client,
                         "status": status_code,
                         "duration_ms": round((time.perf_counter() - started) * 1000, 2),
                     }
                 },
             )
+            resources = getattr(getattr(scope.get("app"), "state", None), "resources", None)
+            # Health probes (orchestrators poll them every few seconds) are not usage.
+            if (
+                isinstance(resources, AppResources)
+                and route is not None
+                and not route.startswith("/api/v1/health")
+            ):
+                await record_usage(
+                    resources.redis,
+                    day=datetime.now(UTC).date(),
+                    client=client,
+                    method=scope["method"],
+                    route=route,
+                    status=status_code,
+                )
             reset_request_id(token)
+
+
+def _route_template(scope: Scope, status_code: int) -> str | None:
+    """The matched API route as a path template (``/api/v1/events/{event_id}``);
+    UNMATCHED for /api paths that matched no route (404) and None for anything else
+    (the OpenAPI document and docs pages), which is not counted.
+
+    Nested routers only know their own part of the path, so the template is rebuilt
+    from the request path by putting each path parameter's name back in place of its
+    value."""
+    path = str(scope.get("path", ""))
+    if scope.get("route") is None:
+        return UNMATCHED if status_code == 404 and path.startswith("/api/") else None
+    params: Any = scope.get("path_params") or {}  # Any: Starlette's converted values
+    segments = path.split("/")
+    for name, value in params.items():
+        text = str(value)
+        for index in range(len(segments) - 1, -1, -1):
+            if segments[index] == text:
+                segments[index] = "{" + str(name) + "}"
+                break
+    return "/".join(segments)
+
+
+def _rate_limit_headers(scope: Scope) -> dict[str, str]:
+    """RateLimit-* headers the access dependency left for this response (ADR-0034)."""
+    state = scope.get("state")
+    found = state.get("rate_limit_headers") if isinstance(state, dict) else None
+    return found if isinstance(found, dict) else {}
+
+
+def _client_label(scope: Scope) -> str:
+    state = scope.get("state")
+    label = state.get("client_label") if isinstance(state, dict) else None
+    return label if isinstance(label, str) else "anonymous"

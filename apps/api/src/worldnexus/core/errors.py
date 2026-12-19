@@ -16,6 +16,8 @@ class AppError(Exception):
     # A stable, machine-readable identifier; becomes the problem "code" member.
     code: ClassVar[str] = "internal_error"
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, headers: dict[str, str] | None = None) -> None:
         super().__init__(detail or self.title)
         self.detail = detail
+        # Response headers to send with the problem (e.g. Retry-After); never secrets.
+        self.headers = headers

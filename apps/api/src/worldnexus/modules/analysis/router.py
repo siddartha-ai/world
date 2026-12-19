@@ -5,46 +5,18 @@ Mounted at ``/api/v1/admin/pipeline``. Every route needs
 admin API does not exist (404), so it is never open by accident.
 """
 
-import hmac
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Response
 
+from worldnexus.api.admin import require_admin
 from worldnexus.api.dependencies import DbSessionDep, SettingsDep
 from worldnexus.api.responses import ApiResponse, envelope
-from worldnexus.core.errors import AppError
 from worldnexus.modules.analysis import service
 from worldnexus.modules.analysis.models import JobStatus
 from worldnexus.modules.analysis.schemas import JobDetail, JobPage, PipelineHealth, RetryResult
-
-
-class AdminDisabledError(AppError):
-    status_code = 404
-    title = "Not Found"
-    code = "not_found"
-
-
-class AdminUnauthorizedError(AppError):
-    status_code = 401
-    title = "Unauthorized"
-    code = "unauthorized"
-
-
-def require_admin(
-    settings: SettingsDep,
-    authorization: Annotated[str | None, Header()] = None,
-) -> None:
-    token = settings.admin_api_token
-    if token is None:
-        raise AdminDisabledError("The admin API is disabled (ADMIN_API_TOKEN is not set).")
-    scheme, _, value = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not hmac.compare_digest(
-        value.strip().encode(), token.get_secret_value().encode()
-    ):
-        raise AdminUnauthorizedError("A valid admin bearer token is required.")
-
 
 router = APIRouter(prefix="/admin/pipeline", tags=["admin"], dependencies=[Depends(require_admin)])
 
