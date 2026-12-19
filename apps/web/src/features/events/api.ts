@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api, unwrap, type Schemas } from "@/lib/api";
 
 export type EventSummary = Schemas["EventSummary"];
@@ -9,6 +9,8 @@ export type PointFeature = Schemas["PointFeature"];
 export type EventSource = Schemas["SourceOut"];
 export type EventStats = Schemas["EventStats"];
 export type EventPage = Schemas["EventPage"];
+export type RelatedEvents = Schemas["RelatedEvents"];
+export type SortOrder = "newest" | "oldest";
 export type Severity = Schemas["SeverityLevel"];
 
 /** Filters accepted by the events endpoints. Empty arrays mean "any". */
@@ -50,6 +52,10 @@ export const eventKeys = {
   detail: (id: string) => ["events", "detail", id] as const,
   list: (filters: EventFilterParams, limit: number) => ["events", "list", filters, limit] as const,
   stats: (filters: EventFilterParams) => ["events", "stats", filters] as const,
+  search: (filters: EventFilterParams, sort: string, limit: number) =>
+    ["events", "search", filters, sort, limit] as const,
+  related: (id: string) => ["events", "related", id] as const,
+  sources: ["events", "sources"] as const,
   categories: ["events", "categories"] as const,
 };
 
@@ -123,5 +129,52 @@ export function useEventStats(filters: EventFilterParams) {
       ),
     refetchInterval: REFRESH_MS,
     placeholderData: keepPreviousData,
+  });
+}
+
+export const SEARCH_PAGE_SIZE = 50;
+
+/** Cursor-paginated search over every stored event; filtering and sorting happen in the API. */
+export function useEventSearch(
+  filters: EventFilterParams,
+  sort: SortOrder,
+  limit = SEARCH_PAGE_SIZE,
+) {
+  return useInfiniteQuery({
+    queryKey: eventKeys.search(filters, sort, limit),
+    queryFn: ({ signal, pageParam }) =>
+      unwrap(
+        api.GET("/api/v1/events", {
+          params: { query: { ...toQuery(filters), sort, limit, cursor: pageParam } },
+          signal,
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.page.next_cursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Other reports grouped with an event by deduplication. */
+export function useRelatedEvents(id: string | null) {
+  return useQuery({
+    queryKey: eventKeys.related(id ?? ""),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/events/{event_id}/related", {
+          params: { path: { event_id: id ?? "" } },
+          signal,
+        }),
+      ),
+    enabled: id !== null,
+  });
+}
+
+/** Sources that reported at least one event, for the source filter. */
+export function useEventSources() {
+  return useQuery({
+    queryKey: eventKeys.sources,
+    queryFn: ({ signal }) => unwrap(api.GET("/api/v1/events/sources", { signal })),
+    staleTime: 5 * 60 * 1000,
   });
 }

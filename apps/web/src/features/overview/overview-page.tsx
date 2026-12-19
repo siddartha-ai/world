@@ -340,6 +340,13 @@ export function OverviewPage() {
 
       <EventDetailDrawer
         eventId={state.event}
+        actions={
+          state.event ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/events/${state.event}`}>Open full page</Link>
+            </Button>
+          ) : undefined
+        }
         onClose={() => {
           update({ event: null });
         }}

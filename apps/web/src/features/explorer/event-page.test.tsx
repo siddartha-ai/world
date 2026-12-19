@@ -1,0 +1,124 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { envelope, mockApi, problem, systemRoutes } from "../../../tests/api-mock";
+import { renderRoutes } from "../../../tests/render";
+import { EventPage } from "./event-page";
+
+/* Responses are test input shaped like the API, not real events. */
+
+const ID = "0190a000-0000-7000-8000-00000000000a";
+const OTHER = "0190a000-0000-7000-8000-00000000000b";
+
+const source = {
+  slug: "fixture-source",
+  name: "Fixture source",
+  license: "Test licence",
+  attribution: "Fixture attribution",
+  homepage_url: "https://example.org/",
+  terms_url: null,
+};
+
+const detail = {
+  id: ID,
+  title: "Fixture quake detail",
+  description: "fixture full description",
+  category: { slug: "natural-disaster", name: "Natural disasters" },
+  subcategory: { slug: "earthquake", name: "Earthquake" },
+  status: "active",
+  occurred_at: "2026-12-18T10:00:00Z",
+  occurred_until: null,
+  last_updated_at: "2026-12-18T10:05:00Z",
+  severity: { level: "moderate", native: "5.1", unit: "Mw" },
+  country: { code: "JP", name: "Japan", method: "source" },
+  location: { lat: 35, lon: 139, precision: "exact", place_name: "Fixture place" },
+  source,
+  source_url: "https://example.org/event/1",
+  first_seen_at: "2026-12-18T10:01:00Z",
+  last_seen_at: "2026-12-18T10:05:00Z",
+  confidence: null,
+  locations: [],
+  evidence: [],
+  source_records: [
+    {
+      role: "origin",
+      external_id: "fixture-1",
+      source_url: "https://example.org/event/1",
+      published_at: null,
+      source_updated_at: null,
+      fetched_at: "2026-12-18T10:01:00Z",
+      source,
+    },
+  ],
+};
+
+const related = {
+  cluster_id: "0190a000-0000-7000-8000-0000000000cc",
+  report_count: 2,
+  items: [
+    {
+      ...detail,
+      id: OTHER,
+      title: "Fixture second report",
+      description: null,
+    },
+  ],
+};
+
+function setup(path: string, eventHandler = () => envelope(detail)) {
+  mockApi({
+    ...systemRoutes,
+    [`/api/v1/events/${ID}`]: eventHandler,
+    [`/api/v1/events/${ID}/related`]: () => envelope(related),
+    [`/api/v1/analysis/events/${ID}/evidence`]: () => problem(503, "unavailable"),
+    [`/api/v1/analysis/events/${ID}/correlations`]: () => problem(503, "unavailable"),
+  });
+  return renderRoutes([{ path: "/events/:eventId", element: <EventPage /> }], path);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("EventPage", () => {
+  it("shows the event, its source link and a way back to the globe", async () => {
+    setup(`/events/${ID}`);
+    expect(
+      await screen.findByRole("heading", { name: "Fixture quake detail" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Show on globe/ })).toHaveAttribute(
+      "href",
+      `/?event=${ID}`,
+    );
+    expect(screen.getAllByRole("link", { name: /View at the source/ })[0]).toHaveAttribute(
+      "href",
+      "https://example.org/event/1",
+    );
+  });
+
+  it("lists other reports of the same event", async () => {
+    setup(`/events/${ID}`);
+    const link = await screen.findByRole("link", { name: "Fixture second report" });
+    expect(link).toHaveAttribute("href", `/events/${OTHER}`);
+    expect(screen.getByText("2 reports in this group")).toBeInTheDocument();
+  });
+
+  it("copies the event link", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    setup(`/events/${ID}`);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/${ID}`);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Link copied" })).toBeInTheDocument();
+    });
+  });
+
+  it("says when the event does not exist", async () => {
+    setup(`/events/${ID}`, () => problem(404, "No event has this id."));
+    expect(await screen.findByText("Event not found")).toBeInTheDocument();
+  });
+
+  it("rejects a link that is not an event id without calling the API", () => {
+    setup("/events/not-an-id");
+    expect(screen.getByText("This is not an event link")).toBeInTheDocument();
+  });
+});

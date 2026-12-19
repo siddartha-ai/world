@@ -42,7 +42,9 @@ category styles and the event detail drawer; `@/features/overview` is the
 Global Overview page that connects them. See
 [docs/frontend/globe.md](../../docs/frontend/globe.md) for performance and
 accessibility decisions, and [docs/frontend/dashboard.md](../../docs/frontend/dashboard.md)
-for the dashboard's panels, counts and resilience rules.
+for the dashboard's panels, counts and resilience rules. `@/features/explorer`
+holds Live Intelligence (`/live`) and the event page (`/events/:id`); see
+[docs/frontend/explorer.md](../../docs/frontend/explorer.md).
 
 ## API client
 

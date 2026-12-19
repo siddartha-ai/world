@@ -1,0 +1,40 @@
+# Live Intelligence (event explorer) and event pages
+
+`/live` (`features/explorer/explorer-page.tsx`) searches every stored event;
+`/events/:eventId` (`event-page.tsx`) shows one event in full.
+
+## Explorer
+
+- **Everything happens in the API.** Search (`q`, case-insensitive substring
+  of title or description, at least two characters), category or
+  subcategory, severity, source, country and date range are sent to
+  `GET /api/v1/events`; the browser never filters or sorts results itself.
+- **URL-driven.** `?q=`, `cat=` (repeatable), `sev=`, `src=`, `from=`/`to=`
+  (`YYYY-MM-DD`, inclusive days in UTC) and `sort=oldest`. Without dates the
+  shell's time range applies; the country comes from the shell's selector.
+  Any search can be bookmarked or shared.
+- **Sorting** is by occurrence time, newest or oldest first (the Sort select
+  or the table's "Occurred" header).
+- **Cursor pagination.** "Load more" fetches the next page with the API's
+  opaque cursor, so results stay consistent while new events arrive.
+- **Filter options** come from the API: the taxonomy
+  (`/events/categories`) and the sources that reported at least one event
+  (`/events/sources`).
+- Active filters are listed as removable chips; "Clear all filters" resets them.
+- Global search (Ctrl+K / ⌘K) offers "Search events for …", which opens the
+  explorer with that query and the current global filters.
+
+## Event page
+
+- The full record from `GET /api/v1/events/{id}`: category, severity (with
+  the source's own measure), times, location and precision, country and how
+  it was derived, confidence, evidence links and every source record with
+  license, attribution and a direct link to the original.
+- **Copy link** puts the page's URL on the clipboard; **Show on globe** opens
+  the overview with the event selected.
+- **Other reports of this event**: `GET /api/v1/events/{id}/related`, the
+  other members of the event's deduplication group (ADR-0021).
+- **Evidence and verification** and **Related events** (correlations) reuse
+  the analysis features' panels; they show their own empty or error states
+  if those services have nothing yet.
+- Links from sources are rendered only if they are http(s) (`safeExternalUrl`).
