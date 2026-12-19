@@ -39,6 +39,8 @@ analysis that always cites its sources.
 > a historical replay of stored events with a density timeline that marks
 > source polling gaps, globe playback, period comparison and CSV export
 > ([historical-replay.md](docs/architecture/historical-replay.md)),
+> a public REST API with feeds, an event stream, optional API keys and rate
+> limits ([public-api.md](docs/api/public-api.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
@@ -102,6 +104,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
+| `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

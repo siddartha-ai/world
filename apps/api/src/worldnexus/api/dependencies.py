@@ -6,7 +6,8 @@ aliases below, never by reaching into ``app.state`` themselves, so tests can
 swap any of them with ``app.dependency_overrides``.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -15,6 +16,9 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from worldnexus.core.settings import Settings
+
+# Something that opens a session as an async context manager (an async_sessionmaker).
+type SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +57,12 @@ async def get_db_session(resources: ResourcesDep) -> AsyncIterator[AsyncSession]
         yield session
 
 
+def get_db_session_factory(resources: ResourcesDep) -> SessionFactory:
+    """For long-lived responses (streams) that open a short session per unit of work
+    instead of holding the request's session."""
+    return resources.db_session_factory
+
+
 def get_redis(resources: ResourcesDep) -> Redis:
     return resources.redis
 
@@ -60,4 +70,5 @@ def get_redis(resources: ResourcesDep) -> Redis:
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DbEngineDep = Annotated[AsyncEngine, Depends(get_db_engine)]
 DbSessionDep = Annotated[AsyncSession, Depends(get_db_session)]
+SessionFactoryDep = Annotated[SessionFactory, Depends(get_db_session_factory)]
 RedisDep = Annotated[Redis, Depends(get_redis)]
