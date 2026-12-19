@@ -1,0 +1,298 @@
+"""Read queries behind the events API: filtered lists, globe points and detail.
+
+Private to the module. Filters are applied in SQL; nothing loads every event.
+Keyset pagination orders by ``(occurred_at, id)``, which is unique.
+"""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from geoalchemy2 import Geometry
+from sqlalchemy import (
+    ColumnElement,
+    ScalarSelect,
+    Select,
+    and_,
+    exists,
+    false,
+    func,
+    or_,
+    select,
+    tuple_,
+    type_coerce,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased, selectinload
+
+from worldnexus.modules.events.models import (
+    Event,
+    EventCategory,
+    EventEnrichment,
+    EventLocation,
+    EventSource,
+    EventSourceRole,
+    EventStatus,
+    LocationStatus,
+    SeverityLevel,
+)
+from worldnexus.modules.events.repository import BoundingBox
+
+_Category = aliased(EventCategory, name="category")
+_Subcategory = aliased(EventCategory, name="subcategory")
+_Primary = aliased(EventLocation, name="primary_location")
+# A separate alias for EXISTS checks, so they never correlate with the outer join.
+_HasPrimary = aliased(EventLocation, name="has_primary")
+_Enriched = aliased(EventEnrichment, name="enriched")
+
+
+@dataclass(frozen=True, slots=True)
+class EventQuery:
+    """Filters for event lists and globe points. Empty collections mean "any"."""
+
+    text: str | None = None
+    category_ids: Sequence[uuid.UUID] = ()
+    country_ids: Sequence[uuid.UUID] = ()
+    country_codes: Sequence[str] = ()
+    severities: Sequence[SeverityLevel] = ()
+    # A subquery of source record ids (from the sources module), or None for any source.
+    source_record_ids: Select[uuid.UUID] | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+    bbox: BoundingBox | None = None
+    statuses: Sequence[EventStatus] = (EventStatus.ACTIVE, EventStatus.RESOLVED)
+    # Country filters were given but matched no known country: match nothing.
+    match_nothing: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Cursor:
+    occurred_at: datetime
+    event_id: uuid.UUID
+
+
+@dataclass(frozen=True, slots=True)
+class SummaryRow:
+    event: Event
+    category_slug: str
+    category_name: str
+    subcategory_slug: str | None
+    subcategory_name: str | None
+    lat: float | None
+    lon: float | None
+    precision: str | None
+    place_name: str | None
+    derived_country_code: str | None
+    derived_country_method: str | None
+    origin_record_id: uuid.UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class DetailRows:
+    summary: SummaryRow
+    # (location, lat, lon)
+    locations: list[tuple[EventLocation, float, float]] = field(default_factory=list)
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _lat(location: type[EventLocation]) -> ColumnElement[float]:
+    return func.ST_Y(type_coerce(func.geometry(location.location), Geometry))
+
+
+def _lon(location: type[EventLocation]) -> ColumnElement[float]:
+    return func.ST_X(type_coerce(func.geometry(location.location), Geometry))
+
+
+def _bbox_condition(bbox: BoundingBox) -> ColumnElement[bool]:
+    def envelope(min_lon: float, max_lon: float) -> ColumnElement[bool]:
+        return func.ST_Intersects(
+            type_coerce(func.geometry(EventLocation.location), Geometry),
+            func.ST_MakeEnvelope(min_lon, bbox.min_lat, max_lon, bbox.max_lat, 4326),
+        )
+
+    inside = (
+        or_(envelope(bbox.min_lon, 180.0), envelope(-180.0, bbox.max_lon))
+        if bbox.crosses_antimeridian
+        else envelope(bbox.min_lon, bbox.max_lon)
+    )
+    return Event.id.in_(select(EventLocation.event_id).where(inside))
+
+
+def _origin_record_id() -> ScalarSelect[uuid.UUID]:
+    return (
+        select(EventSource.source_record_id)
+        .where(EventSource.event_id == Event.id, EventSource.role == EventSourceRole.ORIGIN)
+        .limit(1)
+        .scalar_subquery()
+    )
+
+
+class EventReadRepository:
+    """SQL for the read API. Returns rows; the service shapes them."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    @staticmethod
+    def conditions(query: EventQuery) -> list[ColumnElement[bool]]:
+        if query.match_nothing:
+            return [false()]
+        conditions: list[ColumnElement[bool]] = [Event.status.in_(query.statuses)]
+        if query.text:
+            pattern = f"%{_escape_like(query.text)}%"
+            conditions.append(
+                or_(
+                    Event.title.ilike(pattern, escape="\\"),
+                    Event.description.ilike(pattern, escape="\\"),
+                )
+            )
+        if query.category_ids:
+            conditions.append(
+                or_(
+                    Event.category_id.in_(query.category_ids),
+                    Event.subcategory_id.in_(query.category_ids),
+                )
+            )
+        if query.country_ids or query.country_codes:
+            matches: list[ColumnElement[bool]] = []
+            if query.country_ids:
+                matches.append(Event.country_id.in_(query.country_ids))
+            if query.country_codes:
+                matches.append(
+                    exists().where(
+                        _Enriched.event_id == Event.id,
+                        _Enriched.country_codes.overlap(list(query.country_codes)),
+                    )
+                )
+            conditions.append(or_(*matches))
+        if query.severities:
+            conditions.append(Event.severity_level.in_(query.severities))
+        if query.source_record_ids is not None:
+            conditions.append(
+                exists().where(
+                    EventSource.event_id == Event.id,
+                    EventSource.source_record_id.in_(query.source_record_ids),
+                )
+            )
+        if query.start is not None:
+            conditions.append(Event.occurred_at >= query.start)
+        if query.end is not None:
+            conditions.append(Event.occurred_at < query.end)
+        if query.bbox is not None:
+            conditions.append(_bbox_condition(query.bbox))
+        return conditions
+
+    # Any: the row is a heterogeneous tuple, read positionally by _row().
+    def _summary_select(self) -> Select[*tuple[Any, ...]]:
+        return (
+            select(
+                Event,
+                _Category.slug,
+                _Category.name,
+                _Subcategory.slug,
+                _Subcategory.name,
+                _lat(_Primary),
+                _lon(_Primary),
+                _Primary.precision,
+                _Primary.place_name,
+                EventEnrichment.primary_country_code,
+                EventEnrichment.primary_country_method,
+                _origin_record_id(),
+            )
+            .join(_Category, _Category.id == Event.category_id)
+            .outerjoin(_Subcategory, _Subcategory.id == Event.subcategory_id)
+            .outerjoin(_Primary, and_(_Primary.event_id == Event.id, _Primary.is_primary))
+            .outerjoin(EventEnrichment, EventEnrichment.event_id == Event.id)
+        )
+
+    @staticmethod
+    def _row(row: Sequence[object]) -> SummaryRow:
+        values = list(row)
+        event = values[0]
+        if not isinstance(event, Event):  # pragma: no cover - query shape guarantees it
+            msg = "expected an Event as the first column"
+            raise TypeError(msg)
+        return SummaryRow(
+            event=event,
+            category_slug=str(values[1]),
+            category_name=str(values[2]),
+            subcategory_slug=values[3] if isinstance(values[3], str) else None,
+            subcategory_name=values[4] if isinstance(values[4], str) else None,
+            lat=float(values[5]) if isinstance(values[5], int | float) else None,
+            lon=float(values[6]) if isinstance(values[6], int | float) else None,
+            precision=str(values[7]) if values[7] is not None else None,
+            place_name=values[8] if isinstance(values[8], str) else None,
+            derived_country_code=values[9] if isinstance(values[9], str) else None,
+            derived_country_method=str(values[10]) if values[10] is not None else None,
+            origin_record_id=values[11] if isinstance(values[11], uuid.UUID) else None,
+        )
+
+    async def page(
+        self, query: EventQuery, *, newest_first: bool, after: Cursor | None, limit: int
+    ) -> list[SummaryRow]:
+        """Up to ``limit`` rows after the cursor, in ``(occurred_at, id)`` order."""
+        statement = self._summary_select().where(*self.conditions(query))
+        key = tuple_(Event.occurred_at, Event.id)
+        if after is not None:
+            bound = tuple_(after.occurred_at, after.event_id)
+            statement = statement.where(key < bound if newest_first else key > bound)
+        if newest_first:
+            statement = statement.order_by(Event.occurred_at.desc(), Event.id.desc())
+        else:
+            statement = statement.order_by(Event.occurred_at.asc(), Event.id.asc())
+        rows = await self.session.execute(statement.limit(limit))
+        return [self._row(r) for r in rows]
+
+    @staticmethod
+    def _point_conditions() -> list[ColumnElement[bool]]:
+        """Events drawable on the globe: a primary point that enrichment did not flag."""
+        return [
+            exists().where(_HasPrimary.event_id == Event.id, _HasPrimary.is_primary),
+            ~exists().where(
+                _Enriched.event_id == Event.id,
+                _Enriched.location_status == LocationStatus.SUSPECT,
+            ),
+        ]
+
+    async def points(self, query: EventQuery, *, limit: int) -> tuple[list[SummaryRow], int]:
+        """The newest ``limit`` drawable events, and how many match in total."""
+        conditions = [*self.conditions(query), *self._point_conditions()]
+        total = await self.session.scalar(
+            select(func.count()).select_from(Event).where(*conditions)
+        )
+        statement = (
+            self._summary_select()
+            .where(*conditions)
+            .order_by(Event.occurred_at.desc(), Event.id.desc())
+            .limit(limit)
+        )
+        rows = await self.session.execute(statement)
+        return [self._row(r) for r in rows], int(total or 0)
+
+    async def detail(self, event_id: uuid.UUID) -> DetailRows | None:
+        statement = (
+            self._summary_select()
+            .where(Event.id == event_id)
+            .options(selectinload(Event.evidence), selectinload(Event.sources))
+        )
+        row = (await self.session.execute(statement)).first()
+        if row is None:
+            return None
+        locations = await self.session.execute(
+            select(EventLocation, _lat(EventLocation), _lon(EventLocation))
+            .where(EventLocation.event_id == event_id)
+            .order_by(EventLocation.is_primary.desc(), EventLocation.created_at)
+        )
+        return DetailRows(
+            summary=self._row(row),
+            locations=[(loc, float(lat), float(lon)) for loc, lat, lon in locations],
+        )
+
+    async def categories(self) -> Sequence[EventCategory]:
+        statement = select(EventCategory).order_by(EventCategory.name)
+        return (await self.session.scalars(statement)).all()

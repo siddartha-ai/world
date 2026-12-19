@@ -182,6 +182,14 @@ chrome.
 - Severity on the globe or a chart uses the severity tokens, not chart slots.
 - Every chart has a table view of the same data (`DataTable`).
 
+**Event categories** have fixed slots in `features/events/category-style.ts`
+(geopolitics 1, natural disasters 2, weather 3, cybersecurity 4, finance 5,
+energy 6, maritime 7, everything else 8 "Other"). The globe uses all eight,
+an exception to the three-slot rule for maps, because category is the
+primary filter there; color is never the only cue: the legend, tooltip,
+detail drawer and list view all name the category, and the category filter
+can isolate one.
+
 ## 6. Typography
 
 | Family | Token | Use |

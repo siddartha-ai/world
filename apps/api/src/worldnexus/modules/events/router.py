@@ -1,0 +1,180 @@
+"""Events read routes (ADR-0008). HTTP concerns only: parsing, caching headers."""
+
+import uuid
+from typing import Annotated, Final
+
+from fastapi import APIRouter, Query, Response
+from pydantic import AwareDatetime
+
+from worldnexus.api.dependencies import DbSessionDep
+from worldnexus.api.responses import ApiResponse, envelope
+from worldnexus.core.errors import AppError
+from worldnexus.modules.events import read_service
+from worldnexus.modules.events.models import SeverityLevel
+from worldnexus.modules.events.read_schemas import (
+    CategoryOut,
+    EventDetail,
+    EventPage,
+    PointCollection,
+    SortOrder,
+)
+from worldnexus.modules.events.repository import BoundingBox
+
+router = APIRouter(prefix="/events", tags=["events"])
+
+_SHORT_CACHE: Final = "private, max-age=15"
+_MAX_FILTER_VALUES: Final = 50
+
+
+class InvalidFilterError(AppError):
+    status_code = 422
+    title = "Invalid filter"
+    code = "invalid_filter"
+
+
+def _bbox(value: str | None) -> BoundingBox | None:
+    if value is None:
+        return None
+    parts = value.split(",")
+    try:
+        min_lon, min_lat, max_lon, max_lat = (float(p) for p in parts)
+        return BoundingBox(min_lat=min_lat, min_lon=min_lon, max_lat=max_lat, max_lon=max_lon)
+    except ValueError as exc:
+        raise InvalidFilterError(
+            detail="bbox must be min_lon,min_lat,max_lon,max_lat in WGS 84 degrees"
+            " (min_lon may exceed max_lon across the antimeridian)."
+        ) from exc
+
+
+Text = Annotated[
+    str | None,
+    Query(min_length=2, max_length=200, description="Words in the title or description"),
+]
+Categories = Annotated[
+    list[str] | None,
+    Query(
+        alias="category",
+        max_length=_MAX_FILTER_VALUES,
+        description="Category or subcategory slug; repeat for several (any matches)",
+    ),
+]
+Countries = Annotated[
+    list[Annotated[str, Query(pattern=r"^[A-Za-z]{2}$")]] | None,
+    Query(
+        alias="country",
+        max_length=_MAX_FILTER_VALUES,
+        description="ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+    ),
+]
+Severities = Annotated[
+    list[SeverityLevel] | None,
+    Query(alias="severity", max_length=5, description="Severity level; repeat for several"),
+]
+Sources = Annotated[
+    list[Annotated[str, Query(pattern=r"^[a-z0-9][a-z0-9_-]*$", max_length=64)]] | None,
+    Query(alias="source", max_length=_MAX_FILTER_VALUES, description="Source slug"),
+]
+Start = Annotated[
+    AwareDatetime | None, Query(description="Occurred at or after (ISO 8601 with offset)")
+]
+End = Annotated[AwareDatetime | None, Query(description="Occurred before (ISO 8601 with offset)")]
+Bbox = Annotated[
+    str | None,
+    Query(
+        max_length=120,
+        description="min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+        examples=["68,6,98,36"],
+    ),
+]
+
+
+def _filters(
+    q: str | None,
+    category: list[str] | None,
+    country: list[str] | None,
+    severity: list[SeverityLevel] | None,
+    source: list[str] | None,
+    start: AwareDatetime | None,
+    end: AwareDatetime | None,
+    bbox: str | None,
+) -> read_service.EventFilters:
+    if start and end and end <= start:
+        raise InvalidFilterError(detail="end must be after start.")
+    return read_service.EventFilters(
+        text=q.strip() or None if q else None,
+        categories=category or (),
+        countries=country or (),
+        severities=severity or (),
+        sources=source or (),
+        start=start,
+        end=end,
+        bbox=_bbox(bbox),
+    )
+
+
+@router.get("", summary="List events")
+async def list_events(
+    session: DbSessionDep,
+    response: Response,
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    start: Start = None,
+    end: End = None,
+    bbox: Bbox = None,
+    sort: Annotated[SortOrder, Query(description="By occurrence time")] = "newest",
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=read_service.MAX_PAGE_SIZE)] = 50,
+) -> ApiResponse[EventPage]:
+    """Events matching every given filter (values of one filter are alternatives),
+    sorted by occurrence time, with cursor pagination. Retracted events are
+    never listed. Each item names its source and attribution."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    return envelope(
+        await read_service.list_events(session, filters, sort=sort, cursor=cursor, limit=limit)
+    )
+
+
+@router.get("/points", summary="Event points for the globe")
+async def event_points(
+    session: DbSessionDep,
+    response: Response,
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    start: Start = None,
+    end: End = None,
+    bbox: Bbox = None,
+    limit: Annotated[int, Query(ge=1, le=read_service.MAX_POINTS)] = 2000,
+) -> ApiResponse[PointCollection]:
+    """The newest matching events that have a usable primary point, as a GeoJSON
+    FeatureCollection (coordinates `[lon, lat]`). `total` and `truncated` say
+    whether more events matched than were returned. Events whose point
+    enrichment flagged as suspect (for example 0,0) are left out."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    return envelope(await read_service.event_points(session, filters, limit=limit))
+
+
+@router.get("/categories", summary="List event categories")
+async def list_categories(
+    session: DbSessionDep, response: Response
+) -> ApiResponse[list[CategoryOut]]:
+    """The event taxonomy: top-level categories and their subcategories."""
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return envelope(await read_service.list_categories(session))
+
+
+@router.get("/{event_id}", summary="Get one event")
+async def get_event(
+    event_id: uuid.UUID, session: DbSessionDep, response: Response
+) -> ApiResponse[EventDetail]:
+    """An event with its locations, evidence and every source record that reports
+    it, each with the source's license and attribution."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    return envelope(await read_service.get_event(session, event_id))
