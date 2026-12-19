@@ -195,12 +195,38 @@ async def events_sharing_actors(
     return [found[i] for i in ids if i in found]
 
 
+async def events_in_categories(
+    session: AsyncSession,
+    digest: EventDigest,
+    *,
+    categories: Sequence[str],
+    start: datetime,
+    end: datetime,
+    countries: Sequence[str] | None = None,
+    limit: int = MAX_RELATED,
+) -> list[EventDigest]:
+    """Events in any of the top-level ``categories`` that occurred between ``start`` and
+    ``end``, newest first; with ``countries``, only events enrichment placed in one of
+    them. Used to find candidates for cross-category correlation (ADR-0028)."""
+    ids = await DigestRepository(session).event_ids_in_categories(
+        event_id=digest.id,
+        categories=sorted(set(categories)),
+        countries=None if countries is None else sorted(set(countries)),
+        start=start,
+        end=end,
+        limit=min(limit, MAX_RELATED),
+    )
+    found = await event_digests(session, ids)
+    return [found[i] for i in ids if i in found]
+
+
 __all__ = [
     "ClusterPeer",
     "EventDigest",
     "cluster_peers",
     "event_digests",
     "event_digests_for_records",
+    "events_in_categories",
     "events_sharing_actors",
     "nearby_events",
 ]

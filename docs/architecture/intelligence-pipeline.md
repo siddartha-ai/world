@@ -11,6 +11,7 @@ sources_source_record ──change feed──▶ analysis_processing_job (one pe
                                           ▼
  extraction → normalization → interpretation → classification → entities
             → deduplication → relationships → evidence → summaries → verification
+            → correlation
    (each stage: own transaction, own analysis_stage_run row, own version)
 ```
 
@@ -19,7 +20,7 @@ sources_source_record ──change feed──▶ analysis_processing_job (one pe
 | How | Command |
 |---|---|
 | Scheduled | Celery beat entry `analysis:pipeline` every `ANALYSIS_PIPELINE_INTERVAL_SECONDS` (default 60) → task `analysis.run_pipeline` on the `analysis` queue, served by the `analysis-worker` compose service |
-| By hand | `make analyze ARGS=evaluate` (score extraction on the evaluation set), `make analyze` (one batch), `make analyze ARGS="run --until-empty"`, `make analyze ARGS=backfill` (enqueue every stored record), `make analyze ARGS=status`, `make analyze ARGS="retry --dead"` |
+| By hand | `make analyze ARGS=evaluate` (score extraction on the evaluation set), `make analyze` (one batch), `make analyze ARGS="run --until-empty"`, `make analyze ARGS=backfill` (enqueue every stored record), `make analyze ARGS=status`, `make analyze ARGS="retry --dead"`, `make analyze ARGS=correlations` (re-evaluate expired correlations) |
 | Admin API | `/api/v1/admin/pipeline*`, see below |
 
 Set `ANALYSIS_PIPELINE_ENABLED=false` to stop scheduling. The pipeline needs no
@@ -60,6 +61,7 @@ rule-based and deterministic.
 | `evidence` | v1 | normalized text | `analysis_evidence_passage` (sentence-aligned passages up to 1200 chars, offsets, full-text vector, `instruction_like` flag) |
 | `summaries` | s1 (prompt `summary-p1`) | event digests and passages | `analysis_event_summary` + one `analysis_claim` per sentence + `analysis_claim_evidence` links to source records |
 | `verification` | y1 | the event group's records, key statements and summary claims | source-reported claims, labelled and graded evidence with origins, claim status, confidence and `analysis_claim_history`; see [evidence-verification.md](evidence-verification.md) |
+| `correlation` | r1 | candidate events of compatible categories (time, place, shared actors), their text and extracted entities | `analysis_event_correlation` (driver → exposed, relation type, label, confidence, evidence, explanation, expiry; stale ones switched off); see [event-correlation.md](event-correlation.md) |
 
 Rules in brief:
 

@@ -167,3 +167,69 @@ class EventEvidence(BaseModel):
     )
     reports: int = Field(description="Distinct source records cited as evidence")
     assessed_at: datetime | None
+
+
+# --- event correlation and knowledge graph (ADR-0028) ---------------------------------
+
+
+class CorrelationNodeOut(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    place_name: str | None
+    country_codes: list[str]
+    depth: int = Field(description="0 for the requested event, 1 for its neighbours, 2 beyond")
+
+
+class CorrelationEvidenceOut(BaseModel):
+    lag_hours: float | None = Field(description="Hours from the driver to the exposed event")
+    distance_km: float | None
+    proximity: str | None = Field(description="point | country | null (not needed)")
+    shared_countries: list[str]
+    shared_entities: list[str]
+    shared_locations: list[str]
+    shared_industries: list[str]
+    shared_terms: list[str] = Field(description="Shared commodities or CVE identifiers")
+    hazard_mentioned: list[str]
+    attribution_excerpt: str | None = Field(
+        description="The sentence in which a source attributes the exposed event to the driver"
+    )
+    attribution_record_id: uuid.UUID | None
+
+
+class CorrelationEdgeOut(BaseModel):
+    id: uuid.UUID
+    from_event_id: uuid.UUID = Field(description="The driver")
+    to_event_id: uuid.UUID = Field(description="The exposed event")
+    relation_type: str = Field(
+        description="infrastructure_disruption | commodity_exposure | "
+        "software_ecosystem_exposure | industry_exposure"
+    )
+    label: str = Field(
+        description="directly_documented | strongly_supported | potential_association | hypothesis"
+    )
+    confidence: float
+    explanation: str
+    evidence: CorrelationEvidenceOut
+    supporting_record_ids: list[uuid.UUID]
+    rule_version: str
+    evaluated_at: datetime
+    expires_at: datetime
+    is_active: bool
+    expired: bool = Field(description="Past expires_at and waiting to be re-evaluated")
+    inactive_reason: str | None
+
+
+class EventCorrelationGraph(BaseModel):
+    """An event's correlations as a small graph (ADR-0028): events are nodes, correlations
+    are directed edges from driver to exposed event. Never causal unless documented."""
+
+    event_id: uuid.UUID
+    nodes: list[CorrelationNodeOut]
+    edges: list[CorrelationEdgeOut]
+    truncated: bool = Field(description="True when the node limit cut the graph short")
+    evaluated_at: datetime | None
