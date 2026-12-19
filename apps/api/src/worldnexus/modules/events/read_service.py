@@ -23,11 +23,11 @@ from worldnexus.modules.events.read_repository import (
     SummaryRow,
 )
 from worldnexus.modules.events.read_schemas import (
-    CategoryCount,
     CategoryOut,
     CategoryRef,
     ConfidenceOut,
     CountryRefOut,
+    EventCategoryCount,
     EventDetail,
     EventEvidenceOut,
     EventPage,
@@ -470,7 +470,7 @@ async def event_stats(
         earthquakes=rows.earthquakes,
         active_weather_alerts=weather,
         countries_represented=rows.countries,
-        by_category=[CategoryCount(slug=a, name=b, count=c) for a, b, c in rows.by_category],
+        by_category=[EventCategoryCount(slug=a, name=b, count=c) for a, b, c in rows.by_category],
         by_source=[
             SourceCount(source=_source_out(sources[slug]), count=n, last_seen_at=seen)
             for slug, n, seen in rows.by_source

@@ -187,7 +187,7 @@ class StatsWindow(BaseModel):
     end: datetime = Field(description="… and before this time")
 
 
-class CategoryCount(BaseModel):
+class EventCategoryCount(BaseModel):
     slug: str
     name: str
     count: int
@@ -228,6 +228,6 @@ class EventStats(BaseModel):
     countries_represented: int = Field(
         description="Distinct countries among events in the window, as resolved by enrichment"
     )
-    by_category: list[CategoryCount]
+    by_category: list[EventCategoryCount]
     by_source: list[SourceCount]
     timeline: Timeline

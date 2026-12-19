@@ -657,6 +657,24 @@
         "title": "AuthOut",
         "type": "object"
       },
+      "CategoryCount": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "events"
+        ],
+        "title": "CategoryCount",
+        "type": "object"
+      },
       "CategoryOut": {
         "description": "A taxonomy category; subcategories are listed under their parent.",
         "properties": {
@@ -1483,7 +1501,7 @@
         "properties": {
           "by_category": {
             "items": {
-              "$ref": "#/components/schemas/worldnexus__modules__analysis__schemas__CategoryCount"
+              "$ref": "#/components/schemas/CategoryCount"
             },
             "title": "By Category",
             "type": "array"
@@ -1678,6 +1696,29 @@
           "latency_ms"
         ],
         "title": "DependencyCheck",
+        "type": "object"
+      },
+      "EventCategoryCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "count"
+        ],
+        "title": "EventCategoryCount",
         "type": "object"
       },
       "EventCorrelationGraph": {
@@ -2054,7 +2095,7 @@
           },
           "by_category": {
             "items": {
-              "$ref": "#/components/schemas/worldnexus__modules__events__read_schemas__CategoryCount"
+              "$ref": "#/components/schemas/EventCategoryCount"
             },
             "title": "By Category",
             "type": "array"
@@ -4563,47 +4604,6 @@
           "by_category"
         ],
         "title": "TimelineDay",
-        "type": "object"
-      },
-      "worldnexus__modules__analysis__schemas__CategoryCount": {
-        "properties": {
-          "category": {
-            "title": "Category",
-            "type": "string"
-          },
-          "events": {
-            "title": "Events",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "category",
-          "events"
-        ],
-        "title": "CategoryCount",
-        "type": "object"
-      },
-      "worldnexus__modules__events__read_schemas__CategoryCount": {
-        "properties": {
-          "count": {
-            "title": "Count",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          }
-        },
-        "required": [
-          "slug",
-          "name",
-          "count"
-        ],
-        "title": "CategoryCount",
         "type": "object"
       }
     }

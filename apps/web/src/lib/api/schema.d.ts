@@ -693,6 +693,13 @@ export interface components {
             /** Required */
             required: boolean;
         };
+        /** CategoryCount */
+        CategoryCount: {
+            /** Category */
+            category: string;
+            /** Events */
+            events: number;
+        };
         /**
          * CategoryOut
          * @description A taxonomy category; subcategories are listed under their parent.
@@ -1011,7 +1018,7 @@ export interface components {
         /** CountryOverview */
         CountryOverview: {
             /** By Category */
-            by_category: components["schemas"]["worldnexus__modules__analysis__schemas__CategoryCount"][];
+            by_category: components["schemas"]["CategoryCount"][];
             /** First Event At */
             first_event_at: string | null;
             /** Last Updated At */
@@ -1092,6 +1099,15 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** EventCategoryCount */
+        EventCategoryCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /**
          * EventCorrelationGraph
@@ -1239,7 +1255,7 @@ export interface components {
              */
             as_of: string;
             /** By Category */
-            by_category: components["schemas"]["worldnexus__modules__events__read_schemas__CategoryCount"][];
+            by_category: components["schemas"]["EventCategoryCount"][];
             /** By Source */
             by_source: components["schemas"]["SourceCount"][];
             /**
@@ -2241,22 +2257,6 @@ export interface components {
             date: string;
             /** Total */
             total: number;
-        };
-        /** CategoryCount */
-        worldnexus__modules__analysis__schemas__CategoryCount: {
-            /** Category */
-            category: string;
-            /** Events */
-            events: number;
-        };
-        /** CategoryCount */
-        worldnexus__modules__events__read_schemas__CategoryCount: {
-            /** Count */
-            count: number;
-            /** Name */
-            name: string;
-            /** Slug */
-            slug: string;
         };
     };
     responses: never;
