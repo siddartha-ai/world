@@ -6,10 +6,12 @@ COMPOSE ?= docker compose
 API_RUN := $(COMPOSE) run --rm --no-deps api
 WEB_RUN := $(COMPOSE) run --rm --no-deps web
 MCP_RUN := $(COMPOSE) run --rm --no-deps --user root mcp
+SDK_PY_RUN := $(COMPOSE) run --rm --no-deps sdk-python
+SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down logs ps migrate test test-api test-web test-mcp lint lint-api lint-web lint-mcp \
-	format format-api format-web format-mcp openapi api-client check-env ingest analyze apikey test-live record-fixtures
+.PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
+	lint-sdk format format-api format-web format-mcp format-sdk openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -38,7 +40,7 @@ migrate: check-env ## Apply database migrations (alembic upgrade head)
 	$(COMPOSE) up --detach --wait db
 	$(API_RUN) alembic upgrade head
 
-test: test-api test-web test-mcp ## Run backend (unit + integration), frontend and MCP server tests
+test: test-api test-web test-mcp test-sdk ## Run backend (unit + integration), frontend, MCP server and SDK tests
 
 test-api: migrate
 	$(COMPOSE) up --detach --wait redis
@@ -50,7 +52,11 @@ test-web: check-env
 test-mcp: check-env
 	$(MCP_RUN) pytest
 
-lint: lint-api lint-web lint-mcp ## Lint, format-check and type-check backend, frontend and MCP server
+test-sdk: check-env
+	$(SDK_PY_RUN) pytest
+	$(SDK_TS_RUN) pnpm test
+
+lint: lint-api lint-web lint-mcp lint-sdk ## Lint, format-check and type-check backend, frontend, MCP server and SDKs
 
 lint-api: check-env
 	$(API_RUN) sh -c "ruff check . && ruff format --check . && mypy"
@@ -61,7 +67,11 @@ lint-web: check-env
 lint-mcp: check-env
 	$(MCP_RUN) sh -c "ruff check . && ruff format --check . && mypy"
 
-format: format-api format-web format-mcp ## Auto-format backend and MCP server (Ruff) and frontend (Prettier)
+lint-sdk: check-env
+	$(SDK_PY_RUN) sh -c "ruff check . && ruff format --check . && mypy"
+	$(SDK_TS_RUN) sh -c "pnpm format:check && pnpm typecheck"
+
+format: format-api format-web format-mcp format-sdk ## Auto-format Python (Ruff) and TypeScript (Prettier) code
 
 format-api: check-env
 	$(API_RUN) sh -c "ruff check --fix . && ruff format ."
@@ -72,12 +82,18 @@ format-web: check-env
 format-mcp: check-env
 	$(MCP_RUN) sh -c "ruff check --fix . && ruff format ."
 
+format-sdk: check-env
+	$(SDK_PY_RUN) sh -c "ruff check --fix . && ruff format ."
+	$(SDK_TS_RUN) pnpm format
+
 openapi: check-env ## Print the OpenAPI document (JSON) to stdout
 	@$(API_RUN) python -m worldnexus.openapi
 
-api-client: check-env ## Regenerate the web app's API types from the backend's OpenAPI document
+api-client: check-env ## Regenerate the web app's and SDKs' API types from the backend's OpenAPI document
 	@$(API_RUN) python -m worldnexus.openapi > apps/web/src/lib/api/openapi.json
+	cp apps/web/src/lib/api/openapi.json sdks/openapi.json
 	$(WEB_RUN) pnpm generate:api
+	$(SDK_TS_RUN) pnpm generate:api
 
 ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or SOURCE=--all, or ARGS=list)
 	$(COMPOSE) up --detach --wait redis

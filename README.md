@@ -43,6 +43,8 @@ analysis that always cites its sources.
 > limits ([public-api.md](docs/api/public-api.md)),
 > a read-only MCP server so AI assistants can query WorldNexus
 > ([mcp.md](docs/api/mcp.md)),
+> Python and TypeScript SDKs and a `worldnexus` command-line tool
+> ([sdks.md](docs/api/sdks.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
@@ -99,15 +101,16 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services |
-| `make test` | Backend (Pytest, real PostGIS + Redis), frontend (Vitest) and MCP server tests |
+| `make test` | Backend (Pytest, real PostGIS + Redis), frontend (Vitest), MCP server and SDK tests |
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
 | `make migrate` | Apply Alembic migrations |
-| `make api-client` | Regenerate the web app's typed API client after an API change |
+| `make api-client` | Regenerate the web app's and SDKs' API types after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
 | `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
+| `make test-sdk` / `make lint-sdk` | Test / lint the Python and TypeScript SDKs and the CLI in `sdks/` (both also run in `make test` / `make lint`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

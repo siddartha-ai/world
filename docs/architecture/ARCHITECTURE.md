@@ -506,6 +506,10 @@ worldnexus/
 │       ├── src/{app,components/ui,features,lib,styles}/
 │       ├── public/
 │       └── tests/
+├── sdks/                    # client libraries over the public API (ADR-0036)
+│   ├── openapi.json         # API snapshot the SDKs are typed and tested against
+│   ├── python/              # `worldnexus-sdk` + the `worldnexus` CLI
+│   └── typescript/          # `worldnexus-sdk` (npm)
 ├── e2e/                     # Playwright end-to-end tests (whole-system)
 ├── docs/
 │   ├── architecture/        # this document and diagrams

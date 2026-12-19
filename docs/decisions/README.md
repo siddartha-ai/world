@@ -41,6 +41,7 @@ Template: [0000-template.md](0000-template.md).
 | [0033](0033-historical-replay.md) | Historical event replay from stored events | Accepted |
 | [0034](0034-public-rest-api.md) | Public REST API: feeds, event stream, API keys and usage limits | Accepted |
 | [0035](0035-mcp-server.md) | Read-only MCP server over the public API | Accepted |
+| [0036](0036-cli-and-sdks.md) | Python and TypeScript SDKs and the `worldnexus` CLI | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.
