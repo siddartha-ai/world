@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 import type { RouteObject } from "react-router";
-import { AppShell, ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
+import { ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
 import { SECTIONS, sectionById } from "./navigation";
+import { Root } from "./root";
 import {
   AnalystPage,
   CountriesPage,
   CountryComparePage,
   CountryProfilePage,
   DevelopersPage,
+  EventPage,
+  ExplorerPage,
   ImpactGraphPage,
   OverviewPage,
   ReplayPage,
@@ -26,6 +29,7 @@ import {
 
 const PAGES: Partial<Record<string, ReactNode>> = {
   overview: <OverviewPage />,
+  live: <ExplorerPage />,
   developers: <DevelopersPage />,
   "ai-intelligence": <AnalystPage />,
   countries: <CountriesPage />,
@@ -44,7 +48,7 @@ function sectionRoute(id: string): RouteObject {
 export const routes: RouteObject[] = [
   {
     path: "/",
-    element: <AppShell sections={SECTIONS} />,
+    element: <Root />,
     errorElement: <RouteError />,
     children: [
       {
@@ -54,6 +58,7 @@ export const routes: RouteObject[] = [
           // Country Intelligence sub-pages ("compare" before the :code match).
           { path: "countries/compare", element: <CountryComparePage /> },
           { path: "countries/:code", element: <CountryProfilePage /> },
+          { path: "events/:eventId", element: <EventPage /> },
           // Scenario Lab sub-pages ("new/:model" before the :id match).
           { path: "scenario-lab/new/:model", element: <ScenarioBuilderPage /> },
           { path: "scenario-lab/:id", element: <SavedScenarioPage /> },

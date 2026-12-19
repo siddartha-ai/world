@@ -33,6 +33,14 @@ export const ImpactGraphPage = lazy(() =>
   import("@/features/impact-graph").then((m) => ({ default: m.ImpactGraphPage })),
 );
 
+export const ExplorerPage = lazy(() =>
+  import("@/features/explorer").then((m) => ({ default: m.ExplorerPage })),
+);
+
+export const EventPage = lazy(() =>
+  import("@/features/explorer").then((m) => ({ default: m.EventPage })),
+);
+
 export const ScenarioLabPage = lazy(() =>
   import("@/features/scenario-lab").then((m) => ({ default: m.ScenarioLabPage })),
 );

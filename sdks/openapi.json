@@ -513,6 +513,22 @@
         "title": "ApiResponse[Readiness]",
         "type": "object"
       },
+      "ApiResponse_RelatedEvents_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RelatedEvents"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[RelatedEvents]",
+        "type": "object"
+      },
       "ApiResponse_RetryResult_": {
         "properties": {
           "data": {
@@ -727,6 +743,26 @@
           "meta"
         ],
         "title": "ApiResponse[list[ProviderStatus]]",
+        "type": "object"
+      },
+      "ApiResponse_list_SourceOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[SourceOut]]",
         "type": "object"
       },
       "AskRequest": {
@@ -5144,6 +5180,43 @@
         "title": "RelatedCountry",
         "type": "object"
       },
+      "RelatedEvents": {
+        "description": "Other reports grouped with an event as the same real-world event (ADR-0021).\n\nGrouping is deterministic deduplication, not AI; each report stays its own\nevent with its own source.",
+        "properties": {
+          "cluster_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The group, or null if the event is ungrouped",
+            "title": "Cluster Id"
+          },
+          "items": {
+            "description": "The other reports, newest first",
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "report_count": {
+            "description": "Reports in the group, this event included",
+            "title": "Report Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cluster_id",
+          "report_count",
+          "items"
+        ],
+        "title": "RelatedEvents",
+        "type": "object"
+      },
       "RelatedOrganization": {
         "properties": {
           "events": {
@@ -8891,6 +8964,60 @@
         ]
       }
     },
+    "/api/v1/events/sources": {
+      "get": {
+        "description": "Sources that first reported at least one listed event, sorted by name,\nwith license and attribution. Use their slugs in the `source` filter.",
+        "operationId": "list_event_sources_api_v1_events_sources_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_SourceOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List sources that reported events",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/events/stats": {
       "get": {
         "description": "Counts over stored events in a time window (default: the last 24 hours):\nevents detected, earthquakes, countries represented, events per category\nand per source, and a timeline. `active_weather_alerts` counts active\nweather events that have not ended yet, whatever the window.",
@@ -9406,6 +9533,70 @@
           }
         },
         "summary": "Get one event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/related": {
+      "get": {
+        "description": "Other reports that deterministic deduplication grouped with this event\n(ADR-0021), newest first. Each keeps its own source. For correlated but\ndifferent events see `/api/v1/analysis/events/{event_id}/correlations`.",
+        "operationId": "related_events_api_v1_events__event_id__related_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RelatedEvents_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Other reports of the same event",
         "tags": [
           "events"
         ]

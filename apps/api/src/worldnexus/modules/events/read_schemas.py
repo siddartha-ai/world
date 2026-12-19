@@ -294,3 +294,14 @@ class EventStats(BaseModel):
     by_category: list[EventCategoryCount]
     by_source: list[SourceCount]
     timeline: StatsTimeline
+
+
+class RelatedEvents(BaseModel):
+    """Other reports grouped with an event as the same real-world event (ADR-0021).
+
+    Grouping is deterministic deduplication, not AI; each report stays its own
+    event with its own source."""
+
+    cluster_id: str | None = Field(description="The group, or null if the event is ungrouped")
+    report_count: int = Field(description="Reports in the group, this event included")
+    items: list[EventSummary] = Field(description="The other reports, newest first")

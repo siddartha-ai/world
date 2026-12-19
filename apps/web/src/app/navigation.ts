@@ -42,9 +42,8 @@ export const SECTIONS: readonly Section[] = [
     label: "Live Intelligence",
     icon: Radio,
     group: "monitor",
-    status: "coming-soon",
+    status: "available",
     summary: "Search, filter and inspect every ingested event and its source records.",
-    roadmap: "Phase 2: events core and the globe",
   },
   {
     id: "countries",

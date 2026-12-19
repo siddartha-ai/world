@@ -432,6 +432,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List sources that reported events
+         * @description Sources that first reported at least one listed event, sorted by name,
+         *     with license and attribution. Use their slugs in the `source` filter.
+         */
+        get: operations["list_event_sources_api_v1_events_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/stats": {
         parameters: {
             query?: never;
@@ -491,6 +512,28 @@ export interface paths {
          *     it, each with the source's license and attribution.
          */
         get: operations["get_event_api_v1_events__event_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Other reports of the same event
+         * @description Other reports that deterministic deduplication grouped with this event
+         *     (ADR-0021), newest first. Each keeps its own source. For correlated but
+         *     different events see `/api/v1/analysis/events/{event_id}/correlations`.
+         */
+        get: operations["related_events_api_v1_events__event_id__related_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -928,6 +971,11 @@ export interface components {
             data: components["schemas"]["Readiness"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[RelatedEvents] */
+        ApiResponse_RelatedEvents_: {
+            data: components["schemas"]["RelatedEvents"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[RetryResult] */
         ApiResponse_RetryResult_: {
             data: components["schemas"]["RetryResult"];
@@ -992,6 +1040,12 @@ export interface components {
         ApiResponse_list_ProviderStatus__: {
             /** Data */
             data: components["schemas"]["ProviderStatus"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[SourceOut]] */
+        ApiResponse_list_SourceOut__: {
+            /** Data */
+            data: components["schemas"]["SourceOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /**
@@ -2748,6 +2802,30 @@ export interface components {
             /** Shared Events */
             shared_events: number;
         };
+        /**
+         * RelatedEvents
+         * @description Other reports grouped with an event as the same real-world event (ADR-0021).
+         *
+         *     Grouping is deterministic deduplication, not AI; each report stays its own
+         *     event with its own source.
+         */
+        RelatedEvents: {
+            /**
+             * Cluster Id
+             * @description The group, or null if the event is ungrouped
+             */
+            cluster_id: string | null;
+            /**
+             * Items
+             * @description The other reports, newest first
+             */
+            items: components["schemas"]["EventSummary"][];
+            /**
+             * Report Count
+             * @description Reports in the group, this event included
+             */
+            report_count: number;
+        };
         /** RelatedOrganization */
         RelatedOrganization: {
             /** Events */
@@ -4181,6 +4259,39 @@ export interface operations {
             };
         };
     };
+    list_event_sources_api_v1_events_sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_SourceOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     event_stats_api_v1_events_stats_get: {
         parameters: {
             query?: {
@@ -4304,6 +4415,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_EventDetail_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    related_events_api_v1_events__event_id__related_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RelatedEvents_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

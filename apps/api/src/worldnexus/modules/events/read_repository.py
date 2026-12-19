@@ -32,6 +32,8 @@ from sqlalchemy.orm import aliased, selectinload
 from worldnexus.modules.events.models import (
     Event,
     EventCategory,
+    EventCluster,
+    EventClusterMember,
     EventEnrichment,
     EventLocation,
     EventSource,
@@ -429,6 +431,49 @@ class EventReadRepository:
             )
         )
         return int(total or 0)
+
+    async def cluster_of(self, event_id: uuid.UUID) -> EventCluster | None:
+        return await self.session.scalar(
+            select(EventCluster)
+            .join(EventClusterMember, EventClusterMember.cluster_id == EventCluster.id)
+            .where(EventClusterMember.event_id == event_id)
+        )
+
+    async def cluster_members(
+        self, cluster_id: uuid.UUID, *, exclude: uuid.UUID, limit: int
+    ) -> list[SummaryRow]:
+        """Other listed events in the cluster, newest first."""
+        statement = (
+            self._summary_select()
+            .join(EventClusterMember, EventClusterMember.event_id == Event.id)
+            .where(
+                EventClusterMember.cluster_id == cluster_id,
+                Event.id != exclude,
+                *self.conditions(EventQuery()),
+            )
+            .order_by(Event.occurred_at.desc(), Event.id.desc())
+            .limit(limit)
+        )
+        return [self._row(r) for r in await self.session.execute(statement)]
+
+    async def event_exists(self, event_id: uuid.UUID) -> bool:
+        found = await self.session.scalar(select(Event.id).where(Event.id == event_id))
+        return found is not None
+
+    async def sources_with_events(self, record_sources: Subquery) -> list[str]:
+        """Slugs of sources that first reported at least one listed event."""
+        statement = (
+            select(record_sources.c.source_slug)
+            .select_from(Event)
+            .join(
+                _Origin,
+                and_(_Origin.event_id == Event.id, _Origin.role == EventSourceRole.ORIGIN),
+            )
+            .join(record_sources, record_sources.c.record_id == _Origin.source_record_id)
+            .where(*self.conditions(EventQuery()))
+            .distinct()
+        )
+        return sorted(str(slug) for slug in await self.session.scalars(statement))
 
     async def histogram(
         self, query: EventQuery, *, origin: datetime, step: timedelta

@@ -109,6 +109,16 @@ describe("global search", () => {
     await userEvent.keyboard("{Enter}");
     expect(router.state.location.pathname).toBe("/replay");
   });
+
+  it("offers to search events for the typed words, keeping the global filters", async () => {
+    const { router } = renderRoutes(routes, "/finance?range=7d");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const input = await screen.findByRole("combobox", { name: "Search WorldNexus" });
+    await userEvent.type(input, "storm");
+    await userEvent.click(screen.getByRole("option", { name: /Search events for/ }));
+    expect(router.state.location.pathname).toBe("/live");
+    expect(router.state.location.search).toBe("?range=7d&q=storm");
+  });
 });
 
 describe("notifications", () => {

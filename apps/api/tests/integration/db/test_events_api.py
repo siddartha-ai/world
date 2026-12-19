@@ -10,7 +10,14 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.integration.db.factories import make_event, make_record, make_source
-from worldnexus.modules.events.models import Event, EventCategory, EventEnrichment, SeverityLevel
+from worldnexus.modules.events.models import (
+    Event,
+    EventCategory,
+    EventCluster,
+    EventClusterMember,
+    EventEnrichment,
+    SeverityLevel,
+)
 from worldnexus.modules.events.repository import CategoryRepository
 from worldnexus.modules.geo.repository import CountryRepository
 
@@ -348,3 +355,57 @@ async def test_stats_with_nothing_stored_are_zero(db_api_client: httpx2.AsyncCli
     assert data["events_detected"] == 0
     assert data["by_source"] == []
     assert all(b["count"] == 0 for b in data["timeline"]["buckets"])
+
+
+async def test_related_lists_other_reports_in_the_cluster(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    events = await _seed(session)
+    politics = await _category(session, "geopolitics")
+    cluster = EventCluster(
+        category_id=politics.id,
+        representative_event_id=events["protest"].id,
+        report_count=2,
+        first_occurred_at=T0,
+        first_seen_at=T0,
+        last_seen_at=T0,
+    )
+    session.add(cluster)
+    await session.flush()
+    for key in ("protest", "unplaced"):
+        session.add(EventClusterMember(cluster_id=cluster.id, event_id=events[key].id))
+    await session.flush()
+
+    response = await db_api_client.get(f"/api/v1/events/{events['protest'].id}/related")
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["cluster_id"] == str(cluster.id)
+    assert data["report_count"] == 2
+    assert [i["id"] for i in data["items"]] == [str(events["unplaced"].id)]
+    assert data["items"][0]["source"]["slug"] == "fixture-news"
+
+
+async def test_related_is_empty_for_an_ungrouped_event(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    events = await _seed(session)
+    data = (await db_api_client.get(f"/api/v1/events/{events['quake'].id}/related")).json()["data"]
+    assert data == {"cluster_id": None, "report_count": 1, "items": []}
+
+
+async def test_related_for_an_unknown_event_is_a_404(db_api_client: httpx2.AsyncClient) -> None:
+    response = await db_api_client.get(
+        "/api/v1/events/0190a000-0000-7000-8000-000000000000/related"
+    )
+    assert response.status_code == 404
+    assert response.json()["code"] == "event_not_found"
+
+
+async def test_sources_lists_only_sources_with_events(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    await _seed(session)
+    await make_source(session, slug="fixture-silent", name="Fixture silent")
+    response = await db_api_client.get("/api/v1/events/sources")
+    assert response.status_code == 200
+    assert [s["slug"] for s in response.json()["data"]] == ["fixture-news", "fixture-quakes"]

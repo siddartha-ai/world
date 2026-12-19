@@ -36,6 +36,8 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/events",
         "/api/v1/events/points",
         "/api/v1/events/stats",
+        "/api/v1/events/sources",
+        "/api/v1/events/{event_id}/related",
         "/api/v1/events/categories",
         "/api/v1/events/{event_id}",
         "/api/v1/events/{event_id}/sources",
