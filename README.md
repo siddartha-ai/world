@@ -87,6 +87,7 @@ git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
 cp .env.example .env        # then set your own local password in .env
 make dev                    # build and start db, redis, api, worker, beat, web; waits until healthy
+make dev-lan                # same, and lets your phone on the same Wi-Fi open the web app
 make migrate                # apply database migrations
 ```
 
@@ -95,6 +96,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services |
+| `make dev-lan` | Same as `make dev`, and lets phones on your Wi-Fi open the web app ([how](docs/development.md#opening-the-app-from-a-phone-on-the-same-wi-fi)) |
 | `make test` | Backend (Pytest, real PostGIS + Redis) and frontend (Vitest) tests |
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
