@@ -24,6 +24,7 @@ import {
 } from "@/features/system-status";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { safeExternalUrl } from "@/lib/url";
 
 const API_LINKS = [
   {
@@ -206,10 +207,11 @@ const providerColumns: DataTableColumn<ProviderStatus>[] = [
   {
     id: "license",
     header: "License",
-    cell: (p) =>
-      p.attribution.license_url ? (
+    cell: (p) => {
+      const licenseUrl = safeExternalUrl(p.attribution.license_url);
+      return licenseUrl ? (
         <a
-          href={p.attribution.license_url}
+          href={licenseUrl}
           target="_blank"
           rel="noreferrer"
           className="text-accent underline-offset-2 hover:underline"
@@ -218,7 +220,8 @@ const providerColumns: DataTableColumn<ProviderStatus>[] = [
         </a>
       ) : (
         p.attribution.license
-      ),
+      );
+    },
     hideBelow: "lg",
   },
 ];

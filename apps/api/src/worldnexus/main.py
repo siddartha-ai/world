@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from worldnexus import __version__
 from worldnexus.api import v1
+from worldnexus.api.body_limit import BodySizeLimitMiddleware
 from worldnexus.api.dependencies import AppResources
 from worldnexus.api.errors import register_exception_handlers
 from worldnexus.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ],
             allow_credentials=False,
         )
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=resolved.max_request_body_bytes)
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(v1.router)
