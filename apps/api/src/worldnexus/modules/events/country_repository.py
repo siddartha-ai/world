@@ -67,12 +67,15 @@ class CountryRepository:
         *,
         categories: Sequence[str] | None,
         limit: int,
+        offset: int = 0,
     ) -> list[uuid.UUID]:
         """Newest events first (by occurrence), optionally only in ``categories``."""
         statement = self._in_country(code, start, end).add_columns(Event.id)
         if categories is not None:
             statement = statement.where(EventCategory.slug.in_(list(categories)))
-        statement = statement.order_by(Event.occurred_at.desc(), Event.id).limit(limit)
+        statement = (
+            statement.order_by(Event.occurred_at.desc(), Event.id).offset(offset).limit(limit)
+        )
         return list((await self.session.scalars(statement)).all())
 
     async def daily_counts(

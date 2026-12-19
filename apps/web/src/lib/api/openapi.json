@@ -257,6 +257,22 @@
         "title": "ApiResponse[EventEvidence]",
         "type": "object"
       },
+      "ApiResponse_ImpactExpansion_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ImpactExpansion"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[ImpactExpansion]",
+        "type": "object"
+      },
       "ApiResponse_JobDetail_": {
         "properties": {
           "data": {
@@ -407,6 +423,26 @@
           "meta"
         ],
         "title": "ApiResponse[list[CountryOut]]",
+        "type": "object"
+      },
+      "ApiResponse_list_ImpactSeed__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactSeed"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[ImpactSeed]]",
         "type": "object"
       },
       "ApiResponse_list_ProviderStatus__": {
@@ -1818,6 +1854,316 @@
         ],
         "title": "HealthStatus",
         "type": "string"
+      },
+      "ImpactEdge": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "evaluated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated At"
+          },
+          "evidence_class": {
+            "description": "direct: a source states it; inferred: rules derived it from shared time, place, names or categories; hypothetical: a weak signal to check. Never a claim that one event caused another unless a quoted source says so.",
+            "enum": [
+              "direct",
+              "inferred",
+              "hypothetical"
+            ],
+            "title": "Evidence Class",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Correlation label, if a correlation",
+            "title": "Label"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Source text the edge rests on",
+            "title": "Quote"
+          },
+          "relation": {
+            "description": "located_in, mentions, a correlation relation type (infrastructure_disruption, ...) or a relationship-stage link type (shared_actor, ...)",
+            "title": "Relation",
+            "type": "string"
+          },
+          "source": {
+            "description": "Node id; for correlations the driver event",
+            "title": "Source",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceAttribution"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "target",
+          "relation",
+          "evidence_class",
+          "confidence",
+          "explanation",
+          "sources"
+        ],
+        "title": "ImpactEdge",
+        "type": "object"
+      },
+      "ImpactEventFacts": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "country_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Country Codes",
+            "type": "array"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "severity_level": {
+            "title": "Severity Level",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          }
+        },
+        "required": [
+          "event_id",
+          "category",
+          "subcategory",
+          "severity_level",
+          "status",
+          "occurred_at",
+          "last_seen_at",
+          "place_name",
+          "country_codes"
+        ],
+        "title": "ImpactEventFacts",
+        "type": "object"
+      },
+      "ImpactExpansion": {
+        "description": "One node's neighbourhood: the node, its neighbours and the edges to them.",
+        "properties": {
+          "center": {
+            "$ref": "#/components/schemas/ImpactNode"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as cursor for the next page, if any",
+            "title": "Next Cursor"
+          },
+          "nodes": {
+            "description": "Neighbours (the center is not repeated)",
+            "items": {
+              "$ref": "#/components/schemas/ImpactNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "total_neighbors": {
+            "description": "Neighbours available for this node",
+            "title": "Total Neighbors",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "center",
+          "nodes",
+          "edges",
+          "total_neighbors",
+          "next_cursor",
+          "generated_at"
+        ],
+        "title": "ImpactExpansion",
+        "type": "object"
+      },
+      "ImpactNode": {
+        "properties": {
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "entity_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For entity nodes",
+            "title": "Entity Type"
+          },
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactEventFacts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "description": "event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name> (names lower-cased)",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "entity",
+              "country",
+              "industry"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label"
+        ],
+        "title": "ImpactNode",
+        "type": "object"
+      },
+      "ImpactSeed": {
+        "properties": {
+          "correlations": {
+            "title": "Correlations",
+            "type": "integer"
+          },
+          "node": {
+            "$ref": "#/components/schemas/ImpactNode"
+          }
+        },
+        "required": [
+          "node",
+          "correlations"
+        ],
+        "title": "ImpactSeed",
+        "type": "object"
       },
       "JobDetail": {
         "properties": {
@@ -3453,6 +3799,158 @@
           }
         },
         "summary": "Claims and evidence for an event",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis/impact-graph/node": {
+      "get": {
+        "description": "An event returns all its (bounded) neighbours: countries, named organizations,\nplaces and industries, correlated and linked events. A country, entity or industry\nreturns a page of its events in the window, newest first; follow ``next_cursor``.\nEdges never claim that one event caused another unless a quoted source says so.",
+        "operationId": "impact_node_api_v1_analysis_impact_graph_node_get",
+        "parameters": [
+          {
+            "description": "event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name>",
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name>",
+              "maxLength": 400,
+              "minLength": 3,
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Event window, in days up to now",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "description": "Event window, in days up to now",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 15,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ImpactExpansion_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Expand one impact graph node",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis/impact-graph/seeds": {
+      "get": {
+        "description": "Events that occurred in the window, most active correlations first.",
+        "operationId": "impact_seeds_api_v1_analysis_impact_graph_seeds_get",
+        "parameters": [
+          {
+            "description": "Event window, in days up to now",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 90,
+              "description": "Event window, in days up to now",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_ImpactSeed__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Starting points for the impact graph",
         "tags": [
           "analysis"
         ]

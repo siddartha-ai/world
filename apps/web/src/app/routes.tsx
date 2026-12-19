@@ -8,6 +8,7 @@ import {
   CountryComparePage,
   CountryProfilePage,
   DevelopersPage,
+  ImpactGraphPage,
 } from "./pages";
 
 /*
@@ -22,6 +23,7 @@ const PAGES: Partial<Record<string, ReactNode>> = {
   developers: <DevelopersPage />,
   "ai-intelligence": <AnalystPage />,
   countries: <CountriesPage />,
+  "impact-graph": <ImpactGraphPage />,
 };
 
 function sectionRoute(id: string): RouteObject {
