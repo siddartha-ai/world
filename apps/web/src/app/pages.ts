@@ -32,3 +32,19 @@ export const CountryComparePage = lazy(() =>
 export const ImpactGraphPage = lazy(() =>
   import("@/features/impact-graph").then((m) => ({ default: m.ImpactGraphPage })),
 );
+
+export const ScenarioLabPage = lazy(() =>
+  import("@/features/scenario-lab").then((m) => ({ default: m.ScenarioLabPage })),
+);
+
+export const ScenarioBuilderPage = lazy(() =>
+  import("@/features/scenario-lab").then((m) => ({ default: m.ScenarioBuilderPage })),
+);
+
+export const SavedScenarioPage = lazy(() =>
+  import("@/features/scenario-lab").then((m) => ({ default: m.SavedScenarioPage })),
+);
+
+export const ReplayPage = lazy(() =>
+  import("@/features/replay").then((m) => ({ default: m.ReplayPage })),
+);

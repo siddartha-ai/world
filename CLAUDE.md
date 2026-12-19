@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph and the events read API with the 3D globe done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab and historical event replay done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules

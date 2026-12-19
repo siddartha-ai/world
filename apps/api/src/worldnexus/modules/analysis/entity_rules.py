@@ -123,6 +123,9 @@ INDUSTRIES: Final[Mapping[str, tuple[str, ...]]] = {
     "retail": (r"retail(ers)?", r"supermarkets?", r"consumer spending"),
 }  # fmt: skip
 
+# The industries the extractor recognises, also offered by the Scenario Lab (ADR-0032).
+INDUSTRY_NAMES: Final[tuple[str, ...]] = tuple(INDUSTRIES)
+
 # Words that look like names at a sentence start but are not.
 _STOP_NAMES: Final = frozenset(
     [

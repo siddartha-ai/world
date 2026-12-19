@@ -87,6 +87,11 @@ class EventSummary(BaseModel):
     location: PointOut | None = Field(description="The primary point, where the globe draws it")
     source: SourceOut | None = Field(description="The source of the record that created the event")
     source_url: str | None = Field(description="The original record's page at the source")
+    published_at: datetime | None = Field(
+        default=None,
+        description="When the source published the record that created the event (not when "
+        "the event occurred); null if the source gives no publication time",
+    )
 
 
 class PageInfo(BaseModel):
@@ -182,6 +187,59 @@ class EventDetail(EventSummary):
     source_records: list[SourceRecordOut]
 
 
+# --- timeline and replay (ADR-0033) -------------------------------------------------
+
+Coverage = Literal["covered", "partial", "not_covered", "unknown"]
+
+
+class TimelineBucket(BaseModel):
+    start: datetime
+    end: datetime
+    total: int
+    by_category: dict[str, int] = Field(description="Top-level category slug -> events")
+    coverage: Coverage = Field(
+        description="Whether connected sources were polled for this period: covered (all of "
+        "it), partial, not_covered (no source was asked, so missing events may not have been "
+        "fetched) or unknown (a source records no fetch windows)"
+    )
+
+
+class CoverageWindow(BaseModel):
+    start: datetime
+    end: datetime
+
+
+class SourceCoverageOut(BaseModel):
+    slug: str
+    name: str
+    windows: list[CoverageWindow] = Field(description="Merged fetch windows inside the period")
+    windowless: bool = Field(description="Some runs recorded no window; coverage unknown")
+
+
+class CategoryTotal(BaseModel):
+    category: str
+    events: int
+
+
+class EventTimeline(BaseModel):
+    """Event counts per time bucket by occurrence time, with ingestion coverage."""
+
+    start: datetime
+    end: datetime
+    bucket_seconds: int
+    total: int
+    by_category: list[CategoryTotal]
+    buckets: list[TimelineBucket]
+    earliest_event_at: datetime | None = Field(
+        description="Earliest occurrence time of any event matching the filters (any period)"
+    )
+    latest_event_at: datetime | None
+    sources: list[SourceCoverageOut]
+
+
+# --- dashboard stats ---------------------------------------------------------------
+
+
 class StatsWindow(BaseModel):
     start: datetime = Field(description="Counted events occurred at or after this time")
     end: datetime = Field(description="… and before this time")
@@ -201,14 +259,14 @@ class SourceCount(BaseModel):
     )
 
 
-class TimelineBucket(BaseModel):
+class StatsTimelineBucket(BaseModel):
     start: datetime
     count: int
 
 
-class Timeline(BaseModel):
+class StatsTimeline(BaseModel):
     bucket_seconds: int
-    buckets: list[TimelineBucket] = Field(
+    buckets: list[StatsTimelineBucket] = Field(
         description="Consecutive buckets covering the window, empty ones included"
     )
 
@@ -230,4 +288,4 @@ class EventStats(BaseModel):
     )
     by_category: list[EventCategoryCount]
     by_source: list[SourceCount]
-    timeline: Timeline
+    timeline: StatsTimeline

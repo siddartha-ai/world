@@ -42,6 +42,12 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/analysis/impact-graph/seeds",
         "/api/v1/analysis/impact-graph/node",
         "/api/v1/countries/{code}/profile",
+        "/api/v1/scenarios",
+        "/api/v1/events/timeline",
+        "/api/v1/events/export",
+        "/api/v1/scenarios/models",
+        "/api/v1/scenarios/run",
+        "/api/v1/scenarios/{scenario_id}",
     }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503", "default"} <= set(ready)

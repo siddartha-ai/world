@@ -33,10 +33,15 @@ analysis that always cites its sources.
 > the Global Impact Graph linking events to countries, organizations,
 > industries and each other with labelled evidence
 > ([impact-graph.md](docs/architecture/impact-graph.md)),
+> a Scenario Lab of transparent, deterministic what-if models whose results
+> are always labelled hypothetical
+> ([scenario-lab.md](docs/architecture/scenario-lab.md)),
+> a historical replay of stored events with a density timeline that marks
+> source polling gaps, globe playback, period comparison and CSV export
+> ([historical-replay.md](docs/architecture/historical-replay.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
-> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no general event API or
-> globe yet. See the [roadmap](docs/roadmap.md).
+> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 

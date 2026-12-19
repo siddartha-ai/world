@@ -402,3 +402,36 @@ class EventReadRepository:
             )
         )
         return int(total or 0)
+
+    async def histogram(
+        self, query: EventQuery, *, origin: datetime, step: timedelta
+    ) -> list[tuple[datetime, str, int]]:
+        """(bucket start, top-level category slug, events) for matching events, buckets of
+        ``step`` aligned to ``origin`` by occurrence time. Grouped in SQL."""
+        bucket = func.date_bin(step, Event.occurred_at, origin).label("bucket")
+        statement = (
+            select(bucket, _Category.slug, func.count())
+            .join(_Category, _Category.id == Event.category_id)
+            .where(*self.conditions(query))
+            .group_by(bucket, _Category.slug)
+            .order_by(bucket)
+        )
+        rows = await self.session.execute(statement)
+        return [(r[0], str(r[1]), int(r[2])) for r in rows]
+
+    async def occurred_bounds(self, query: EventQuery) -> tuple[datetime | None, datetime | None]:
+        """Earliest and latest occurrence time of matching events."""
+        row = (
+            await self.session.execute(
+                select(func.min(Event.occurred_at), func.max(Event.occurred_at)).where(
+                    *self.conditions(query)
+                )
+            )
+        ).one()
+        return row[0], row[1]
+
+    async def count(self, query: EventQuery) -> int:
+        total = await self.session.scalar(
+            select(func.count()).select_from(Event).where(*self.conditions(query))
+        )
+        return int(total or 0)

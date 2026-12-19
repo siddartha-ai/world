@@ -305,6 +305,22 @@
         "title": "ApiResponse[EventStats]",
         "type": "object"
       },
+      "ApiResponse_EventTimeline_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventTimeline"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventTimeline]",
+        "type": "object"
+      },
       "ApiResponse_ImpactExpansion_": {
         "properties": {
           "data": {
@@ -447,6 +463,70 @@
           "meta"
         ],
         "title": "ApiResponse[RetryResult]",
+        "type": "object"
+      },
+      "ApiResponse_SavedScenario_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SavedScenario"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[SavedScenario]",
+        "type": "object"
+      },
+      "ApiResponse_ScenarioCatalog_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ScenarioCatalog"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[ScenarioCatalog]",
+        "type": "object"
+      },
+      "ApiResponse_ScenarioPage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ScenarioPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[ScenarioPage]",
+        "type": "object"
+      },
+      "ApiResponse_ScenarioRun_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ScenarioRun"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[ScenarioRun]",
         "type": "object"
       },
       "ApiResponse_list_CategoryOut__": {
@@ -657,6 +737,52 @@
         "title": "AuthOut",
         "type": "object"
       },
+      "CaseResult": {
+        "properties": {
+          "case": {
+            "enum": [
+              "best",
+              "base",
+              "worst"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "description": "Metric -> one value per period",
+            "title": "Series",
+            "type": "object"
+          },
+          "summary": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MetricSummary"
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "case",
+          "parameters",
+          "series",
+          "summary"
+        ],
+        "title": "CaseResult",
+        "type": "object"
+      },
       "CategoryCount": {
         "properties": {
           "category": {
@@ -730,6 +856,24 @@
           "name"
         ],
         "title": "CategoryRef",
+        "type": "object"
+      },
+      "CategoryTotal": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "events"
+        ],
+        "title": "CategoryTotal",
         "type": "object"
       },
       "Citation": {
@@ -1675,6 +1819,26 @@
         "title": "CountryRefOut",
         "type": "object"
       },
+      "CoverageWindow": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "CoverageWindow",
+        "type": "object"
+      },
       "DependencyCheck": {
         "properties": {
           "latency_ms": {
@@ -1869,6 +2033,19 @@
               }
             ],
             "title": "Occurred Until"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
           },
           "severity": {
             "$ref": "#/components/schemas/SeverityOut"
@@ -2123,7 +2300,7 @@
             "type": "integer"
           },
           "timeline": {
-            "$ref": "#/components/schemas/Timeline"
+            "$ref": "#/components/schemas/StatsTimeline"
           },
           "window": {
             "$ref": "#/components/schemas/StatsWindow"
@@ -2217,6 +2394,19 @@
             ],
             "title": "Occurred Until"
           },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
+          },
           "severity": {
             "$ref": "#/components/schemas/SeverityOut"
           },
@@ -2278,6 +2468,88 @@
           "source_url"
         ],
         "title": "EventSummary",
+        "type": "object"
+      },
+      "EventTimeline": {
+        "description": "Event counts per time bucket by occurrence time, with ingestion coverage.",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryTotal"
+            },
+            "title": "By Category",
+            "type": "array"
+          },
+          "earliest_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Earliest occurrence time of any event matching the filters (any period)",
+            "title": "Earliest Event At"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "latest_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Event At"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCoverageOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "bucket_seconds",
+          "total",
+          "by_category",
+          "buckets",
+          "earliest_event_at",
+          "latest_event_at",
+          "sources"
+        ],
+        "title": "EventTimeline",
         "type": "object"
       },
       "EvidenceKind": {
@@ -2584,6 +2856,38 @@
         ],
         "title": "HealthStatus",
         "type": "string"
+      },
+      "HorizonSpec": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "integer"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "integer"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "integer"
+          },
+          "unit": {
+            "enum": [
+              "week",
+              "month"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "minimum",
+          "maximum",
+          "default"
+        ],
+        "title": "HorizonSpec",
+        "type": "object"
       },
       "ImpactEdge": {
         "properties": {
@@ -3279,6 +3583,73 @@
         "title": "LocationRole",
         "type": "string"
       },
+      "MetricSpec": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "worse_when": {
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Worse When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "description",
+          "worse_when"
+        ],
+        "title": "MetricSpec",
+        "type": "object"
+      },
+      "MetricSummary": {
+        "properties": {
+          "final": {
+            "title": "Final",
+            "type": "number"
+          },
+          "mean": {
+            "description": "Mean over periods 1..horizon",
+            "title": "Mean",
+            "type": "number"
+          },
+          "peak": {
+            "description": "The value furthest from zero",
+            "title": "Peak",
+            "type": "number"
+          },
+          "peak_period": {
+            "title": "Peak Period",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "peak",
+          "peak_period",
+          "final",
+          "mean"
+        ],
+        "title": "MetricSummary",
+        "type": "object"
+      },
       "OriginOut": {
         "properties": {
           "key": {
@@ -3345,6 +3716,114 @@
           "limit"
         ],
         "title": "PageInfo",
+        "type": "object"
+      },
+      "ParameterInput": {
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "description": "Favourable or unfavourable end of the plausible range",
+            "title": "Low",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "value",
+          "low",
+          "high"
+        ],
+        "title": "ParameterInput",
+        "type": "object"
+      },
+      "ParameterSpec": {
+        "properties": {
+          "default": {
+            "title": "Default",
+            "type": "number"
+          },
+          "default_high": {
+            "description": "Default high end of the plausible range",
+            "title": "Default High",
+            "type": "number"
+          },
+          "default_low": {
+            "description": "Default low end of the plausible range",
+            "title": "Default Low",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "shock",
+              "assumption"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "integer": {
+            "title": "Integer",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "step": {
+            "title": "Step",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "worse_when": {
+            "description": "Which end of the range the model treats as unfavourable",
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Worse When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "unit",
+          "description",
+          "minimum",
+          "maximum",
+          "default",
+          "default_low",
+          "default_high",
+          "step",
+          "worse_when",
+          "group",
+          "integer"
+        ],
+        "title": "ParameterSpec",
         "type": "object"
       },
       "PipelineHealth": {
@@ -4130,6 +4609,667 @@
         "title": "RetryResult",
         "type": "object"
       },
+      "SaveScenarioRequest": {
+        "properties": {
+          "country_codes": {
+            "description": "ISO 3166-1 alpha-2 codes the scenario is about (labels it and selects observations; does not change the numbers)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Country Codes",
+            "type": "array"
+          },
+          "horizon": {
+            "description": "Periods to simulate (the model's unit)",
+            "maximum": 520.0,
+            "minimum": 1.0,
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterInput"
+            },
+            "description": "Parameter key -> value and range; missing parameters take defaults",
+            "maxProperties": 32,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "model_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model Key",
+            "type": "string"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit for the model's latest version",
+            "title": "Model Version"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "model_key",
+          "horizon",
+          "name"
+        ],
+        "title": "SaveScenarioRequest",
+        "type": "object"
+      },
+      "SavedScenario": {
+        "properties": {
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioRef"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "hypothetical": {
+            "const": true,
+            "default": true,
+            "title": "Hypothetical",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "input_hash": {
+            "description": "SHA-256 of model, version, horizon and inputs",
+            "title": "Input Hash",
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterInput"
+            },
+            "description": "Every parameter, defaults filled in",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ScenarioModelSpec"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "reproduced": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Recomputing the stored inputs with the stored model version gave the stored results (null: that model version is no longer available)",
+            "title": "Reproduced"
+          },
+          "results": {
+            "$ref": "#/components/schemas/ScenarioResults"
+          },
+          "results_hash": {
+            "title": "Results Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "model",
+          "horizon",
+          "inputs",
+          "countries",
+          "industry",
+          "input_hash",
+          "results_hash",
+          "results",
+          "id",
+          "name",
+          "notes",
+          "created_at",
+          "reproduced"
+        ],
+        "title": "SavedScenario",
+        "type": "object"
+      },
+      "ScenarioCatalog": {
+        "properties": {
+          "industries": {
+            "description": "Industries a scenario can be about",
+            "items": {
+              "type": "string"
+            },
+            "title": "Industries",
+            "type": "array"
+          },
+          "models": {
+            "description": "The latest version of each model",
+            "items": {
+              "$ref": "#/components/schemas/ScenarioModelSpec"
+            },
+            "title": "Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "models",
+          "industries"
+        ],
+        "title": "ScenarioCatalog",
+        "type": "object"
+      },
+      "ScenarioListItem": {
+        "properties": {
+          "country_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Country Codes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "headline_base_peak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline Base Peak"
+          },
+          "headline_metric": {
+            "title": "Headline Metric",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          },
+          "model_title": {
+            "title": "Model Title",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "period_unit": {
+            "title": "Period Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "model_key",
+          "model_version",
+          "model_title",
+          "horizon",
+          "period_unit",
+          "country_codes",
+          "industry",
+          "headline_metric",
+          "headline_base_peak"
+        ],
+        "title": "ScenarioListItem",
+        "type": "object"
+      },
+      "ScenarioModelSpec": {
+        "description": "A deterministic scenario model: its parameters, outputs, assumptions and formulas.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "formulas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Formulas",
+            "type": "array"
+          },
+          "headline_metric": {
+            "title": "Headline Metric",
+            "type": "string"
+          },
+          "horizon": {
+            "$ref": "#/components/schemas/HorizonSpec"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricSpec"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterSpec"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "related_categories": {
+            "description": "Event categories shown next to the scenario as recorded observations",
+            "items": {
+              "type": "string"
+            },
+            "title": "Related Categories",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "title",
+          "summary",
+          "headline_metric",
+          "horizon",
+          "parameters",
+          "metrics",
+          "assumptions",
+          "formulas",
+          "related_categories"
+        ],
+        "title": "ScenarioModelSpec",
+        "type": "object"
+      },
+      "ScenarioPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ScenarioPage",
+        "type": "object"
+      },
+      "ScenarioRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "ScenarioRef",
+        "type": "object"
+      },
+      "ScenarioRequest": {
+        "properties": {
+          "country_codes": {
+            "description": "ISO 3166-1 alpha-2 codes the scenario is about (labels it and selects observations; does not change the numbers)",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Country Codes",
+            "type": "array"
+          },
+          "horizon": {
+            "description": "Periods to simulate (the model's unit)",
+            "maximum": 520.0,
+            "minimum": 1.0,
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterInput"
+            },
+            "description": "Parameter key -> value and range; missing parameters take defaults",
+            "maxProperties": 32,
+            "title": "Inputs",
+            "type": "object"
+          },
+          "model_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Model Key",
+            "type": "string"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omit for the model's latest version",
+            "title": "Model Version"
+          }
+        },
+        "required": [
+          "model_key",
+          "horizon"
+        ],
+        "title": "ScenarioRequest",
+        "type": "object"
+      },
+      "ScenarioResults": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseResult"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "headline_metric": {
+            "title": "Headline Metric",
+            "type": "string"
+          },
+          "period_unit": {
+            "enum": [
+              "week",
+              "month"
+            ],
+            "title": "Period Unit",
+            "type": "string"
+          },
+          "periods": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Periods",
+            "type": "array"
+          },
+          "sensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/SensitivityRow"
+            },
+            "title": "Sensitivity",
+            "type": "array"
+          }
+        },
+        "required": [
+          "periods",
+          "period_unit",
+          "headline_metric",
+          "cases",
+          "sensitivity"
+        ],
+        "title": "ScenarioResults",
+        "type": "object"
+      },
+      "ScenarioRun": {
+        "description": "A computed scenario. Always hypothetical: model output, not observed data.",
+        "properties": {
+          "countries": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioRef"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "hypothetical": {
+            "const": true,
+            "default": true,
+            "title": "Hypothetical",
+            "type": "boolean"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          },
+          "input_hash": {
+            "description": "SHA-256 of model, version, horizon and inputs",
+            "title": "Input Hash",
+            "type": "string"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ParameterInput"
+            },
+            "description": "Every parameter, defaults filled in",
+            "title": "Inputs",
+            "type": "object"
+          },
+          "model": {
+            "$ref": "#/components/schemas/ScenarioModelSpec"
+          },
+          "results": {
+            "$ref": "#/components/schemas/ScenarioResults"
+          },
+          "results_hash": {
+            "title": "Results Hash",
+            "type": "string"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "model",
+          "horizon",
+          "inputs",
+          "countries",
+          "industry",
+          "input_hash",
+          "results_hash",
+          "results"
+        ],
+        "title": "ScenarioRun",
+        "type": "object"
+      },
+      "SensitivityRow": {
+        "properties": {
+          "headline_at_high": {
+            "title": "Headline At High",
+            "type": "number"
+          },
+          "headline_at_low": {
+            "description": "Headline peak with the parameter at low",
+            "title": "Headline At Low",
+            "type": "number"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          },
+          "swing": {
+            "title": "Swing",
+            "type": "number"
+          }
+        },
+        "required": [
+          "parameter",
+          "low",
+          "high",
+          "headline_at_low",
+          "headline_at_high",
+          "swing"
+        ],
+        "title": "SensitivityRow",
+        "type": "object"
+      },
       "SeverityLevel": {
         "description": "Canonical severity, after the OASIS CAP 1.2 severity scale.\n\nWhen ``severity_normalized`` is known, the level must match its band\n(see ``SEVERITY_BANDS``); the database enforces the same rule.",
         "enum": [
@@ -4259,6 +5399,39 @@
           "last_seen_at"
         ],
         "title": "SourceCount",
+        "type": "object"
+      },
+      "SourceCoverageOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "windowless": {
+            "description": "Some runs recorded no window; coverage unknown",
+            "title": "Windowless",
+            "type": "boolean"
+          },
+          "windows": {
+            "description": "Merged fetch windows inside the period",
+            "items": {
+              "$ref": "#/components/schemas/CoverageWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "windows",
+          "windowless"
+        ],
+        "title": "SourceCoverageOut",
         "type": "object"
       },
       "SourceOut": {
@@ -4516,6 +5689,47 @@
         "title": "StageStatus",
         "type": "string"
       },
+      "StatsTimeline": {
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "Consecutive buckets covering the window, empty ones included",
+            "items": {
+              "$ref": "#/components/schemas/StatsTimelineBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bucket_seconds",
+          "buckets"
+        ],
+        "title": "StatsTimeline",
+        "type": "object"
+      },
+      "StatsTimelineBucket": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "count"
+        ],
+        "title": "StatsTimelineBucket",
+        "type": "object"
+      },
       "StatsWindow": {
         "properties": {
           "end": {
@@ -4538,43 +5752,48 @@
         "title": "StatsWindow",
         "type": "object"
       },
-      "Timeline": {
-        "properties": {
-          "bucket_seconds": {
-            "title": "Bucket Seconds",
-            "type": "integer"
-          },
-          "buckets": {
-            "description": "Consecutive buckets covering the window, empty ones included",
-            "items": {
-              "$ref": "#/components/schemas/TimelineBucket"
-            },
-            "title": "Buckets",
-            "type": "array"
-          }
-        },
-        "required": [
-          "bucket_seconds",
-          "buckets"
-        ],
-        "title": "Timeline",
-        "type": "object"
-      },
       "TimelineBucket": {
         "properties": {
-          "count": {
-            "title": "Count",
-            "type": "integer"
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Top-level category slug -> events",
+            "title": "By Category",
+            "type": "object"
+          },
+          "coverage": {
+            "description": "Whether connected sources were polled for this period: covered (all of it), partial, not_covered (no source was asked, so missing events may not have been fetched) or unknown (a source records no fetch windows)",
+            "enum": [
+              "covered",
+              "partial",
+              "not_covered",
+              "unknown"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
           },
           "start": {
             "format": "date-time",
             "title": "Start",
             "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "start",
-          "count"
+          "end",
+          "total",
+          "by_category",
+          "coverage"
         ],
         "title": "TimelineBucket",
         "type": "object"
@@ -5681,6 +6900,208 @@
         ]
       }
     },
+    "/api/v1/events/export": {
+      "get": {
+        "description": "Matching events as CSV, oldest first, at most 10,000 rows, with occurrence\nand publication times in separate columns and each row's source, license\nand attribution. `X-Total-Count` gives all matches; `X-Export-Truncated`\nsays whether rows were left out.",
+        "operationId": "export_events_api_v1_events_export_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "CSV, header row first"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Export events as CSV",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/events/points": {
       "get": {
         "description": "The newest matching events that have a usable primary point, as a GeoJSON\nFeatureCollection (coordinates `[lon, lat]`). `total` and `truncated` say\nwhether more events matched than were returned. Events whose point\nenrichment flagged as suspect (for example 0,0) are left out.",
@@ -6105,6 +7526,218 @@
         ]
       }
     },
+    "/api/v1/events/timeline": {
+      "get": {
+        "description": "Events per time bucket by **occurrence** time, by top-level category, for\n[start, end). Every bucket in the period is listed, empty ones too, with\nwhether connected sources were polled for it (`coverage`), so a gap in\nthe data is not mistaken for a quiet period.",
+        "operationId": "event_timeline_api_v1_events_timeline_get",
+        "parameters": [
+          {
+            "description": "Period start (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "description": "Period start (ISO 8601 with offset)",
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Period end, exclusive",
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "description": "Period end, exclusive",
+              "format": "date-time",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "Bucket size; omit to pick one (about 240)",
+            "in": "query",
+            "name": "bucket_seconds",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2678400,
+                  "minimum": 3600,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bucket size; omit to pick one (about 240)",
+              "title": "Bucket Seconds"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventTimeline_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Event counts over time",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/events/{event_id}": {
       "get": {
         "description": "An event with its locations, evidence and every source record that reports\nit, each with the source's license and attribution.",
@@ -6301,6 +7934,232 @@
         "summary": "Get one provider",
         "tags": [
           "providers"
+        ]
+      }
+    },
+    "/api/v1/scenarios": {
+      "get": {
+        "description": "Newest first; follow ``next_cursor``.",
+        "operationId": "list_scenarios_api_v1_scenarios_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ScenarioPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List saved scenarios",
+        "tags": [
+          "scenarios"
+        ]
+      },
+      "post": {
+        "description": "Computes and stores the scenario with its model version, assumptions, inputs and\ninput hash. Limited per client IP (``SCENARIO_RATE_LIMIT_PER_MINUTE``).",
+        "operationId": "save_scenario_api_v1_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SavedScenario_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Save a scenario",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/v1/scenarios/models": {
+      "get": {
+        "description": "The latest version of each model with its parameters (bounds, defaults, plausible\nranges), output metrics, assumptions and formulas, and the industries to choose from.",
+        "operationId": "scenario_models_api_v1_scenarios_models_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ScenarioCatalog_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List scenario models",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/v1/scenarios/run": {
+      "post": {
+        "description": "Runs the base, best and worst cases and a one-at-a-time sensitivity table. The\nresponse is marked ``hypothetical``; same inputs, same results.",
+        "operationId": "run_scenario_api_v1_scenarios_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ScenarioRun_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Compute a scenario without saving it",
+        "tags": [
+          "scenarios"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}": {
+      "get": {
+        "description": "The stored run. ``reproduced`` says whether recomputing its inputs with the stored\nmodel version gives the stored results.",
+        "operationId": "get_scenario_api_v1_scenarios__scenario_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SavedScenario_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Get a saved scenario",
+        "tags": [
+          "scenarios"
         ]
       }
     }

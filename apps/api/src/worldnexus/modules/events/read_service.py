@@ -45,9 +45,9 @@ from worldnexus.modules.events.read_schemas import (
     SourceCount,
     SourceOut,
     SourceRecordOut,
+    StatsTimeline,
+    StatsTimelineBucket,
     StatsWindow,
-    Timeline,
-    TimelineBucket,
 )
 from worldnexus.modules.events.repository import BoundingBox
 from worldnexus.modules.events.taxonomy import TAXONOMY, CategoryCode
@@ -246,6 +246,7 @@ def _summary(row: SummaryRow, context: _Context, *, full_description: bool = Fal
         location=location,
         source=_source_out(origin.source) if origin else None,
         source_url=origin.source_url if origin else None,
+        published_at=origin.published_at if origin else None,
     )
 
 
@@ -425,13 +426,13 @@ def bucket_size(span: timedelta) -> timedelta:
 
 def fill_timeline(
     start: datetime, end: datetime, size: timedelta, counts: Iterable[tuple[datetime, int]]
-) -> list[TimelineBucket]:
+) -> list[StatsTimelineBucket]:
     """Every bucket from ``start`` to ``end``, with zero for buckets nothing fell in."""
     by_start = {when.astimezone(UTC): n for when, n in counts}
-    buckets: list[TimelineBucket] = []
+    buckets: list[StatsTimelineBucket] = []
     when = start.astimezone(UTC)
     while when < end:
-        buckets.append(TimelineBucket(start=when, count=by_start.get(when, 0)))
+        buckets.append(StatsTimelineBucket(start=when, count=by_start.get(when, 0)))
         when += size
     return buckets
 
@@ -476,7 +477,7 @@ async def event_stats(
             for slug, n, seen in rows.by_source
             if slug in sources
         ],
-        timeline=Timeline(
+        timeline=StatsTimeline(
             bucket_seconds=int(size.total_seconds()),
             buckets=fill_timeline(start, end, size, rows.timeline),
         ),

@@ -136,13 +136,14 @@ their routes, services and tasks still arrive with their phase:
 | Module | Owns | Phase |
 |---|---|---|
 | `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
-| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages, GeoJSON points and dashboard stats, ADR-0029)**, timelines, spatial queries | 2 |
+| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages, GeoJSON points and dashboard stats, ADR-0029; replay timeline with source coverage and CSV export, ADR-0033, [historical-replay.md](historical-replay.md))**, spatial queries | 2 |
 | `news` | Articles, publishers, article ↔ event links | 3 |
 | `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
 | `weather` | Observations, forecasts, weather alerts | 4 |
 | `markets` | Instruments, indicators, time series | 5 |
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
 | `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md); evidence and source verification with independent origins, labels and claim history, ADR-0027, [evidence-verification.md](evidence-verification.md); cross-category event correlation with labels, explanations, expiry and a knowledge graph API and view, ADR-0028, [event-correlation.md](event-correlation.md); country intelligence profiles with sourced sections, timelines and comparison, ADR-0030, [country-profiles.md](country-profiles.md); the Global Impact Graph of events, countries, organizations and industries with evidence classes and progressive loading, ADR-0031, [impact-graph.md](impact-graph.md))** | 7 |
+| `scenarios` | Hypothetical what-if scenarios from deterministic, versioned models, kept apart from observations **(implemented: five models, best/base/worst cases, sensitivity, saved reproducible runs, ADR-0032, [scenario-lab.md](scenario-lab.md))** | 7 |
 | `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
