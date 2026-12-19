@@ -61,6 +61,154 @@
         "title": "AccessOut",
         "type": "object"
       },
+      "Answer": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "insufficient_evidence": {
+            "title": "Insufficient Evidence",
+            "type": "boolean"
+          },
+          "interpreted": {
+            "additionalProperties": true,
+            "title": "Interpreted",
+            "type": "object"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "model",
+              "search",
+              "no_evidence"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/AnswerSentence"
+            },
+            "title": "Sentences",
+            "type": "array"
+          }
+        },
+        "required": [
+          "question",
+          "mode",
+          "sentences",
+          "citations",
+          "limitations",
+          "insufficient_evidence",
+          "interpreted",
+          "model",
+          "prompt_version",
+          "fallback_reason",
+          "generated_at"
+        ],
+        "title": "Answer",
+        "type": "object"
+      },
+      "AnswerSentence": {
+        "properties": {
+          "citations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "fact",
+              "inference",
+              "source_quote",
+              "finding",
+              "notice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "kind"
+        ],
+        "title": "AnswerSentence",
+        "type": "object"
+      },
+      "ApiResponse_Answer_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Answer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[Answer]",
+        "type": "object"
+      },
       "ApiResponse_JobDetail_": {
         "properties": {
           "data": {
@@ -213,6 +361,32 @@
         "title": "ApiResponse[list[ProviderStatus]]",
         "type": "object"
       },
+      "AskRequest": {
+        "description": "A question for the AI analyst.",
+        "properties": {
+          "event_ids": {
+            "description": "Two event ids to explain how they relate; otherwise leave empty",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "question": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest",
+        "type": "object"
+      },
       "AttributionOut": {
         "properties": {
           "license": {
@@ -293,6 +467,90 @@
           "credentials_configured"
         ],
         "title": "AuthOut",
+        "type": "object"
+      },
+      "Citation": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instruction_like": {
+            "title": "Instruction Like",
+            "type": "boolean"
+          },
+          "passage_id": {
+            "format": "uuid",
+            "title": "Passage Id",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_record_id": {
+            "format": "uuid",
+            "title": "Source Record Id",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "id",
+          "passage_id",
+          "source_record_id",
+          "event_id",
+          "source_name",
+          "source_url",
+          "published_at",
+          "retrieved_at",
+          "excerpt",
+          "instruction_like"
+        ],
+        "title": "Citation",
         "type": "object"
       },
       "CountryOut": {
@@ -1644,6 +1902,49 @@
         "summary": "Retry a failed or dead job",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/analysis/ask": {
+      "post": {
+        "description": "Answers only from stored, current evidence passages. Every sentence that states\nsomething cites passages (P1, P2...) listed in ``citations`` with their source,\npublication and retrieval dates. ``mode`` says how it was answered: ``model``\n(configured language model, citations validated), ``search`` (no model: the best\npassages quoted) or ``no_evidence`` (nothing stored matches; nothing is guessed).",
+        "operationId": "ask_api_v1_analysis_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Answer_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Ask the AI analyst a question",
+        "tags": [
+          "analysis"
         ]
       }
     },
