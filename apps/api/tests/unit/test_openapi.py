@@ -38,6 +38,13 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/events/stats",
         "/api/v1/events/categories",
         "/api/v1/events/{event_id}",
+        "/api/v1/events/{event_id}/sources",
+        "/api/v1/countries/{code}",
+        "/api/v1/earthquakes",
+        "/api/v1/weather",
+        "/api/v1/news",
+        "/api/v1/stream/events",
+        "/api/v1/admin/usage",
         "/api/v1/countries/activity",
         "/api/v1/analysis/impact-graph/seeds",
         "/api/v1/analysis/impact-graph/node",
@@ -79,5 +86,26 @@ def test_web_client_snapshot_matches_the_api(offline_settings: Settings) -> None
     )
     if snapshot is None:
         pytest.skip("apps/web is not available here")
+    expected = json.loads(json.dumps(create_app(offline_settings).openapi()))
+    assert json.loads(snapshot.read_text()) == expected, "run `make api-client`"
+
+
+def test_sdk_snapshot_matches_the_api(offline_settings: Settings) -> None:
+    """The SDKs' committed OpenAPI snapshot is current (ADR-0036).
+
+    The TypeScript SDK's types are generated from it and the Python SDK's models
+    are checked against it. Fails after an API change until ``make api-client``
+    is run. Skipped where the SDKs are not mounted (inside the api container).
+    """
+    snapshot = next(
+        (
+            parent / "sdks/openapi.json"
+            for parent in Path(__file__).resolve().parents
+            if (parent / "sdks/openapi.json").is_file()
+        ),
+        None,
+    )
+    if snapshot is None:
+        pytest.skip("sdks/ is not available here")
     expected = json.loads(json.dumps(create_app(offline_settings).openapi()))
     assert json.loads(snapshot.read_text()) == expected, "run `make api-client`"

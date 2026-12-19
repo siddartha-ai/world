@@ -10,7 +10,8 @@ from pydantic import AwareDatetime
 from worldnexus.api.dependencies import DbSessionDep
 from worldnexus.api.responses import ApiResponse, envelope
 from worldnexus.core.errors import AppError
-from worldnexus.modules.events import read_service, replay
+from worldnexus.modules.events import feeds, read_service, replay
+from worldnexus.modules.events.feed_schemas import EventSources
 from worldnexus.modules.events.models import SeverityLevel
 from worldnexus.modules.events.read_schemas import (
     CategoryOut,
@@ -264,3 +265,13 @@ async def get_event(
     it, each with the source's license and attribution."""
     response.headers["Cache-Control"] = _SHORT_CACHE
     return envelope(await read_service.get_event(session, event_id))
+
+
+@router.get("/{event_id}/sources", summary="Sources of one event")
+async def get_event_sources(
+    event_id: uuid.UUID, session: DbSessionDep, response: Response
+) -> ApiResponse[EventSources]:
+    """Every stored source record that reports the event (origin first) and its
+    evidence links, with the distinct sources and their license and attribution."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    return envelope(await feeds.event_sources(session, event_id))

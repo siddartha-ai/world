@@ -109,6 +109,44 @@ services:
     <<: *backend
     command: ["celery", "-A", "worldnexus.workers.celery_app", "beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO"]
 
+  # Read-only MCP server for AI assistants (ADR-0035). Not started by `make dev`
+  # (profile "tools"): AI clients launch it with `docker compose run --rm -i mcp`,
+  # and `make test-mcp` / `make lint-mcp` run its checks.
+  mcp:
+    profiles: ["tools"]
+    build:
+      context: ./apps/mcp
+      dockerfile: ../../infra/docker/mcp.Dockerfile
+    image: worldnexus-mcp:dev
+    stdin_open: true
+    environment:
+      WORLDNEXUS_API_URL: ${WORLDNEXUS_API_URL:-http://api:8000}
+      WORLDNEXUS_API_KEY: ${WORLDNEXUS_API_KEY:-}
+    volumes:
+      - ./apps/mcp:/app
+
+  # Check the SDKs and CLI (ADR-0036): `make test-sdk`, `make lint-sdk`. Profile "tools",
+  # so `make dev` does not start them.
+  sdk-python:
+    profiles: ["tools"]
+    build:
+      context: ./sdks/python
+      dockerfile: ../../infra/docker/sdk-python.Dockerfile
+    image: worldnexus-sdk-python:dev
+    volumes:
+      - ./sdks:/sdks
+
+  sdk-typescript:
+    profiles: ["tools"]
+    build:
+      context: ./sdks/typescript
+      dockerfile: ../../infra/docker/sdk-typescript.Dockerfile
+    image: worldnexus-sdk-typescript:dev
+    volumes:
+      - ./sdks:/sdks
+      # Anonymous volume: keeps the container's Linux node_modules separate from the host's.
+      - /sdks/typescript/node_modules
+
   web:
     build:
       context: ./apps/web

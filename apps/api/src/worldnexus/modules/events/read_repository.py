@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from geoalchemy2 import Geometry
@@ -65,6 +66,8 @@ class EventQuery:
     start: datetime | None = None
     end: datetime | None = None
     bbox: BoundingBox | None = None
+    # Lower bound on the source's own severity value (earthquake magnitude, ADR-0034).
+    min_severity_native: Decimal | None = None
     statuses: Sequence[EventStatus] = (EventStatus.ACTIVE, EventStatus.RESOLVED)
     # Country filters were given but matched no known country: match nothing.
     match_nothing: bool = False
@@ -201,6 +204,8 @@ class EventReadRepository:
             conditions.append(Event.occurred_at < query.end)
         if query.bbox is not None:
             conditions.append(_bbox_condition(query.bbox))
+        if query.min_severity_native is not None:
+            conditions.append(Event.severity_native >= query.min_severity_native)
         return conditions
 
     # Any: the row is a heterogeneous tuple, read positionally by _row().
@@ -247,6 +252,28 @@ class EventReadRepository:
             derived_country_method=str(values[10]) if values[10] is not None else None,
             origin_record_id=values[11] if isinstance(values[11], uuid.UUID) else None,
         )
+
+    async def first_seen_after(
+        self,
+        query: EventQuery,
+        *,
+        after: tuple[datetime, uuid.UUID],
+        until: tuple[datetime, uuid.UUID] | None = None,
+        exclude: Sequence[uuid.UUID] = (),
+        limit: int,
+    ) -> list[SummaryRow]:
+        """Up to ``limit`` events with ``(first_seen_at, id)`` after ``after`` and at or
+        before ``until``, minus ``exclude``, oldest first: the event stream's feed
+        (ADR-0034)."""
+        key = tuple_(Event.first_seen_at, Event.id)
+        statement = self._summary_select().where(*self.conditions(query), key > tuple_(*after))
+        if until is not None:
+            statement = statement.where(key <= tuple_(*until))
+        if exclude:
+            statement = statement.where(Event.id.not_in(exclude))
+        statement = statement.order_by(Event.first_seen_at.asc(), Event.id.asc()).limit(limit)
+        rows = await self.session.execute(statement)
+        return [self._row(r) for r in rows]
 
     async def page(
         self, query: EventQuery, *, newest_first: bool, after: Cursor | None, limit: int

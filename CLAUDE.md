@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab and historical event replay done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Global Overview dashboard, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server and the Python/TypeScript SDKs with the `worldnexus` CLI done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -103,6 +103,8 @@ Update this line when the phase changes.
 | Backend unit + integration | Pytest | `apps/api/tests/{unit,integration}` |
 | Connector contract tests | Pytest + recorded fixtures | `apps/api/tests/fixtures/<source>/` |
 | Frontend unit/component | Vitest + Testing Library | `apps/web/tests`, or colocated `*.test.tsx` |
+| MCP server (protocol, stdio) | Pytest | `apps/mcp/tests` |
+| SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` |
 | End-to-end | Playwright | `e2e/` |
 
 - Integration tests use real PostGIS and Redis from `docker compose`, not mocks.
@@ -124,8 +126,11 @@ make dev                # build + start db, redis, api, web; waits for health ch
 make migrate            # alembic upgrade head
 make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
 make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead", ARGS=correlations)
+make apikey ARGS="create NAME"   # public API keys (ARGS=list, ARGS="revoke PREFIX")
+make test-mcp           # MCP server tests (apps/mcp); also make lint-mcp, make format-mcp
+make test-sdk           # SDK + CLI tests (sdks/); also make lint-sdk, make format-sdk
 make openapi            # print the OpenAPI document (JSON)
-make api-client         # regenerate the web app's API types from it (after API changes)
+make api-client         # regenerate the web app's and SDKs' API types from it (after API changes)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest
 make lint               # ruff check, ruff format --check, mypy strict; eslint, prettier --check, tsc
 make format             # ruff fix + format; prettier --write

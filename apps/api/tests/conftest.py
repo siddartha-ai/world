@@ -15,6 +15,14 @@ from worldnexus.core.settings import Settings
 _CONTAINER_ENV_EXAMPLE = Path("/workspace/.env.example")
 
 
+@pytest.fixture(autouse=True)
+def _no_public_rate_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests make many requests a minute from one client: switch the public API rate
+    limits off unless a test sets them (tests/integration/test_public_api_access.py)."""
+    monkeypatch.setenv("PUBLIC_API_RATE_LIMIT_PER_MINUTE", "0")
+    monkeypatch.setenv("API_KEY_RATE_LIMIT_PER_MINUTE", "0")
+
+
 @pytest.fixture
 def anyio_backend() -> str:
     """Run ``@pytest.mark.anyio`` tests on asyncio (the server's event loop)."""

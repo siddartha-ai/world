@@ -99,7 +99,8 @@ enforce attribution, rate limits and caching.
 ## 3. Containers (runtime processes)
 
 All backend processes run the **same Python package** (`worldnexus`) with
-different entry points. This is what makes it a monolith: one codebase, one
+different entry points (the optional `mcp` process is the exception: a small
+separate client package that talks to the API over HTTP). This is what makes it a monolith: one codebase, one
 version, one deployable image, several process roles.
 
 | Process | Entry point (planned) | Responsibility |
@@ -108,6 +109,7 @@ version, one deployable image, several process roles.
 | `worker` | `celery -A worldnexus.workers.celery_app worker -Q ingest,default` | Ingestion, normalization, enrichment, AI analysis jobs **(implemented: ingestion, ADR-0020)** |
 | `analysis-worker` | `celery -A worldnexus.workers.celery_app worker -Q analysis` | Intelligence processing pipeline and later AI jobs, isolated from ingestion **(implemented, ADR-0024)** |
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
+| `mcp` | `worldnexus-mcp` (separate package `apps/mcp`, stdio) | Optional read-only MCP server for AI assistants; a client of the public API with no database access, started by the assistant (compose profile `tools`) **(implemented, ADR-0035, [mcp.md](../api/mcp.md))** |
 | `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
@@ -136,7 +138,7 @@ their routes, services and tasks still arrive with their phase:
 | Module | Owns | Phase |
 |---|---|---|
 | `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
-| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages, GeoJSON points and dashboard stats, ADR-0029; replay timeline with source coverage and CSV export, ADR-0033, [historical-replay.md](historical-replay.md))**, spatial queries | 2 |
+| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages, GeoJSON points and dashboard stats, ADR-0029; replay timeline with source coverage and CSV export, ADR-0033, [historical-replay.md](historical-replay.md); earthquake, weather and news feeds and a server-sent event stream, ADR-0034, [public-api.md](../api/public-api.md))**, spatial queries | 2 |
 | `news` | Articles, publishers, article ↔ event links | 3 |
 | `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
 | `weather` | Observations, forecasts, weather alerts | 4 |
@@ -144,7 +146,7 @@ their routes, services and tasks still arrive with their phase:
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
 | `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md); evidence and source verification with independent origins, labels and claim history, ADR-0027, [evidence-verification.md](evidence-verification.md); cross-category event correlation with labels, explanations, expiry and a knowledge graph API and view, ADR-0028, [event-correlation.md](event-correlation.md); country intelligence profiles with sourced sections, timelines and comparison, ADR-0030, [country-profiles.md](country-profiles.md); the Global Impact Graph of events, countries, organizations and industries with evidence classes and progressive loading, ADR-0031, [impact-graph.md](impact-graph.md))** | 7 |
 | `scenarios` | Hypothetical what-if scenarios from deterministic, versioned models, kept apart from observations **(implemented: five models, best/base/worst cases, sensitivity, saved reproducible runs, ADR-0032, [scenario-lab.md](scenario-lab.md))** | 7 |
-| `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
+| `identity` | Users, API keys, roles (only once there is something to protect) **(implemented: optional public API keys, hashed, with per-key limits and revocation, ADR-0034, [public-api.md](../api/public-api.md))** | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
 
@@ -499,10 +501,15 @@ worldnexus/
 │   │   │   └── workers/     # Celery app and beat schedule
 │   │   ├── alembic/         # migrations (single history)
 │   │   └── tests/{unit,integration}/
+│   ├── mcp/                 # read-only MCP server over the public API (ADR-0035)
 │   └── web/                 # React + TypeScript + Vite frontend
 │       ├── src/{app,components/ui,features,lib,styles}/
 │       ├── public/
 │       └── tests/
+├── sdks/                    # client libraries over the public API (ADR-0036)
+│   ├── openapi.json         # API snapshot the SDKs are typed and tested against
+│   ├── python/              # `worldnexus-sdk` + the `worldnexus` CLI
+│   └── typescript/          # `worldnexus-sdk` (npm)
 ├── e2e/                     # Playwright end-to-end tests (whole-system)
 ├── docs/
 │   ├── architecture/        # this document and diagrams

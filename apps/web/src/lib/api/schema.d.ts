@@ -100,6 +100,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public API usage per day
+         * @description Requests per UTC day by client (anonymous or API key), route template and
+         *     status, newest day first. Counters are kept 40 days; health checks are not
+         *     counted. No IP addresses are stored.
+         */
+        get: operations["get_usage_api_v1_admin_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analysis/ask": {
         parameters: {
             query?: never;
@@ -257,6 +279,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/countries/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one country
+         * @description One ISO 3166-1 country. Its intelligence profile, built from stored events,
+         *     is at `/countries/{code}/profile`.
+         */
+        get: operations["get_country_api_v1_countries__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries/{code}/profile": {
         parameters: {
             query?: never;
@@ -271,6 +314,28 @@ export interface paths {
          *     is estimated, scored or rated.
          */
         get: operations["country_profile_api_v1_countries__code__profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/earthquakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List earthquakes
+         * @description Earthquake events with the magnitude, depth, review status and alerts the
+         *     seismic network reported. Magnitude, type and depth are as published by the
+         *     source (USGS); null when it gave none.
+         */
+        get: operations["list_earthquakes_api_v1_earthquakes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -434,6 +499,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/{event_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sources of one event
+         * @description Every stored source record that reports the event (origin first) and its
+         *     evidence links, with the distinct sources and their license and attribution.
+         */
+        get: operations["get_event_sources_api_v1_events__event_id__sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -466,6 +552,27 @@ export interface paths {
          * @description PostgreSQL and Redis both answer a real round trip (``SELECT 1`` and ``PING``).
          */
         get: operations["ready_api_v1_health_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/news": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List news-reported events
+         * @description Events reported by news and news-aggregator sources, each with a link to the
+         *     report (`source_url`). WorldNexus stores no article text; see `note`.
+         */
+        get: operations["list_news_api_v1_news_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -605,6 +712,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stream/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream newly stored events
+         * @description Server-sent events (`text/event-stream`) for events WorldNexus stores from now
+         *     on (or after `since`, or after `Last-Event-ID` when reconnecting). Each message
+         *     is `event: event`, an `id` to resume from and the event as JSON. A comment
+         *     line is sent when a poll finds nothing. The server closes the stream after
+         *     `STREAM_MAX_SECONDS`; reconnect with `Last-Event-ID`. Delivery is at least
+         *     once: de-duplicate by event id.
+         */
+        get: operations["stream_events_api_v1_stream_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List weather events
+         * @description Weather events with the daily values the source reported. Open-Meteo items
+         *     are model forecasts (`weather.forecast` is true), not observations or official
+         *     warnings.
+         */
+        get: operations["list_weather_api_v1_weather_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -679,9 +833,19 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[CountryOut] */
+        ApiResponse_CountryOut_: {
+            data: components["schemas"]["CountryOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[CountryProfile] */
         ApiResponse_CountryProfile_: {
             data: components["schemas"]["CountryProfile"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[EarthquakePage] */
+        ApiResponse_EarthquakePage_: {
+            data: components["schemas"]["EarthquakePage"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[EventCorrelationGraph] */
@@ -702,6 +866,11 @@ export interface components {
         /** ApiResponse[EventPage] */
         ApiResponse_EventPage_: {
             data: components["schemas"]["EventPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[EventSources] */
+        ApiResponse_EventSources_: {
+            data: components["schemas"]["EventSources"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[EventStats] */
@@ -732,6 +901,11 @@ export interface components {
         /** ApiResponse[Liveness] */
         ApiResponse_Liveness_: {
             data: components["schemas"]["Liveness"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[NewsPage] */
+        ApiResponse_NewsPage_: {
+            data: components["schemas"]["NewsPage"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[PipelineHealth] */
@@ -779,6 +953,11 @@ export interface components {
             data: components["schemas"]["ScenarioRun"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[WeatherPage] */
+        ApiResponse_WeatherPage_: {
+            data: components["schemas"]["WeatherPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[list[CategoryOut]] */
         ApiResponse_list_CategoryOut__: {
             /** Data */
@@ -795,6 +974,12 @@ export interface components {
         ApiResponse_list_CountryOut__: {
             /** Data */
             data: components["schemas"]["CountryOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[DayUsageOut]] */
+        ApiResponse_list_DayUsageOut__: {
+            /** Data */
+            data: components["schemas"]["DayUsageOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[ImpactSeed]] */
@@ -1011,6 +1196,21 @@ export interface components {
             status: string;
             /** Supporting Reports */
             supporting_reports: number | null;
+        };
+        /** ClientUsage */
+        ClientUsage: {
+            /**
+             * Client
+             * @description `anonymous` or `key:<prefix>`
+             */
+            client: string;
+            /**
+             * Name
+             * @description The API key's name, for keys
+             */
+            name: string | null;
+            /** Requests */
+            requests: number;
         };
         /** ConfidenceOut */
         ConfidenceOut: {
@@ -1289,6 +1489,34 @@ export interface components {
              */
             start: string;
         };
+        /** DayUsageOut */
+        DayUsageOut: {
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Clients */
+            clients: components["schemas"]["ClientUsage"][];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Errors
+             * @description Requests answered 5xx
+             */
+            errors: number;
+            /**
+             * Rate Limited
+             * @description Requests answered 429
+             */
+            rate_limited: number;
+            /** Requests */
+            requests: number;
+            /** Routes */
+            routes: components["schemas"]["RouteUsage"][];
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -1301,6 +1529,100 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** Earthquake */
+        Earthquake: {
+            category: components["schemas"]["CategoryRef"];
+            country: components["schemas"]["CountryRefOut"] | null;
+            /**
+             * Description
+             * @description At most 280 characters; see the detail endpoint
+             */
+            description: string | null;
+            earthquake: components["schemas"]["EarthquakeDetails"];
+            /** Id */
+            id: string;
+            /**
+             * Last Updated At
+             * Format: date-time
+             */
+            last_updated_at: string;
+            /** @description The primary point, where the globe draws it */
+            location: components["schemas"]["PointOut"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Occurred Until */
+            occurred_until: string | null;
+            /**
+             * Published At
+             * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
+             */
+            published_at?: string | null;
+            severity: components["schemas"]["SeverityOut"];
+            /** @description The source of the record that created the event */
+            source: components["schemas"]["SourceOut"] | null;
+            /**
+             * Source Url
+             * @description The original record's page at the source
+             */
+            source_url: string | null;
+            status: components["schemas"]["EventStatus"];
+            subcategory: components["schemas"]["CategoryRef"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * EarthquakeDetails
+         * @description Values the seismic network reported; null when it gave none.
+         */
+        EarthquakeDetails: {
+            /** Depth Km */
+            depth_km: number | null;
+            /** Felt Reports */
+            felt_reports: number | null;
+            /** Magnitude */
+            magnitude: number | null;
+            /**
+             * Magnitude Type
+             * @description e.g. `mww`, `ml`
+             */
+            magnitude_type: string | null;
+            /**
+             * Mmi
+             * @description Maximum estimated instrumental intensity
+             */
+            mmi: number | null;
+            /**
+             * Pager Alert
+             * @description USGS PAGER alert level, if issued
+             */
+            pager_alert: string | null;
+            /**
+             * Review Status
+             * @description `automatic` or `reviewed` (USGS)
+             */
+            review_status: string | null;
+            /** Significance */
+            significance: number | null;
+            /**
+             * Tsunami Flag
+             * @description The network's tsunami flag: a large ocean event, not a tsunami warning
+             */
+            tsunami_flag: boolean | null;
+        };
+        /** EarthquakePage */
+        EarthquakePage: {
+            /** Items */
+            items: components["schemas"]["Earthquake"][];
+            page: components["schemas"]["PageInfo"];
+            /**
+             * Sources
+             * @description Sources of the returned items
+             */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** EventCategoryCount */
         EventCategoryCount: {
@@ -1445,6 +1767,28 @@ export interface components {
          * @enum {string}
          */
         EventSourceRole: "origin" | "corroborating" | "update";
+        /**
+         * EventSources
+         * @description Where everything stored about one event came from.
+         */
+        EventSources: {
+            /** Event Id */
+            event_id: string;
+            /** Evidence */
+            evidence: components["schemas"]["EventEvidenceOut"][];
+            /**
+             * Source Records
+             * @description Origin record first
+             */
+            source_records: components["schemas"]["SourceRecordOut"][];
+            /**
+             * Sources
+             * @description Distinct sources, for attribution
+             */
+            sources: components["schemas"]["SourceOut"][];
+            /** Title */
+            title: string;
+        };
         /**
          * EventStats
          * @description Counts over stored events for the dashboard. Every number is a database
@@ -1957,6 +2301,13 @@ export interface components {
          * @enum {string}
          */
         LocationRole: "primary" | "origin" | "affected" | "mentioned";
+        /** MeasuredValue */
+        MeasuredValue: {
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number;
+        };
         /** MetricSpec */
         MetricSpec: {
             /** Description */
@@ -1989,6 +2340,25 @@ export interface components {
             peak: number;
             /** Peak Period */
             peak_period: number;
+        };
+        /**
+         * NewsPage
+         * @description Events reported by news and news-aggregator sources, each linking to its report.
+         */
+        NewsPage: {
+            /** Items */
+            items: components["schemas"]["EventSummary"][];
+            /**
+             * Note
+             * @description What these items are and are not
+             */
+            note: string;
+            page: components["schemas"]["PageInfo"];
+            /**
+             * Sources
+             * @description News and aggregator sources searched; show their attribution
+             */
+            sources: components["schemas"]["SourceOut"][];
         };
         /** OriginOut */
         OriginOut: {
@@ -2401,6 +2771,16 @@ export interface components {
             /** Requeued */
             requeued: number;
         };
+        /** RouteUsage */
+        RouteUsage: {
+            /** Requests */
+            requests: number;
+            /**
+             * Route
+             * @description Method and route template
+             */
+            route: string;
+        };
         /** SaveScenarioRequest */
         SaveScenarioRequest: {
             /**
@@ -2769,6 +3149,12 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+            /**
+             * Source Type
+             * @description primary (the authority that measures it), official, news, aggregator (re-publishes others' reports) or unknown (ADR-0027)
+             * @default unknown
+             */
+            source_type: string;
             /** Terms Url */
             terms_url: string | null;
         };
@@ -2923,6 +3309,78 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** WeatherDetails */
+        WeatherDetails: {
+            /**
+             * Forecast
+             * @description True for model forecasts (Open-Meteo): not observations or warnings
+             */
+            forecast: boolean;
+            /**
+             * Variables
+             * @description Daily values the source reported, by variable name
+             */
+            variables: {
+                [key: string]: components["schemas"]["MeasuredValue"];
+            };
+            /** Wmo Weather Code */
+            wmo_weather_code: number | null;
+        };
+        /** WeatherEvent */
+        WeatherEvent: {
+            category: components["schemas"]["CategoryRef"];
+            country: components["schemas"]["CountryRefOut"] | null;
+            /**
+             * Description
+             * @description At most 280 characters; see the detail endpoint
+             */
+            description: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Last Updated At
+             * Format: date-time
+             */
+            last_updated_at: string;
+            /** @description The primary point, where the globe draws it */
+            location: components["schemas"]["PointOut"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Occurred Until */
+            occurred_until: string | null;
+            /**
+             * Published At
+             * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
+             */
+            published_at?: string | null;
+            severity: components["schemas"]["SeverityOut"];
+            /** @description The source of the record that created the event */
+            source: components["schemas"]["SourceOut"] | null;
+            /**
+             * Source Url
+             * @description The original record's page at the source
+             */
+            source_url: string | null;
+            status: components["schemas"]["EventStatus"];
+            subcategory: components["schemas"]["CategoryRef"] | null;
+            /** Title */
+            title: string;
+            weather: components["schemas"]["WeatherDetails"];
+        };
+        /** WeatherPage */
+        WeatherPage: {
+            /** Items */
+            items: components["schemas"]["WeatherEvent"][];
+            page: components["schemas"]["PageInfo"];
+            /**
+             * Sources
+             * @description Sources of the returned items
+             */
+            sources: components["schemas"]["SourceOut"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -2936,6 +3394,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -2973,6 +3433,8 @@ export interface operations {
                 limit?: number;
             };
             header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -3005,6 +3467,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
                 authorization?: string | null;
             };
             path?: never;
@@ -3037,6 +3501,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -3071,6 +3537,8 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
                 authorization?: string | null;
             };
             path: {
@@ -3101,10 +3569,50 @@ export interface operations {
             };
         };
     };
+    get_usage_api_v1_admin_usage_get: {
+        parameters: {
+            query?: {
+                /** @description UTC days, ending today */
+                days?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_DayUsageOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     ask_api_v1_analysis_ask_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3143,7 +3651,10 @@ export interface operations {
                 /** @description Also return expired and switched-off correlations */
                 include_stale?: boolean;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 event_id: string;
             };
@@ -3175,7 +3686,10 @@ export interface operations {
     event_evidence_api_v1_analysis_events__event_id__evidence_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 event_id: string;
             };
@@ -3214,7 +3728,10 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3248,7 +3765,10 @@ export interface operations {
                 days?: number;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3278,7 +3798,10 @@ export interface operations {
     list_countries_api_v1_countries_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3311,7 +3834,10 @@ export interface operations {
                 /** @description Window length, in days up to now */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3338,13 +3864,52 @@ export interface operations {
             };
         };
     };
+    get_country_api_v1_countries__code__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path: {
+                /** @description ISO 3166-1 alpha-2 or alpha-3 code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CountryOut_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     country_profile_api_v1_countries__code__profile_get: {
         parameters: {
             query?: {
                 /** @description Window length, in days up to now */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 /** @description ISO 3166-1 code */
                 code: string;
@@ -3360,6 +3925,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_CountryProfile_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_earthquakes_api_v1_earthquakes_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                /** @description Lowest magnitude to include */
+                min_magnitude?: number | string | null;
+                /** @description By occurrence time */
+                sort?: "newest" | "oldest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EarthquakePage_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
@@ -3398,7 +4017,10 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3428,7 +4050,10 @@ export interface operations {
     list_categories_api_v1_events_categories_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3475,7 +4100,10 @@ export interface operations {
                 /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
                 bbox?: string | null;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3523,7 +4151,10 @@ export interface operations {
                 bbox?: string | null;
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3570,7 +4201,10 @@ export interface operations {
                 /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
                 bbox?: string | null;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3619,7 +4253,10 @@ export interface operations {
                 /** @description Bucket size; omit to pick one (about 240) */
                 bucket_seconds?: number | null;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3649,7 +4286,10 @@ export interface operations {
     get_event_api_v1_events__event_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 event_id: string;
             };
@@ -3664,6 +4304,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_EventDetail_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_event_sources_api_v1_events__event_id__sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventSources_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
@@ -3747,10 +4422,67 @@ export interface operations {
             };
         };
     };
+    list_news_api_v1_news_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                /** @description By occurrence time */
+                sort?: "newest" | "oldest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_NewsPage_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_providers_api_v1_providers_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3780,7 +4512,10 @@ export interface operations {
     get_provider_api_v1_providers__slug__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 slug: string;
             };
@@ -3815,7 +4550,10 @@ export interface operations {
                 limit?: number;
                 cursor?: string | null;
             };
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3845,7 +4583,10 @@ export interface operations {
     save_scenario_api_v1_scenarios_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3879,7 +4620,10 @@ export interface operations {
     scenario_models_api_v1_scenarios_models_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3909,7 +4653,10 @@ export interface operations {
     run_scenario_api_v1_scenarios_run_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3943,7 +4690,10 @@ export interface operations {
     get_scenario_api_v1_scenarios__scenario_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
             path: {
                 scenario_id: string;
             };
@@ -3958,6 +4708,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_SavedScenario_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    stream_events_api_v1_stream_events_get: {
+        parameters: {
+            query?: {
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Also send events first stored after this time (at most 24 h ago) */
+                since?: string | null;
+            };
+            header?: {
+                /** @description Resume after this stream position */
+                "last-event-id"?: string | null;
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `text/event-stream`: `event: event` messages whose data is an EventSummary and whose id is the stream position */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_weather_api_v1_weather_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                /** @description By occurrence time */
+                sort?: "newest" | "oldest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_WeatherPage_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
