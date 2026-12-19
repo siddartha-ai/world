@@ -21,6 +21,7 @@ So far those modules have `models.py` and `repository.py`, plus:
 | `markets` | 5 | |
 | `cyber` | 6 | |
 | `analysis` | 7 | summaries, claims, evidence + repositories |
+| `scenarios` | 7 | Scenario Lab: deterministic models (`engine.py`, `library.py`), `scenarios_scenario`, service and `router.py` (`/scenarios`) ([ADR-0032](../../../../../docs/decisions/0032-scenario-lab.md)) |
 | `identity` | 8 | `identity_user` + repository |
 
 Schema reference and ER diagram: [docs/architecture/database.md](../../../../../docs/architecture/database.md).

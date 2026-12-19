@@ -448,6 +448,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List saved scenarios
+         * @description Newest first; follow ``next_cursor``.
+         */
+        get: operations["list_scenarios_api_v1_scenarios_get"];
+        put?: never;
+        /**
+         * Save a scenario
+         * @description Computes and stores the scenario with its model version, assumptions, inputs and
+         *     input hash. Limited per client IP (``SCENARIO_RATE_LIMIT_PER_MINUTE``).
+         */
+        post: operations["save_scenario_api_v1_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List scenario models
+         * @description The latest version of each model with its parameters (bounds, defaults, plausible
+         *     ranges), output metrics, assumptions and formulas, and the industries to choose from.
+         */
+        get: operations["scenario_models_api_v1_scenarios_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute a scenario without saving it
+         * @description Runs the base, best and worst cases and a one-at-a-time sensitivity table. The
+         *     response is marked ``hypothetical``; same inputs, same results.
+         */
+        post: operations["run_scenario_api_v1_scenarios_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a saved scenario
+         * @description The stored run. ``reproduced`` says whether recomputing its inputs with the stored
+         *     model version gives the stored results.
+         */
+        get: operations["get_scenario_api_v1_scenarios__scenario_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -592,6 +680,26 @@ export interface components {
             data: components["schemas"]["RetryResult"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[SavedScenario] */
+        ApiResponse_SavedScenario_: {
+            data: components["schemas"]["SavedScenario"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[ScenarioCatalog] */
+        ApiResponse_ScenarioCatalog_: {
+            data: components["schemas"]["ScenarioCatalog"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[ScenarioPage] */
+        ApiResponse_ScenarioPage_: {
+            data: components["schemas"]["ScenarioPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[ScenarioRun] */
+        ApiResponse_ScenarioRun_: {
+            data: components["schemas"]["ScenarioRun"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[list[CategoryOut]] */
         ApiResponse_list_CategoryOut__: {
             /** Data */
@@ -664,6 +772,29 @@ export interface components {
             kind: components["schemas"]["AuthKind"];
             /** Required */
             required: boolean;
+        };
+        /** CaseResult */
+        CaseResult: {
+            /**
+             * Case
+             * @enum {string}
+             */
+            case: "best" | "base" | "worst";
+            /** Parameters */
+            parameters: {
+                [key: string]: number;
+            };
+            /**
+             * Series
+             * @description Metric -> one value per period
+             */
+            series: {
+                [key: string]: number[];
+            };
+            /** Summary */
+            summary: {
+                [key: string]: components["schemas"]["MetricSummary"];
+            };
         };
         /** CategoryCount */
         CategoryCount: {
@@ -1342,6 +1473,20 @@ export interface components {
          * @enum {string}
          */
         HealthStatus: "disabled" | "not_configured" | "unknown" | "healthy" | "degraded" | "down" | "rate_limited";
+        /** HorizonSpec */
+        HorizonSpec: {
+            /** Default */
+            default: number;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "week" | "month";
+        };
         /** ImpactEdge */
         ImpactEdge: {
             /** Confidence */
@@ -1623,6 +1768,39 @@ export interface components {
          * @enum {string}
          */
         LocationRole: "primary" | "origin" | "affected" | "mentioned";
+        /** MetricSpec */
+        MetricSpec: {
+            /** Description */
+            description: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Worse When
+             * @enum {string}
+             */
+            worse_when: "higher" | "lower";
+        };
+        /** MetricSummary */
+        MetricSummary: {
+            /** Final */
+            final: number;
+            /**
+             * Mean
+             * @description Mean over periods 1..horizon
+             */
+            mean: number;
+            /**
+             * Peak
+             * @description The value furthest from zero
+             */
+            peak: number;
+            /** Peak Period */
+            peak_period: number;
+        };
         /** OriginOut */
         OriginOut: {
             /** Key */
@@ -1643,6 +1821,60 @@ export interface components {
              * @description Pass as `cursor` to get the next page; null on the last page
              */
             next_cursor: string | null;
+        };
+        /** ParameterInput */
+        ParameterInput: {
+            /** High */
+            high: number;
+            /**
+             * Low
+             * @description Favourable or unfavourable end of the plausible range
+             */
+            low: number;
+            /** Value */
+            value: number;
+        };
+        /** ParameterSpec */
+        ParameterSpec: {
+            /** Default */
+            default: number;
+            /**
+             * Default High
+             * @description Default high end of the plausible range
+             */
+            default_high: number;
+            /**
+             * Default Low
+             * @description Default low end of the plausible range
+             */
+            default_low: number;
+            /** Description */
+            description: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "shock" | "assumption";
+            /** Integer */
+            integer: boolean;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Maximum */
+            maximum: number;
+            /** Minimum */
+            minimum: number;
+            /** Step */
+            step: number;
+            /** Unit */
+            unit: string;
+            /**
+             * Worse When
+             * @description Which end of the range the model treats as unfavourable
+             * @enum {string}
+             */
+            worse_when: "higher" | "lower";
         };
         /**
          * PipelineHealth
@@ -1979,6 +2211,280 @@ export interface components {
         RetryResult: {
             /** Requeued */
             requeued: number;
+        };
+        /** SaveScenarioRequest */
+        SaveScenarioRequest: {
+            /**
+             * Country Codes
+             * @description ISO 3166-1 alpha-2 codes the scenario is about (labels it and selects observations; does not change the numbers)
+             */
+            country_codes?: string[];
+            /**
+             * Horizon
+             * @description Periods to simulate (the model's unit)
+             */
+            horizon: number;
+            /** Industry */
+            industry?: string | null;
+            /**
+             * Inputs
+             * @description Parameter key -> value and range; missing parameters take defaults
+             */
+            inputs?: {
+                [key: string]: components["schemas"]["ParameterInput"];
+            };
+            /** Model Key */
+            model_key: string;
+            /**
+             * Model Version
+             * @description Omit for the model's latest version
+             */
+            model_version?: number | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SavedScenario */
+        SavedScenario: {
+            /** Countries */
+            countries: components["schemas"]["ScenarioRef"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Horizon */
+            horizon: number;
+            /**
+             * Hypothetical
+             * @default true
+             * @constant
+             */
+            hypothetical: true;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Industry */
+            industry: string | null;
+            /**
+             * Input Hash
+             * @description SHA-256 of model, version, horizon and inputs
+             */
+            input_hash: string;
+            /**
+             * Inputs
+             * @description Every parameter, defaults filled in
+             */
+            inputs: {
+                [key: string]: components["schemas"]["ParameterInput"];
+            };
+            model: components["schemas"]["ScenarioModelSpec"];
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Reproduced
+             * @description Recomputing the stored inputs with the stored model version gave the stored results (null: that model version is no longer available)
+             */
+            reproduced: boolean | null;
+            results: components["schemas"]["ScenarioResults"];
+            /** Results Hash */
+            results_hash: string;
+        };
+        /** ScenarioCatalog */
+        ScenarioCatalog: {
+            /**
+             * Industries
+             * @description Industries a scenario can be about
+             */
+            industries: string[];
+            /**
+             * Models
+             * @description The latest version of each model
+             */
+            models: components["schemas"]["ScenarioModelSpec"][];
+        };
+        /** ScenarioListItem */
+        ScenarioListItem: {
+            /** Country Codes */
+            country_codes: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Headline Base Peak */
+            headline_base_peak: number | null;
+            /** Headline Metric */
+            headline_metric: string;
+            /** Horizon */
+            horizon: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Industry */
+            industry: string | null;
+            /** Model Key */
+            model_key: string;
+            /** Model Title */
+            model_title: string;
+            /** Model Version */
+            model_version: number;
+            /** Name */
+            name: string;
+            /** Period Unit */
+            period_unit: string;
+        };
+        /**
+         * ScenarioModelSpec
+         * @description A deterministic scenario model: its parameters, outputs, assumptions and formulas.
+         */
+        ScenarioModelSpec: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Formulas */
+            formulas: string[];
+            /** Headline Metric */
+            headline_metric: string;
+            horizon: components["schemas"]["HorizonSpec"];
+            /** Key */
+            key: string;
+            /** Metrics */
+            metrics: components["schemas"]["MetricSpec"][];
+            /** Parameters */
+            parameters: components["schemas"]["ParameterSpec"][];
+            /**
+             * Related Categories
+             * @description Event categories shown next to the scenario as recorded observations
+             */
+            related_categories: string[];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
+        /** ScenarioPage */
+        ScenarioPage: {
+            /** Items */
+            items: components["schemas"]["ScenarioListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ScenarioRef */
+        ScenarioRef: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** ScenarioRequest */
+        ScenarioRequest: {
+            /**
+             * Country Codes
+             * @description ISO 3166-1 alpha-2 codes the scenario is about (labels it and selects observations; does not change the numbers)
+             */
+            country_codes?: string[];
+            /**
+             * Horizon
+             * @description Periods to simulate (the model's unit)
+             */
+            horizon: number;
+            /** Industry */
+            industry?: string | null;
+            /**
+             * Inputs
+             * @description Parameter key -> value and range; missing parameters take defaults
+             */
+            inputs?: {
+                [key: string]: components["schemas"]["ParameterInput"];
+            };
+            /** Model Key */
+            model_key: string;
+            /**
+             * Model Version
+             * @description Omit for the model's latest version
+             */
+            model_version?: number | null;
+        };
+        /** ScenarioResults */
+        ScenarioResults: {
+            /** Cases */
+            cases: components["schemas"]["CaseResult"][];
+            /** Headline Metric */
+            headline_metric: string;
+            /**
+             * Period Unit
+             * @enum {string}
+             */
+            period_unit: "week" | "month";
+            /** Periods */
+            periods: number[];
+            /** Sensitivity */
+            sensitivity: components["schemas"]["SensitivityRow"][];
+        };
+        /**
+         * ScenarioRun
+         * @description A computed scenario. Always hypothetical: model output, not observed data.
+         */
+        ScenarioRun: {
+            /** Countries */
+            countries: components["schemas"]["ScenarioRef"][];
+            /** Disclaimer */
+            disclaimer: string;
+            /** Horizon */
+            horizon: number;
+            /**
+             * Hypothetical
+             * @default true
+             * @constant
+             */
+            hypothetical: true;
+            /** Industry */
+            industry: string | null;
+            /**
+             * Input Hash
+             * @description SHA-256 of model, version, horizon and inputs
+             */
+            input_hash: string;
+            /**
+             * Inputs
+             * @description Every parameter, defaults filled in
+             */
+            inputs: {
+                [key: string]: components["schemas"]["ParameterInput"];
+            };
+            model: components["schemas"]["ScenarioModelSpec"];
+            results: components["schemas"]["ScenarioResults"];
+            /** Results Hash */
+            results_hash: string;
+        };
+        /** SensitivityRow */
+        SensitivityRow: {
+            /** Headline At High */
+            headline_at_high: number;
+            /**
+             * Headline At Low
+             * @description Headline peak with the parameter at low
+             */
+            headline_at_low: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Parameter */
+            parameter: string;
+            /** Swing */
+            swing: number;
         };
         /**
          * SeverityLevel
@@ -2862,6 +3368,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ProviderStatus_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_scenarios_api_v1_scenarios_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ScenarioPage_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    save_scenario_api_v1_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveScenarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_SavedScenario_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    scenario_models_api_v1_scenarios_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ScenarioCatalog_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    run_scenario_api_v1_scenarios_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ScenarioRun_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_scenario_api_v1_scenarios__scenario_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_SavedScenario_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
