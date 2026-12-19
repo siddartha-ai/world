@@ -71,8 +71,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             CORSMiddleware,
             allow_origins=resolved.cors_allow_origins,
             allow_methods=["GET"],
-            allow_headers=[REQUEST_ID_HEADER],
-            expose_headers=[REQUEST_ID_HEADER],
+            allow_headers=[REQUEST_ID_HEADER, "X-API-Key", "Last-Event-ID"],
+            expose_headers=[
+                REQUEST_ID_HEADER,
+                "RateLimit-Limit",
+                "RateLimit-Remaining",
+                "RateLimit-Reset",
+                "Retry-After",
+            ],
             allow_credentials=False,
         )
     app.add_middleware(RequestContextMiddleware)

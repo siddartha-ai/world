@@ -39,6 +39,7 @@ Template: [0000-template.md](0000-template.md).
 | [0031](0031-global-impact-graph.md) | Global Impact Graph | Accepted |
 | [0032](0032-scenario-lab.md) | Scenario Lab with deterministic, versioned models | Accepted |
 | [0033](0033-historical-replay.md) | Historical event replay from stored events | Accepted |
+| [0034](0034-public-rest-api.md) | Public REST API: feeds, event stream, API keys and usage limits | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

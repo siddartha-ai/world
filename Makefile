@@ -8,7 +8,7 @@ WEB_RUN := $(COMPOSE) run --rm --no-deps web
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
-	format format-api format-web openapi api-client check-env ingest analyze test-live record-fixtures
+	format format-api format-web openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -75,6 +75,9 @@ ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or
 
 analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead", ARGS=evaluate)
 	$(API_RUN) python -m worldnexus.analyze $(if $(ARGS),$(ARGS),run)
+
+apikey: migrate ## Manage public API keys: make apikey ARGS="create my-app" (or ARGS=list, ARGS="revoke PREFIX")
+	$(API_RUN) python -m worldnexus.apikeys $(if $(ARGS),$(ARGS),list)
 
 test-live: check-env ## Optional: one real request to each provider (needs internet; spends quota)
 	$(API_RUN) pytest tests/live --run-live

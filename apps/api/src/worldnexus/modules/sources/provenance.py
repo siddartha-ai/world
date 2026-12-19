@@ -26,6 +26,7 @@ class SourceSummary:
     attribution: str
     homepage_url: str | None
     terms_url: str | None
+    source_type: str = "unknown"  # primary | official | news | aggregator | unknown (ADR-0027)
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,7 @@ def _summary(source: Source) -> SourceSummary:
         attribution=source.attribution,
         homepage_url=source.homepage_url,
         terms_url=source.terms_url,
+        source_type=source.source_type,
     )
 
 
@@ -78,10 +80,14 @@ class ProvenanceRepository:
             .where(Source.slug.in_(slugs), SourceRecord.status == RecordStatus.VALID)
         )
 
-    async def sources(self, slugs: Sequence[str] | None = None) -> Sequence[Source]:
+    async def sources(
+        self, slugs: Sequence[str] | None = None, *, types: Sequence[str] | None = None
+    ) -> Sequence[Source]:
         statement = select(Source).order_by(Source.name)
         if slugs is not None:
             statement = statement.where(Source.slug.in_(slugs))
+        if types is not None:
+            statement = statement.where(Source.source_type.in_(types))
         return (await self.session.scalars(statement)).all()
 
 
@@ -117,3 +123,8 @@ async def source_summaries(
 ) -> list[SourceSummary]:
     """Registered sources (all, or those in ``slugs``), sorted by name."""
     return [_summary(s) for s in await ProvenanceRepository(session).sources(slugs)]
+
+
+async def sources_of_types(session: AsyncSession, types: Sequence[str]) -> list[SourceSummary]:
+    """Registered sources whose source type is one of ``types``, sorted by name."""
+    return [_summary(s) for s in await ProvenanceRepository(session).sources(types=types)]
