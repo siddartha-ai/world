@@ -487,6 +487,17 @@ pipeline and never over source or event data:
   `expires_at` (after evaluation), `is_active` with `inactive_reason` when
   switched off; unique per ordered pair and relation type; job `SET NULL`.
 
+### scenarios (migration `0011`, ADR-0032)
+
+- `scenarios_scenario`: a saved, hypothetical Scenario Lab run: name, notes,
+  `model_key` and `model_version`, `model_spec` (JSONB snapshot of the
+  model's parameters, metrics, assumptions and formulas), `horizon`, `inputs`
+  (JSONB: value, low and high per parameter), `country_codes` (at most four),
+  `industry`, `results` (JSONB: best, base and worst series, summaries and
+  the sensitivity table) and SHA-256 `input_hash` and `results_hash`. No
+  foreign keys and no `updated_at`: model output is kept apart from
+  observations and rows are never updated.
+
 ## Delete behaviour at a glance
 
 | Rule | Used for |

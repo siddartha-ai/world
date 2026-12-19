@@ -100,6 +100,8 @@ class Settings(BaseSettings):
     )
     # Questions per client IP per minute for POST /api/v1/analysis/ask; 0 turns the limit off.
     analyst_rate_limit_per_minute: int = Field(default=20, ge=0, le=10_000)
+    # Saved scenarios per client IP per minute for POST /api/v1/scenarios; 0 turns it off.
+    scenario_rate_limit_per_minute: int = Field(default=20, ge=0, le=10_000)
 
     # Operator API (/api/v1/admin). Empty: the admin API answers 404.
     admin_api_token: SecretStr | None = Field(default=None, min_length=32)

@@ -149,8 +149,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Scenario Lab",
     icon: FlaskConical,
     group: "analysis",
-    status: "coming-soon",
-    summary: "Explore what-if scenarios built on recorded events.",
+    status: "available",
+    summary:
+      "Hypothetical what-if scenarios from transparent, deterministic models, with best, base and worst cases.",
   },
   {
     id: "replay",
