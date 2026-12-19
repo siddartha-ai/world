@@ -99,7 +99,8 @@ enforce attribution, rate limits and caching.
 ## 3. Containers (runtime processes)
 
 All backend processes run the **same Python package** (`worldnexus`) with
-different entry points. This is what makes it a monolith: one codebase, one
+different entry points (the optional `mcp` process is the exception: a small
+separate client package that talks to the API over HTTP). This is what makes it a monolith: one codebase, one
 version, one deployable image, several process roles.
 
 | Process | Entry point (planned) | Responsibility |
@@ -108,6 +109,7 @@ version, one deployable image, several process roles.
 | `worker` | `celery -A worldnexus.workers.celery_app worker -Q ingest,default` | Ingestion, normalization, enrichment, AI analysis jobs **(implemented: ingestion, ADR-0020)** |
 | `analysis-worker` | `celery -A worldnexus.workers.celery_app worker -Q analysis` | Intelligence processing pipeline and later AI jobs, isolated from ingestion **(implemented, ADR-0024)** |
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
+| `mcp` | `worldnexus-mcp` (separate package `apps/mcp`, stdio) | Optional read-only MCP server for AI assistants; a client of the public API with no database access, started by the assistant (compose profile `tools`) **(implemented, ADR-0035, [mcp.md](../api/mcp.md))** |
 | `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
@@ -499,6 +501,7 @@ worldnexus/
 │   │   │   └── workers/     # Celery app and beat schedule
 │   │   ├── alembic/         # migrations (single history)
 │   │   └── tests/{unit,integration}/
+│   ├── mcp/                 # read-only MCP server over the public API (ADR-0035)
 │   └── web/                 # React + TypeScript + Vite frontend
 │       ├── src/{app,components/ui,features,lib,styles}/
 │       ├── public/

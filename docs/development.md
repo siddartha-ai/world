@@ -103,8 +103,8 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services, wait for health checks |
-| `make test` | Migrate, then run backend unit + integration tests (Pytest, against real PostGIS and Redis) and frontend tests (Vitest). Database tests create and drop their own `worldnexus_test_*` databases, so your data is untouched |
-| `make lint` | Ruff lint + format check + mypy strict; ESLint + Prettier check + `tsc` |
+| `make test` | Migrate, then run backend unit + integration tests (Pytest, against real PostGIS and Redis), frontend tests (Vitest) and MCP server tests. Database tests create and drop their own `worldnexus_test_*` databases, so your data is untouched |
+| `make lint` | Ruff lint + format check + mypy strict (API and MCP server); ESLint + Prettier check + `tsc` |
 | `make format` | Ruff fix + format; Prettier write |
 | `make migrate` | `alembic upgrade head` |
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
@@ -112,6 +112,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`; [public-api.md](api/public-api.md)) |
+| `make test-mcp` / `make lint-mcp` / `make format-mcp` | Test, lint or format the MCP server in `apps/mcp` ([mcp.md](api/mcp.md)); test and lint are part of `make test` and `make lint` |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
 | `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
 | `make down` | Stop and remove containers. Data volumes are kept |
