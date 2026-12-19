@@ -76,7 +76,32 @@ test("5. filters events by country", async ({ page }) => {
   await expect(table.getByRole("row", { name: /United States/ })).toHaveCount(0);
 });
 
-test("6 and 7. searches for an event and opens its source evidence", async ({ page }) => {
+test("6. searches for an event", async ({ page }) => {
+  await openAtCaptureTime(page, "/live");
+
+  await page.getByRole("searchbox", { name: "Search event titles and descriptions" }).fill("Kyiv");
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+
+  await expect(page).toHaveURL(/[?&]q=Kyiv/);
+  const rows = page
+    .getByRole("table", { name: "Events" })
+    .getByRole("rowgroup")
+    .nth(1)
+    .getByRole("row");
+  await expect(rows.first()).toContainText("Kyiv");
+  for (const row of await rows.all()) {
+    await expect(row).toContainText("Kyiv");
+  }
+  await rows
+    .first()
+    .getByRole("link", { name: /Fight in Kyiv/ })
+    .click();
+  await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
+  await expect(page.getByRole("heading", { name: /^Fight in Kyiv/ })).toBeVisible();
+  await expect(page.getByText(/^Source records \(\d+\)$/)).toBeVisible();
+});
+
+test("7. opens source evidence for a cited record", async ({ page }) => {
   await openAtCaptureTime(page, "/ai-intelligence");
 
   await page.getByLabel("Question").fill("Fighting in Kyiv this year");
@@ -84,7 +109,6 @@ test("6 and 7. searches for an event and opens its source evidence", async ({ pa
 
   const answer = page.getByRole("region", { name: "Answer" });
   await expect(answer).toBeVisible();
-  await expect(answer.getByText(/Fight in Kyiv/).first()).toBeVisible();
   const sources = answer.getByRole("region", { name: "Sources" });
   const first = sources.getByRole("listitem").first();
   await expect(first).toContainText(GDELT);
@@ -94,7 +118,7 @@ test("6 and 7. searches for an event and opens its source evidence", async ({ pa
   );
 
   await first.getByRole("button", { name: "Evidence" }).click();
-  const evidence = page.getByRole("dialog");
+  const evidence = page.getByRole("dialog", { name: "Evidence" });
   await expect(evidence).toBeVisible();
   await expect(evidence.getByText(GDELT).first()).toBeVisible();
 });

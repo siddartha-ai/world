@@ -70,8 +70,8 @@ the API, PostGIS and Redis, on a database seeded from recorded real data:
 | 3 | Select a globe marker | `3 and 4. selects a globe marker ...`: finds a marker on the rendered WebGL globe, hovers until its tooltip shows and clicks, zooming through clusters |
 | 4 | Open event details | same test: the details dialog with the event's title and source records |
 | 5 | Filter events by country | `5. filters events by country` (country picker, `?country=UA`) |
-| 6 | Search for an event | `6 and 7. searches for an event ...` (search on AI Intelligence; no language model) |
-| 7 | Open source evidence | same test: a cited source's link and its Evidence drawer |
+| 6 | Search for an event | `6. searches for an event` (Live Intelligence search, `?q=Kyiv`, then the event's page) |
+| 7 | Open source evidence | `7. opens source evidence for a cited record` (AI Intelligence: a cited source's link and its Evidence drawer) |
 | 8 | Generate an intelligence summary | `8. generates a grounded intelligence summary` (cited passages, limitations) |
 | 9 | Navigate to country intelligence | `9. navigates to country intelligence` (sidebar, period, profile) |
 
@@ -90,9 +90,6 @@ periods instead: questions say "this year" and country profiles use 1Y. Those
 two journeys need re-recording after December 2027 (`make record-fixtures` for
 the GDELT fixture, then update `CAPTURED_AT` in `e2e/tests/support.ts` and
 `apps/api/tests/e2e_seed.py`).
-
-**Search.** Event search on this branch is the AI Intelligence page's passage
-search. When the Live Intelligence explorer's search lands, journey 6 should use it.
 
 ## Resilience
 
@@ -117,7 +114,7 @@ search. When the Live Intelligence explorer's search lands, journey 6 should use
   without the generated API types).
 
 Coverage is reported, not gated (ADR-0009). Measured 2026-12-19: backend 92%
-(statements and branches combined), frontend 86.6% of lines and 70.4% of
+(statements and branches combined), frontend 87.9% of lines and 72.8% of
 branches.
 
 ## Not covered yet
