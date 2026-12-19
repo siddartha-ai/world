@@ -121,6 +121,7 @@ Commands marked *(Phase 1)* do not exist yet; do not pretend they work.
 ```bash
 cp .env.example .env    # once; then set your own local password
 make dev                # build + start db, redis, api, web; waits for health checks
+make dev-lan            # same, web port also reachable from your Wi-Fi (phone testing)
 make migrate            # alembic upgrade head
 make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
 make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead", ARGS=correlations)
