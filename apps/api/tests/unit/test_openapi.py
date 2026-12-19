@@ -33,6 +33,8 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/analysis/events/{event_id}/evidence",
         "/api/v1/analysis/events/{event_id}/correlations",
         "/api/v1/countries",
+        "/api/v1/countries/activity",
+        "/api/v1/countries/{code}/profile",
     }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503", "default"} <= set(ready)

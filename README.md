@@ -28,9 +28,11 @@ analysis that always cites its sources.
 > event correlation across categories with labelled, explained relationships
 > and a knowledge graph view
 > ([event-correlation.md](docs/architecture/event-correlation.md)),
+> country intelligence profiles with sourced sections, timelines and comparison
+> ([country-profiles.md](docs/architecture/country-profiles.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
-> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
+> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no general event API or
 > globe yet. See the [roadmap](docs/roadmap.md).
 
 ## Principles

@@ -4,6 +4,7 @@ import {
   Code,
   Cpu,
   Earth,
+  Flag,
   FlaskConical,
   History,
   Landmark,
@@ -44,6 +45,16 @@ export const SECTIONS: readonly Section[] = [
     status: "coming-soon",
     summary: "Search, filter and inspect every ingested event and its source records.",
     roadmap: "Phase 2: events core and the globe",
+  },
+  {
+    id: "countries",
+    path: "/countries",
+    label: "Country Intelligence",
+    icon: Flag,
+    group: "monitor",
+    status: "available",
+    summary:
+      "A sourced profile for every country: events by topic, timeline, relations and comparison.",
   },
   {
     id: "geopolitics",

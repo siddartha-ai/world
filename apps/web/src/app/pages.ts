@@ -12,3 +12,15 @@ export const DevelopersPage = lazy(() =>
 export const AnalystPage = lazy(() =>
   import("@/features/analyst").then((m) => ({ default: m.AnalystPage })),
 );
+
+export const CountriesPage = lazy(() =>
+  import("@/features/countries").then((m) => ({ default: m.CountriesPage })),
+);
+
+export const CountryProfilePage = lazy(() =>
+  import("@/features/countries").then((m) => ({ default: m.CountryProfilePage })),
+);
+
+export const CountryComparePage = lazy(() =>
+  import("@/features/countries").then((m) => ({ default: m.CountryComparePage })),
+);
