@@ -124,6 +124,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/events/{event_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Claims and evidence for an event
+         * @description Claims are ``supported`` only with two independent origins (or the primary source
+         *     that measured the value) and no contradiction; any independent contradiction makes
+         *     them ``disputed``; everything else is ``unverified``. Copies of one report (same
+         *     publisher, syndicated text, one wire story or press release) count as one origin.
+         *     Labels say who speaks; no source is "verified" because it is stored or reachable.
+         */
+        get: operations["event_evidence_api_v1_analysis_events__event_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries": {
         parameters: {
             query?: never;
@@ -302,6 +326,11 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[EventEvidence] */
+        ApiResponse_EventEvidence_: {
+            data: components["schemas"]["EventEvidence"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[JobDetail] */
         ApiResponse_JobDetail_: {
             data: components["schemas"]["JobDetail"];
@@ -424,6 +453,76 @@ export interface components {
             /** Source Url */
             source_url: string | null;
         };
+        /** ClaimHistoryOut */
+        ClaimHistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Confidence */
+            confidence: number | null;
+            /** Contradicting Reports */
+            contradicting_reports: number;
+            /** Independent Contradicting */
+            independent_contradicting: number;
+            /** Independent Supporting */
+            independent_supporting: number;
+            /** Is Current */
+            is_current: boolean;
+            /** Reason */
+            reason: string;
+            /** Status */
+            status: string;
+            /** Supporting Reports */
+            supporting_reports: number;
+            /** Verification Version */
+            verification_version: string;
+        };
+        /** ClaimOut */
+        ClaimOut: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /**
+             * Basis
+             * @description source_reported | rule_derived | ai_inference
+             */
+            basis: string;
+            /** Confidence */
+            confidence: number | null;
+            /** Confidence Rationale */
+            confidence_rationale: string | null;
+            /** Contradicting Reports */
+            contradicting_reports: number | null;
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /** History */
+            history: components["schemas"]["ClaimHistoryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Independent Contradicting */
+            independent_contradicting: number | null;
+            /** Independent Supporting */
+            independent_supporting: number | null;
+            /** Model Name */
+            model_name: string | null;
+            /** Producer */
+            producer: string;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Statement */
+            statement: string;
+            /**
+             * Status
+             * @description unverified | supported | disputed | refuted
+             */
+            status: string;
+            /** Supporting Reports */
+            supporting_reports: number | null;
+        };
         /**
          * CountryOut
          * @description An ISO 3166-1 country.
@@ -456,6 +555,83 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /**
+         * EventEvidence
+         * @description Every current claim about an event, with the records behind it (ADR-0027).
+         */
+        EventEvidence: {
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Claims */
+            claims: components["schemas"]["ClaimOut"][];
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Origins
+             * @description Independent origins among the cited records: copies count once
+             */
+            origins: components["schemas"]["OriginOut"][];
+            /**
+             * Reports
+             * @description Distinct source records cited as evidence
+             */
+            reports: number;
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** Excerpt */
+            excerpt: string | null;
+            /**
+             * Label
+             * @description primary_source | secondary_reporting | official_statement | unverified_report; never 'verified'
+             */
+            label: string | null;
+            /**
+             * Modality
+             * @description asserted | reported | speculative
+             */
+            modality: string | null;
+            /**
+             * Origin Key
+             * @description Records with the same origin are one source
+             */
+            origin_key: string | null;
+            /** Origin Note */
+            origin_note: string | null;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Quality
+             * @description high | medium | low
+             */
+            quality: string | null;
+            /** Quality Flags */
+            quality_flags: string[];
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /**
+             * Source Type
+             * @description primary | official | news | aggregator | unknown
+             */
+            source_type: string;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Stance
+             * @description supports | refutes | context
+             */
+            stance: string;
         };
         /**
          * FieldError
@@ -619,6 +795,17 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** OriginOut */
+        OriginOut: {
+            /** Key */
+            key: string;
+            /** Note */
+            note: string | null;
+            /** Source Names */
+            source_names: string[];
+            /** Source Record Ids */
+            source_record_ids: string[];
         };
         /**
          * PipelineHealth
@@ -1036,6 +1223,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Answer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_evidence_api_v1_analysis_events__event_id__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventEvidence_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

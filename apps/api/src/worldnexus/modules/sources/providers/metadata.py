@@ -37,6 +37,20 @@ class ProviderKind(StrEnum):
     DATASET = "dataset"  # bulk files
 
 
+class SourceType(StrEnum):
+    """What kind of source the provider is, for evidence labels (ADR-0027).
+
+    It says who speaks, not whether the content is true: no type makes a
+    record verified.
+    """
+
+    PRIMARY = "primary"  # publishes its own observations or measurements (a seismic network)
+    OFFICIAL = "official"  # a government or institutional body speaking for itself
+    NEWS = "news"  # a news outlet reporting what others observed or said
+    AGGREGATOR = "aggregator"  # indexes or codes other outlets' reporting (GDELT)
+    UNKNOWN = "unknown"  # not reviewed: its records are labelled unverified reports
+
+
 class AuthKind(StrEnum):
     NONE = "none"
     API_KEY_HEADER = "api_key_header"  # key sent in a named request header
@@ -147,6 +161,8 @@ class ProviderMetadata(_Frozen):
     # The repository's review of this source, e.g. "docs/data-sources/usgs.md".
     review_doc: str = Field(pattern=r"^docs/data-sources/[a-z0-9_-]+\.md$")
     kind: ProviderKind = ProviderKind.API
+    # Reviewed with the source's terms; "unknown" until someone decides (ADR-0027).
+    source_type: SourceType = SourceType.UNKNOWN
     # How often scheduled ingestion polls this provider; None: never scheduled.
     # Operators may override it with PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS.
     poll_interval_seconds: int | None = Field(default=None, ge=60, le=7 * 86_400)

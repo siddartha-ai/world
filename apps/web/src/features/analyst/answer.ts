@@ -1,5 +1,7 @@
 import type { AnalystAnswer, AnswerSentence } from "./api";
 
+export { safeExternalUrl } from "@/lib/url";
+
 /* Pure helpers for showing analyst answers. */
 
 export const MIN_QUESTION_LENGTH = 3;
@@ -55,15 +57,4 @@ export function parseEventIds(raw: string | null): string[] {
     .map((s) => s.trim().toLowerCase())
     .filter((s) => UUID.test(s));
   return [...new Set(ids)].slice(0, MAX_EVENTS);
-}
-
-/** Only http(s) links are rendered; anything else (javascript:, data:) is dropped. */
-export function safeExternalUrl(raw: string | null | undefined): string | undefined {
-  if (!raw) return undefined;
-  try {
-    const url = new URL(raw);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
 }

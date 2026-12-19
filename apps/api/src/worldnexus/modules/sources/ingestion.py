@@ -92,6 +92,7 @@ async def sync_source(
         "poll_interval_seconds": config.poll_interval_seconds,
         "rate_limit_per_minute": max(1, min(per_minute)) if per_minute else None,
         "is_enabled": config.enabled,
+        "source_type": metadata.source_type.value,
     }
     return await SourceRepository(session).upsert_by_slug(values)
 

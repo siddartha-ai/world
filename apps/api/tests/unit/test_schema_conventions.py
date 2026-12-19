@@ -49,7 +49,7 @@ def _module(table_name: str) -> str:
 
 
 def test_twenty_nine_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 32
+    assert len(TABLES) == 33
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

@@ -15,7 +15,9 @@ from worldnexus.db.repository import Repository
 from worldnexus.modules.analysis.models import (
     AnalystAnswer,
     Claim,
+    ClaimBasis,
     ClaimEvidence,
+    ClaimHistory,
     Classification,
     EventLink,
     EventSummary,
@@ -555,6 +557,17 @@ class SummaryRepository:
         generated_at: datetime,
         sentences: Sequence[tuple[str, Sequence[tuple[uuid.UUID, str | None]]]],
     ) -> EventSummary:
+        # The previous summary's claims stay for audit but are no longer current.
+        await self.session.execute(
+            update(Claim)
+            .where(
+                Claim.event_id == event_id,
+                Claim.claim_key.is_(None),
+                Claim.is_current.is_(True),
+            )
+            .values(is_current=False)
+            .execution_options(synchronize_session="fetch")
+        )
         summary = await EventSummaryRepository(self.session).add_current(
             EventSummary(
                 event_id=event_id,
@@ -573,6 +586,9 @@ class SummaryRepository:
                 summary_id=summary.id,
                 statement=text[:2000],
                 producer=producer,
+                basis=ClaimBasis.AI_INFERENCE
+                if producer is Producer.AI
+                else ClaimBasis.RULE_DERIVED,
                 model_name=model_name,
                 prompt_version=prompt_version,
             )
@@ -633,3 +649,136 @@ class ExtractionRepository(Repository[ExtractionRun]):
             select(Statement).where(Statement.run_id == run_id).order_by(Statement.position)
         )
         return list(result)
+
+
+@dataclass(frozen=True, slots=True)
+class RecordMaterial:
+    text: str
+    statements: tuple[tuple[str, str, str | None], ...]  # (statement, modality, attributed_to)
+
+
+class VerificationRepository:
+    """Claims, their evidence and provenance history (ADR-0027)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def lock_events(self, event_ids: Sequence[uuid.UUID]) -> None:
+        """Serialize verification of the same events across concurrent jobs (sorted: no
+        deadlocks). Held until the stage's transaction ends."""
+        for event_id in sorted(set(event_ids)):
+            await self.session.execute(
+                select(func.pg_advisory_xact_lock(func.hashtextextended(str(event_id), 27)))
+            )
+
+    async def material(self, record_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, RecordMaterial]:
+        """Current normalized text and key statements of each record, by record id."""
+        if not record_ids:
+            return {}
+        contents = (
+            await self.session.execute(
+                select(
+                    RecordContent.id, RecordContent.source_record_id, RecordContent.normalized_text
+                ).where(
+                    RecordContent.source_record_id.in_(record_ids),
+                    RecordContent.is_current.is_(True),
+                )
+            )
+        ).all()
+        by_content = {content_id: record_id for content_id, record_id, _ in contents}
+        statements: dict[uuid.UUID, list[tuple[str, str, str | None]]] = {}
+        if by_content:
+            rows = (
+                await self.session.execute(
+                    select(
+                        ExtractionRun.content_id,
+                        Statement.statement,
+                        Statement.modality,
+                        Statement.attributed_to,
+                    )
+                    .join(Statement, Statement.run_id == ExtractionRun.id)
+                    .where(ExtractionRun.content_id.in_(list(by_content)))
+                    .order_by(ExtractionRun.content_id, Statement.position)
+                )
+            ).all()
+            for content_id, text, modality, attributed in rows:
+                statements.setdefault(by_content[content_id], []).append(
+                    (text, str(modality), attributed)
+                )
+        return {
+            record_id: RecordMaterial(text, tuple(statements.get(record_id, ())))
+            for _, record_id, text in contents
+        }
+
+    async def current_claims(self, event_id: uuid.UUID) -> list[Claim]:
+        statement = (
+            select(Claim)
+            .where(Claim.event_id == event_id, Claim.is_current.is_(True))
+            .options(selectinload(Claim.evidence))
+            .order_by(Claim.created_at, Claim.id)
+        )
+        return list((await self.session.scalars(statement)).all())
+
+    async def add_reported_claim(
+        self, *, event_id: uuid.UUID, key: str, statement: str, model_name: str, version: str
+    ) -> Claim:
+        claim = Claim(
+            event_id=event_id,
+            statement=statement[:2000],
+            producer=Producer.RULE,
+            basis=ClaimBasis.SOURCE_REPORTED,
+            claim_key=key[:120],
+            model_name=model_name,
+            prompt_version=version,
+            evidence=[],
+        )
+        self.session.add(claim)
+        await self.session.flush()
+        return claim
+
+    async def replace_evidence(self, claim: Claim, rows: Sequence[ClaimEvidence]) -> None:
+        await self.session.execute(delete(ClaimEvidence).where(ClaimEvidence.claim_id == claim.id))
+        for row in rows:
+            row.claim_id = claim.id
+            self.session.add(row)
+        await self.session.flush()
+
+    async def record_history(
+        self,
+        claim: Claim,
+        *,
+        reason: str,
+        record_ids: Sequence[uuid.UUID],
+        version: str,
+        job_id: uuid.UUID | None,
+    ) -> None:
+        self.session.add(
+            ClaimHistory(
+                claim_id=claim.id,
+                status=claim.status,
+                is_current=claim.is_current,
+                confidence=claim.confidence,
+                supporting_reports=claim.supporting_reports or 0,
+                contradicting_reports=claim.contradicting_reports or 0,
+                independent_supporting=claim.independent_supporting or 0,
+                independent_contradicting=claim.independent_contradicting or 0,
+                reason=reason[:2000],
+                source_record_ids=list(record_ids),
+                verification_version=version,
+                job_id=job_id,
+            )
+        )
+        await self.session.flush()
+
+    async def history(self, claim_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, list[ClaimHistory]]:
+        if not claim_ids:
+            return {}
+        rows = await self.session.scalars(
+            select(ClaimHistory)
+            .where(ClaimHistory.claim_id.in_(claim_ids))
+            .order_by(ClaimHistory.claim_id, ClaimHistory.created_at.desc(), ClaimHistory.id)
+        )
+        out: dict[uuid.UUID, list[ClaimHistory]] = {}
+        for row in rows:
+            out.setdefault(row.claim_id, []).append(row)
+        return out

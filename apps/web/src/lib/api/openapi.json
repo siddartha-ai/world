@@ -209,6 +209,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_EventEvidence_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventEvidence"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventEvidence]",
+        "type": "object"
+      },
       "ApiResponse_JobDetail_": {
         "properties": {
           "data": {
@@ -553,6 +569,233 @@
         "title": "Citation",
         "type": "object"
       },
+      "ClaimHistoryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "contradicting_reports": {
+            "title": "Contradicting Reports",
+            "type": "integer"
+          },
+          "independent_contradicting": {
+            "title": "Independent Contradicting",
+            "type": "integer"
+          },
+          "independent_supporting": {
+            "title": "Independent Supporting",
+            "type": "integer"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "supporting_reports": {
+            "title": "Supporting Reports",
+            "type": "integer"
+          },
+          "verification_version": {
+            "title": "Verification Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "status",
+          "is_current",
+          "confidence",
+          "supporting_reports",
+          "contradicting_reports",
+          "independent_supporting",
+          "independent_contradicting",
+          "reason",
+          "verification_version"
+        ],
+        "title": "ClaimHistoryOut",
+        "type": "object"
+      },
+      "ClaimOut": {
+        "properties": {
+          "assessed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed At"
+          },
+          "basis": {
+            "description": "source_reported | rule_derived | ai_inference",
+            "title": "Basis",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence Rationale"
+          },
+          "contradicting_reports": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contradicting Reports"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimHistoryOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "independent_contradicting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independent Contradicting"
+          },
+          "independent_supporting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Independent Supporting"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "producer": {
+            "title": "Producer",
+            "type": "string"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "status": {
+            "description": "unverified | supported | disputed | refuted",
+            "title": "Status",
+            "type": "string"
+          },
+          "supporting_reports": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supporting Reports"
+          }
+        },
+        "required": [
+          "id",
+          "statement",
+          "basis",
+          "status",
+          "confidence",
+          "confidence_rationale",
+          "supporting_reports",
+          "contradicting_reports",
+          "independent_supporting",
+          "independent_contradicting",
+          "producer",
+          "model_name",
+          "prompt_version",
+          "assessed_at",
+          "evidence",
+          "history"
+        ],
+        "title": "ClaimOut",
+        "type": "object"
+      },
       "CountryOut": {
         "description": "An ISO 3166-1 country.",
         "properties": {
@@ -606,6 +849,210 @@
           "latency_ms"
         ],
         "title": "DependencyCheck",
+        "type": "object"
+      },
+      "EventEvidence": {
+        "description": "Every current claim about an event, with the records behind it (ADR-0027).",
+        "properties": {
+          "assessed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessed At"
+          },
+          "claims": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimOut"
+            },
+            "title": "Claims",
+            "type": "array"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "origins": {
+            "description": "Independent origins among the cited records: copies count once",
+            "items": {
+              "$ref": "#/components/schemas/OriginOut"
+            },
+            "title": "Origins",
+            "type": "array"
+          },
+          "reports": {
+            "description": "Distinct source records cited as evidence",
+            "title": "Reports",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_id",
+          "claims",
+          "origins",
+          "reports",
+          "assessed_at"
+        ],
+        "title": "EventEvidence",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "primary_source | secondary_reporting | official_statement | unverified_report; never 'verified'",
+            "title": "Label"
+          },
+          "modality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "asserted | reported | speculative",
+            "title": "Modality"
+          },
+          "origin_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Records with the same origin are one source",
+            "title": "Origin Key"
+          },
+          "origin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Note"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "high | medium | low",
+            "title": "Quality"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Quality Flags",
+            "type": "array"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_record_id": {
+            "format": "uuid",
+            "title": "Source Record Id",
+            "type": "string"
+          },
+          "source_type": {
+            "description": "primary | official | news | aggregator | unknown",
+            "title": "Source Type",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "stance": {
+            "description": "supports | refutes | context",
+            "title": "Stance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_record_id",
+          "source_name",
+          "source_url",
+          "source_type",
+          "stance",
+          "label",
+          "excerpt",
+          "modality",
+          "published_at",
+          "retrieved_at",
+          "origin_key",
+          "origin_note",
+          "quality",
+          "quality_flags"
+        ],
+        "title": "EvidenceOut",
         "type": "object"
       },
       "FieldError": {
@@ -1044,6 +1491,48 @@
           "environment"
         ],
         "title": "Liveness",
+        "type": "object"
+      },
+      "OriginOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Names",
+            "type": "array"
+          },
+          "source_record_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Source Record Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "note",
+          "source_record_ids",
+          "source_names"
+        ],
+        "title": "OriginOut",
         "type": "object"
       },
       "PipelineHealth": {
@@ -1943,6 +2432,51 @@
           }
         },
         "summary": "Ask the AI analyst a question",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis/events/{event_id}/evidence": {
+      "get": {
+        "description": "Claims are ``supported`` only with two independent origins (or the primary source\nthat measured the value) and no contradiction; any independent contradiction makes\nthem ``disputed``; everything else is ``unverified``. Copies of one report (same\npublisher, syndicated text, one wire story or press release) count as one origin.\nLabels say who speaks; no source is \"verified\" because it is stored or reachable.",
+        "operationId": "event_evidence_api_v1_analysis_events__event_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventEvidence_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Claims and evidence for an event",
         "tags": [
           "analysis"
         ]

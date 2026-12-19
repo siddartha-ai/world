@@ -74,7 +74,8 @@ async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
     yield engine
     async with engine.begin() as connection:
         tables = (
-            "analysis_claim_evidence, analysis_claim, analysis_event_summary, analysis_event_link,"
+            "analysis_claim_history, analysis_claim_evidence, analysis_claim,"
+            " analysis_event_summary, analysis_event_link,"
             " analysis_evidence_passage, analysis_extracted_entity, analysis_classification,"
             " analysis_record_content, analysis_stage_run, analysis_processing_job,"
             " analysis_pipeline_cursor, analysis_analyst_answer, events_event_source,"
@@ -112,7 +113,7 @@ class World:
         self.sources: dict[str, Source] = {}
 
     async def record(
-        self, slug: str, external_id: str, payload: dict[str, Any]
+        self, slug: str, external_id: str, payload: dict[str, Any], *, url: str | None = None
     ) -> uuid.UUID:  # Any: JSON
         async with self.sessions() as session:
             if slug not in self.sources:
@@ -125,7 +126,7 @@ class World:
                     published_at=FIXTURE_NOW - timedelta(hours=1),
                     content_hash=content_hash(payload),
                     payload=payload,
-                    source_url=f"https://example.org/fixture/{external_id}",
+                    source_url=url or f"https://example.org/fixture/{external_id}",
                 )
             )
             await session.commit()
@@ -853,3 +854,199 @@ async def test_analyst_api_validates_and_rate_limits(
         blocked = await client.post("/api/v1/analysis/ask", json={"question": "earthquake"})
         assert blocked.status_code == 429
         assert blocked.json()["code"] == "rate_limited"
+
+
+# --- evidence and source verification (ADR-0027) ----------------------------------------
+
+
+async def _verify_world(
+    world: World,
+    reports: list[tuple[str, str, str, str]],  # (slug, source_type, host, description)
+    *,
+    titles: dict[str, str] | None = None,  # payload titles by slug (the event keeps TITLE)
+) -> dict[str, uuid.UUID]:
+    """Stores SYNTHETIC reports of one incident (same title, place and time, so they are
+    grouped) from the given sources, each at its own host. Returns event ids by slug."""
+    events: dict[str, uuid.UUID] = {}
+    for i, (slug, source_type, host, description) in enumerate(reports):
+        external_id = f"fixture-v-{i}"
+        payload = {"title": (titles or {}).get(slug, TITLE), "description": description}
+        await world.record(slug, external_id, payload, url=f"https://{host}/fixture/{i}")
+        events[slug] = await world.event(slug, external_id)
+        async with world.sessions() as session:
+            await session.execute(
+                text("UPDATE sources_source SET source_type = :t WHERE slug = :s"),
+                {"t": source_type, "s": slug},
+            )
+            await session.commit()
+    return events
+
+
+async def _claims(world: World, event_id: uuid.UUID) -> dict[str, Any]:
+    rows = await world.rows(
+        "SELECT claim_key, status, supporting_reports, independent_supporting,"
+        " contradicting_reports, independent_contradicting, confidence_rationale, is_current"
+        " FROM analysis_claim WHERE event_id = :e AND claim_key IS NOT NULL",
+        e=event_id,
+    )
+    return {r[0]: r[1:] for r in rows}
+
+
+async def test_copies_of_one_wire_report_are_one_source_not_three(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    wire = (
+        "FIXTURE: (Reuters) At least 12 people were killed when a magnitude 5.1 earthquake"
+        " struck near Fixtureville on 2026-01-20, the Fixture Geological Survey said, as"
+        " rescue teams searched collapsed buildings in the old town overnight."
+    )
+    events = await _verify_world(
+        world,
+        [
+            ("fixture-news-a", "news", "news-a.example", wire),
+            ("fixture-news-b", "news", "news-b.example", wire),
+            ("fixture-news-c", "news", "news-c.example", wire.replace("overnight", "on Monday")),
+        ],
+    )
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=Clock())
+
+    claims = await _claims(world, events["fixture-news-a"])
+    status, reports, independent, *_rest, rationale, current = claims["deaths=at least 12"]
+    assert (reports, independent) == (3, 1)
+    assert status == "unverified"  # three articles, one origin: not independent confirmation
+    assert "one origin" in rationale
+    assert current is True
+    notes = await world.rows(
+        "SELECT DISTINCT e.origin_note, e.label FROM analysis_claim_evidence e"
+        " JOIN analysis_claim c ON c.id = e.claim_id WHERE c.claim_key = 'deaths=at least 12'"
+    )
+    # News outlets relaying what the survey said: an official statement, reported.
+    assert {n[1] for n in notes} == {"official_statement"}
+    assert any("wire report" in n[0] or "near-identical" in n[0] for n in notes)
+
+
+async def test_conflicting_counts_make_both_claims_disputed(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    events = await _verify_world(
+        world,
+        [
+            (
+                "fixture-news-a",
+                "news",
+                "news-a.example",
+                "FIXTURE: Rescuers in Fixtureville said 12 people were killed after the"
+                " quake flattened the market district.",
+            ),
+            (
+                "fixture-news-b",
+                "news",
+                "news-b.example",
+                "FIXTURE: The regional hospital confirmed that 12 people died and dozens"
+                " more were treated for injuries after the tremor.",
+            ),
+            (
+                "fixture-news-c",
+                "news",
+                "news-c.example",
+                "FIXTURE: A local radio station reported that 30 people were killed in"
+                " villages north of Fixtureville.",
+            ),
+        ],
+    )
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=Clock())
+
+    claims = await _claims(world, events["fixture-news-b"])
+    twelve, thirty = claims["deaths=12"], claims["deaths=30"]
+    assert twelve[:5] == ("disputed", 2, 2, 1, 1)
+    assert thirty[:5] == ("disputed", 1, 1, 2, 2)
+    assert "revised" in twelve[5]
+    history = await world.rows(
+        "SELECT h.status, h.reason FROM analysis_claim_history h"
+        " JOIN analysis_claim c ON c.id = h.claim_id"
+        " WHERE c.event_id = :e AND c.claim_key = 'deaths=12' ORDER BY h.created_at",
+        e=events["fixture-news-b"],
+    )
+    assert history[0][1].startswith("First assessment")
+    assert history[-1][0] == "disputed"
+
+    async with api_client(create_app(settings)) as client:
+        response = await client.get(f"/api/v1/analysis/events/{events['fixture-news-b']}/evidence")
+        missing = await client.get(f"/api/v1/analysis/events/{uuid.uuid4()}/evidence")
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["claims"][0]["status"] == "disputed"
+    by_key = {c["statement"]: c for c in body["claims"]}
+    disputed = by_key["Reported deaths: 12."]
+    assert {e["stance"] for e in disputed["evidence"]} == {"supports", "refutes"}
+    assert all(e["published_at"] and e["retrieved_at"] for e in disputed["evidence"])
+    assert len(body["origins"]) == 3
+    assert missing.status_code == 404
+    assert missing.json()["code"] == "event_not_found"
+
+
+async def test_primary_sources_speculation_and_retired_claims(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    events = await _verify_world(
+        world,
+        [
+            (
+                "fixture-seismic",
+                "primary",
+                "seismic.example",
+                "FIXTURE: The network measured a magnitude 5.1 earthquake near Fixtureville."
+                " Two people were injured in Fixtureville, the network said.",
+            ),
+            (
+                "fixture-blog",
+                "unknown",
+                "blog.example",
+                "FIXTURE: Some fear the old dam could fail, killing up to 200 people, a post said.",
+            ),
+        ],
+        titles={"fixture-blog": "FIXTURE: Dam fears near Fixtureville"},
+    )
+    clock = Clock()
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=clock)
+
+    claims = await _claims(world, events["fixture-seismic"])
+    # The measuring source itself. The blog's event title repeats "M 5.1"; being from an
+    # unreviewed source, it is a report but not an independent origin.
+    assert claims["magnitude=5.1"][:3] == ("supported", 2, 1)
+    assert claims["injured=2"][0] == "supported"
+    # A hedge from an unreviewed source is never support.
+    speculative = claims["deaths=up to 200"]
+    assert speculative[0] == "unverified"
+    assert speculative[2] == 0
+    [(label, stance, quality, flags)] = await world.rows(
+        "SELECT e.label, e.stance, e.quality, e.quality_flags FROM analysis_claim_evidence e"
+        " JOIN analysis_claim c ON c.id = e.claim_id"
+        " WHERE c.event_id = :e AND c.claim_key = 'deaths=up to 200'",
+        e=events["fixture-seismic"],
+    )
+    assert (label, stance, quality) == ("unverified_report", "context", "low")
+    assert "source_type_unreviewed" in flags
+
+    # The primary source revises its value and drops the injuries: the injury claim is
+    # retired, with a history row saying why.
+    await world.record(
+        "fixture-seismic",
+        "fixture-v-0",
+        {
+            "title": "FIXTURE: Earthquake near Fixtureville",
+            "description": "FIXTURE: The network revised the event to magnitude 5.3.",
+        },
+        url="https://seismic.example/fixture/0",
+    )
+    clock.now += timedelta(minutes=5)
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=clock)
+    claims = await _claims(world, events["fixture-seismic"])
+    assert claims["injured=2"][-1] is False
+    assert claims["magnitude=5.3"][0] == "supported"
+    [(reason,)] = await world.rows(
+        "SELECT h.reason FROM analysis_claim_history h JOIN analysis_claim c ON c.id = h.claim_id"
+        " WHERE c.event_id = :e AND c.claim_key = 'injured=2' AND NOT h.is_current",
+        e=events["fixture-seismic"],
+    )
+    assert "No current record" in reason
