@@ -35,6 +35,8 @@ ALLOWED_JSONB = {
     ("analysis_classification", "details"),
     ("analysis_extracted_entity", "attributes"),
     ("analysis_event_link", "evidence"),
+    # The signals behind a correlation's label (ADR-0028).
+    ("analysis_event_correlation", "evidence"),
     # Model items the text did not support, with their reasons (ADR-0025).
     ("analysis_extraction_run", "rejected"),
     # The analyst's parsed question, kept for audit (ADR-0026).
@@ -49,7 +51,7 @@ def _module(table_name: str) -> str:
 
 
 def test_twenty_nine_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 33
+    assert len(TABLES) == 34
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

@@ -6,7 +6,8 @@ prompt (or template) version, and every claim cites source records through
 ``analysis_claim_evidence``. Foreign keys go only to the spine modules
 ``events`` and ``sources``. The processing pipeline tables are described in
 ADR-0024 and docs/architecture/intelligence-pipeline.md; extraction runs and
-statements in ADR-0025; analyst answers in ADR-0026.
+statements in ADR-0025; analyst answers in ADR-0026; claim verification in
+ADR-0027; event correlations in ADR-0028.
 """
 
 import uuid
@@ -710,4 +711,78 @@ class AnalystAnswer(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         CheckConstraint(non_blank("question"), name="question_not_blank"),
         CheckConstraint("mode <> 'model' OR model_name IS NOT NULL", name="model_is_named"),
         Index("ix_analysis_analyst_answer_created_at", "created_at"),
+    )
+
+
+class RelationType(StrEnum):
+    """Cross-category relationships the correlation rules look for (ADR-0028)."""
+
+    INFRASTRUCTURE_DISRUPTION = "infrastructure_disruption"  # natural hazard -> infrastructure
+    COMMODITY_EXPOSURE = "commodity_exposure"  # supply disruption -> commodity market
+    SOFTWARE_ECOSYSTEM_EXPOSURE = "software_ecosystem_exposure"  # cyber threat -> software
+    INDUSTRY_EXPOSURE = "industry_exposure"  # trade restriction -> industry
+
+
+class CorrelationLabel(StrEnum):
+    """How well a correlation is supported, strongest first. Only the first is causal, and
+    only because a source says so."""
+
+    DIRECTLY_DOCUMENTED = "directly_documented"
+    STRONGLY_SUPPORTED = "strongly_supported"
+    POTENTIAL_ASSOCIATION = "potential_association"
+    HYPOTHESIS = "hypothesis"
+
+
+class EventCorrelation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """A cross-category relationship between two events (ADR-0028), from the driver
+    (``from_event_id``) to the exposed event, with its label, confidence, evidence and
+    explanation. Re-evaluated when either event is processed again or after
+    ``expires_at``; a pair that no longer qualifies is kept with ``is_active`` false."""
+
+    __tablename__ = "analysis_event_correlation"
+
+    from_event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    to_event_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("events_event.id", ondelete="CASCADE"), nullable=False
+    )
+    relation_type: Mapped[RelationType] = mapped_column(
+        text_enum(RelationType, "relation_type"), nullable=False
+    )
+    label: Mapped[CorrelationLabel] = mapped_column(
+        text_enum(CorrelationLabel, "label"), nullable=False
+    )
+    confidence: Mapped[Decimal] = mapped_column(Numeric(5, 4), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    # Any: the signals behind the label (distance, lag, shared names and terms, quote).
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    supporting_record_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False
+    )
+    rule_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    inactive_reason: Mapped[str | None] = mapped_column(String(400))
+    evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_processing_job.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "from_event_id", "to_event_id", "relation_type", name="uq_analysis_event_correlation"
+        ),
+        Index("ix_analysis_event_correlation_to_event_id", "to_event_id"),
+        Index("ix_analysis_event_correlation_job_id", "job_id"),
+        Index(
+            "ix_analysis_event_correlation_active_expiry",
+            "expires_at",
+            postgresql_where=text("is_active"),
+        ),
+        CheckConstraint("from_event_id <> to_event_id", name="not_self"),
+        CheckConstraint(unit_interval("confidence"), name="confidence_range"),
+        CheckConstraint(non_blank("explanation"), name="explanation_not_blank"),
+        CheckConstraint("expires_at > evaluated_at", name="expires_after_evaluation"),
+        CheckConstraint("is_active OR inactive_reason IS NOT NULL", name="inactive_has_reason"),
     )

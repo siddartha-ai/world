@@ -9,6 +9,7 @@
     python -m worldnexus.analyze retry JOB_ID ...  # retry specific failed or dead jobs
     python -m worldnexus.analyze evaluate          # score the extraction rules on the eval set
     python -m worldnexus.analyze evaluate --model  # ...and the configured model (spends tokens)
+    python -m worldnexus.analyze correlations      # re-evaluate expired event correlations
 """
 
 import argparse
@@ -26,6 +27,7 @@ from worldnexus.db.engine import create_async_db_engine
 from worldnexus.db.session import create_async_session_factory
 from worldnexus.modules.analysis import enqueue_all_records, run_pipeline
 from worldnexus.modules.analysis.assisted import extract
+from worldnexus.modules.analysis.correlation_service import reevaluate_expired
 from worldnexus.modules.analysis.engine import configured_llm
 from worldnexus.modules.analysis.evaluation import evaluate, load_eval_set, report_json
 from worldnexus.modules.analysis.service import (
@@ -49,7 +51,9 @@ async def _run(settings: Settings, limit: int | None, until_empty: bool) -> int:
     return 1 if totals.get("failed", 0) + totals.get("dead", 0) else 0
 
 
-async def _with_session(settings: Settings, action: str, job_ids: Sequence[str]) -> int:
+async def _with_session(
+    settings: Settings, action: str, job_ids: Sequence[str], limit: int | None = None
+) -> int:
     engine = create_async_db_engine(settings)
     sessions = create_async_session_factory(engine)
     try:
@@ -62,6 +66,10 @@ async def _with_session(settings: Settings, action: str, job_ids: Sequence[str])
                 created = await enqueue_all_records(session, settings=settings)
                 await session.commit()
                 print(json.dumps({"enqueued": created}))
+            elif action == "correlations":
+                checked = await reevaluate_expired(session, now=now, limit=limit or 200)
+                await session.commit()
+                print(json.dumps({"reevaluated": checked}))
             elif action == "retry-dead":
                 print((await retry_dead_jobs(session, now=now)).model_dump_json())
             else:
@@ -109,6 +117,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     retry = commands.add_parser("retry", help="retry failed or dead jobs")
     retry.add_argument("job_ids", nargs="*")
     retry.add_argument("--dead", action="store_true", help="retry every dead job")
+    correlations = commands.add_parser(
+        "correlations", help="re-evaluate event correlations past their expiry"
+    )
+    correlations.add_argument("--limit", type=int, default=200, help="correlations to check")
     evaluate_ = commands.add_parser("evaluate", help="measure extraction on the evaluation set")
     evaluate_.add_argument("--dataset", type=Path, default=DEFAULT_EVAL_SET)
     evaluate_.add_argument("--model", action="store_true", help="also score the configured model")
@@ -126,6 +138,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             parser.error("retry needs job ids or --dead")
         action = "retry-dead" if args.dead else "retry"
         return asyncio.run(_with_session(settings, action, args.job_ids))
+    if args.command == "correlations":
+        return asyncio.run(_with_session(settings, "correlations", [], args.limit))
     return asyncio.run(_with_session(settings, args.command, []))
 
 

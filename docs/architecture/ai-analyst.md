@@ -90,7 +90,9 @@ Sentence kinds:
 - Every answer is recorded in `analysis_analyst_answer` with the passages
   retrieved and cited.
 - A cited source that belongs to an event has an **Evidence** button that
-  opens the event's claims and evidence ([evidence-verification.md](evidence-verification.md)).
+  opens the event's claims and evidence ([evidence-verification.md](evidence-verification.md)),
+  and a **Related events** button that opens its knowledge graph of
+  cross-category correlations ([event-correlation.md](event-correlation.md)).
 
 ## Configuration
 
