@@ -9,6 +9,9 @@ import {
   CountryProfilePage,
   DevelopersPage,
   ImpactGraphPage,
+  SavedScenarioPage,
+  ScenarioBuilderPage,
+  ScenarioLabPage,
 } from "./pages";
 
 /*
@@ -24,6 +27,7 @@ const PAGES: Partial<Record<string, ReactNode>> = {
   "ai-intelligence": <AnalystPage />,
   countries: <CountriesPage />,
   "impact-graph": <ImpactGraphPage />,
+  "scenario-lab": <ScenarioLabPage />,
 };
 
 function sectionRoute(id: string): RouteObject {
@@ -46,6 +50,9 @@ export const routes: RouteObject[] = [
           // Country Intelligence sub-pages ("compare" before the :code match).
           { path: "countries/compare", element: <CountryComparePage /> },
           { path: "countries/:code", element: <CountryProfilePage /> },
+          // Scenario Lab sub-pages ("new/:model" before the :id match).
+          { path: "scenario-lab/new/:model", element: <ScenarioBuilderPage /> },
+          { path: "scenario-lab/:id", element: <SavedScenarioPage /> },
           { path: "*", element: <NotFoundPage /> },
         ],
       },

@@ -16,7 +16,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from worldnexus.db.spatial import geography_point, validate_lat_lon
 from worldnexus.schema import metadata
 
-MODULES = ("identity", "geo", "sources", "events", "analysis")
+MODULES = ("identity", "geo", "sources", "events", "analysis", "scenarios")
 # ADR-0002 + ADR-0017: cross-module foreign keys may only point into the spine.
 SPINE = {"events", "geo", "sources"}
 # JSONB is reserved for genuinely variable structure (ADR-0017).
@@ -41,6 +41,10 @@ ALLOWED_JSONB = {
     ("analysis_extraction_run", "rejected"),
     # The analyst's parsed question, kept for audit (ADR-0026).
     ("analysis_analyst_answer", "interpreted"),
+    # A saved scenario's model snapshot, inputs and results, shaped by its model (ADR-0032).
+    ("scenarios_scenario", "model_spec"),
+    ("scenarios_scenario", "inputs"),
+    ("scenarios_scenario", "results"),
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)
@@ -51,7 +55,7 @@ def _module(table_name: str) -> str:
 
 
 def test_twenty_nine_tables_all_module_prefixed() -> None:
-    assert len(TABLES) == 34
+    assert len(TABLES) == 35
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 
