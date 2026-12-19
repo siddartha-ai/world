@@ -5,10 +5,11 @@
 COMPOSE ?= docker compose
 API_RUN := $(COMPOSE) run --rm --no-deps api
 WEB_RUN := $(COMPOSE) run --rm --no-deps web
+MCP_RUN := $(COMPOSE) run --rm --no-deps --user root mcp
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
-	format format-api format-web openapi api-client check-env ingest analyze apikey test-live record-fixtures
+.PHONY: help dev down logs ps migrate test test-api test-web test-mcp lint lint-api lint-web lint-mcp \
+	format format-api format-web format-mcp openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -37,7 +38,7 @@ migrate: check-env ## Apply database migrations (alembic upgrade head)
 	$(COMPOSE) up --detach --wait db
 	$(API_RUN) alembic upgrade head
 
-test: test-api test-web ## Run backend (unit + integration) and frontend tests
+test: test-api test-web test-mcp ## Run backend (unit + integration), frontend and MCP server tests
 
 test-api: migrate
 	$(COMPOSE) up --detach --wait redis
@@ -46,7 +47,10 @@ test-api: migrate
 test-web: check-env
 	$(WEB_RUN) pnpm test
 
-lint: lint-api lint-web ## Lint, format-check and type-check backend and frontend
+test-mcp: check-env
+	$(MCP_RUN) pytest
+
+lint: lint-api lint-web lint-mcp ## Lint, format-check and type-check backend, frontend and MCP server
 
 lint-api: check-env
 	$(API_RUN) sh -c "ruff check . && ruff format --check . && mypy"
@@ -54,13 +58,19 @@ lint-api: check-env
 lint-web: check-env
 	$(WEB_RUN) sh -c "pnpm lint && pnpm format:check && pnpm typecheck"
 
-format: format-api format-web ## Auto-format backend (Ruff) and frontend (Prettier)
+lint-mcp: check-env
+	$(MCP_RUN) sh -c "ruff check . && ruff format --check . && mypy"
+
+format: format-api format-web format-mcp ## Auto-format backend and MCP server (Ruff) and frontend (Prettier)
 
 format-api: check-env
 	$(API_RUN) sh -c "ruff check --fix . && ruff format ."
 
 format-web: check-env
 	$(WEB_RUN) pnpm format
+
+format-mcp: check-env
+	$(MCP_RUN) sh -c "ruff check --fix . && ruff format ."
 
 openapi: check-env ## Print the OpenAPI document (JSON) to stdout
 	@$(API_RUN) python -m worldnexus.openapi

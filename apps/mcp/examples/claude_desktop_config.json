@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "worldnexus": {
+      "command": "uv",
+      "args": ["run", "--project", "/path/to/world/apps/mcp", "worldnexus-mcp"],
+      "env": {
+        "WORLDNEXUS_API_URL": "http://localhost:8000",
+        "WORLDNEXUS_API_KEY": ""
+      }
+    }
+  }
+}

@@ -41,6 +41,8 @@ analysis that always cites its sources.
 > ([historical-replay.md](docs/architecture/historical-replay.md)),
 > a public REST API with feeds, an event stream, optional API keys and rate
 > limits ([public-api.md](docs/api/public-api.md)),
+> a read-only MCP server so AI assistants can query WorldNexus
+> ([mcp.md](docs/api/mcp.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
@@ -97,7 +99,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services |
-| `make test` | Backend (Pytest, real PostGIS + Redis) and frontend (Vitest) tests |
+| `make test` | Backend (Pytest, real PostGIS + Redis), frontend (Vitest) and MCP server tests |
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |
 | `make migrate` | Apply Alembic migrations |
@@ -105,6 +107,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
+| `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

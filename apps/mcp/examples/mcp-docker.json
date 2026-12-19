@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "worldnexus": {
+      "command": "docker",
+      "args": [
+        "compose",
+        "--project-directory",
+        "/path/to/world",
+        "--profile",
+        "tools",
+        "run",
+        "--rm",
+        "-i",
+        "-T",
+        "mcp"
+      ]
+    }
+  }
+}

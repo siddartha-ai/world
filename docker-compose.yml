@@ -109,6 +109,22 @@ services:
     <<: *backend
     command: ["celery", "-A", "worldnexus.workers.celery_app", "beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO"]
 
+  # Read-only MCP server for AI assistants (ADR-0035). Not started by `make dev`
+  # (profile "tools"): AI clients launch it with `docker compose run --rm -i mcp`,
+  # and `make test-mcp` / `make lint-mcp` run its checks.
+  mcp:
+    profiles: ["tools"]
+    build:
+      context: ./apps/mcp
+      dockerfile: ../../infra/docker/mcp.Dockerfile
+    image: worldnexus-mcp:dev
+    stdin_open: true
+    environment:
+      WORLDNEXUS_API_URL: ${WORLDNEXUS_API_URL:-http://api:8000}
+      WORLDNEXUS_API_KEY: ${WORLDNEXUS_API_KEY:-}
+    volumes:
+      - ./apps/mcp:/app
+
   web:
     build:
       context: ./apps/web
