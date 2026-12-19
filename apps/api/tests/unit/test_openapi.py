@@ -87,3 +87,24 @@ def test_web_client_snapshot_matches_the_api(offline_settings: Settings) -> None
         pytest.skip("apps/web is not available here")
     expected = json.loads(json.dumps(create_app(offline_settings).openapi()))
     assert json.loads(snapshot.read_text()) == expected, "run `make api-client`"
+
+
+def test_sdk_snapshot_matches_the_api(offline_settings: Settings) -> None:
+    """The SDKs' committed OpenAPI snapshot is current (ADR-0036).
+
+    The TypeScript SDK's types are generated from it and the Python SDK's models
+    are checked against it. Fails after an API change until ``make api-client``
+    is run. Skipped where the SDKs are not mounted (inside the api container).
+    """
+    snapshot = next(
+        (
+            parent / "sdks/openapi.json"
+            for parent in Path(__file__).resolve().parents
+            if (parent / "sdks/openapi.json").is_file()
+        ),
+        None,
+    )
+    if snapshot is None:
+        pytest.skip("sdks/ is not available here")
+    expected = json.loads(json.dumps(create_app(offline_settings).openapi()))
+    assert json.loads(snapshot.read_text()) == expected, "run `make api-client`"
