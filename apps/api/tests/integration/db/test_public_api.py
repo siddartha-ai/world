@@ -321,6 +321,31 @@ async def test_anonymous_clients_are_rate_limited_per_ip(
     assert "RateLimit-Limit" not in health.headers
 
 
+async def test_made_up_api_keys_count_against_the_ip_limit(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """WN-SEC-02 (security audit 2026-12): a 401 for an invalid key used to skip the
+    rate limiter, so rotating made-up keys bypassed the anonymous limit."""
+
+    class OtherMinute(_FrozenClock):  # a minute no other test counts in
+        moment = _FrozenClock.moment + timedelta(days=1000)
+
+    monkeypatch.setattr(access, "datetime", OtherMinute)
+    monkeypatch.setenv("PUBLIC_API_RATE_LIMIT_PER_MINUTE", "3")
+    app = _stream_app(session)
+    async with api_client(app) as client:  # type: ignore[arg-type]
+        answers = [
+            await client.get(
+                "/api/v1/countries", headers={"X-API-Key": f"wnx_guess{n:05d}_" + "x" * 40}
+            )
+            for n in range(4)
+        ]
+        anonymous = await client.get("/api/v1/countries")
+    assert [a.status_code for a in answers] == [401, 401, 401, 429]
+    assert answers[3].headers["Retry-After"]
+    assert anonymous.status_code == 429  # the guesses used up this IP's budget
+
+
 async def test_api_keys_get_their_own_limit_and_usage_report(
     session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server and the Python/TypeScript SDKs with the `worldnexus` CLI done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server, the Python/TypeScript SDKs with the `worldnexus` CLI and the first security audit (docs/security/audit-2026-12.md) done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -129,6 +129,7 @@ make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="
 make apikey ARGS="create NAME"   # public API keys (ARGS=list, ARGS="revoke PREFIX")
 make test-mcp           # MCP server tests (apps/mcp); also make lint-mcp, make format-mcp
 make test-sdk           # SDK + CLI tests (sdks/); also make lint-sdk, make format-sdk
+make audit              # optional security scans (Bandit, pip-audit, pnpm audit, Gitleaks; needs internet)
 make openapi            # print the OpenAPI document (JSON)
 make api-client         # regenerate the web app's and SDKs' API types from it (after API changes)
 make test               # pytest (unit + integration, real PostGIS/Redis) + vitest

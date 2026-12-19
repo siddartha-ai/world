@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     stream_max_seconds: float = Field(default=900.0, ge=0.1, le=86_400)
     stream_max_connections: int = Field(default=50, ge=0, le=10_000)
 
+    # Largest request body the API reads (JSON bodies are read into memory whole).
+    max_request_body_bytes: int = Field(default=1_048_576, ge=1024, le=100 * 1_048_576)
+
     # Operator API (/api/v1/admin). Empty: the admin API answers 404.
     admin_api_token: SecretStr | None = Field(default=None, min_length=32)
 
