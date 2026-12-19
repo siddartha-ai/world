@@ -9,7 +9,15 @@ from functools import lru_cache
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from pydantic import Field, HttpUrl, PostgresDsn, RedisDsn, SecretStr, field_validator
+from pydantic import (
+    Field,
+    HttpUrl,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -118,7 +126,45 @@ class Settings(BaseSettings):
     # Operator API (/api/v1/admin). Empty: the admin API answers 404.
     admin_api_token: SecretStr | None = Field(default=None, min_length=32)
 
-    @field_validator("analysis_llm_api_key", "admin_api_token", mode="before")
+    # Database connection pool of each API process (ADR-0037). Workers open short-lived
+    # connections per task instead.
+    db_pool_size: int = Field(default=5, ge=1, le=100)
+    db_max_overflow: int = Field(default=10, ge=0, le=200)
+    db_pool_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
+    db_pool_recycle_seconds: int = Field(default=1800, ge=30, le=86_400)
+
+    # Prometheus metrics at GET /metrics (ADR-0037), for the operator's monitoring only.
+    metrics_enabled: bool = True
+    metrics_token: SecretStr | None = Field(
+        default=None, min_length=32, description="If set, /metrics needs 'Bearer <token>'."
+    )
+
+    @model_validator(mode="after")
+    def _production_rules(self) -> "Settings":
+        """Refuse settings that are only acceptable on a developer machine."""
+        if self.environment is not Environment.PRODUCTION:
+            return self
+        problems: list[str] = []
+        if self.log_level is LogLevel.DEBUG:
+            problems.append("LOG_LEVEL=DEBUG")
+        if not self.redis_url.password:
+            problems.append("REDIS_URL without a password")
+        db_user = self.database_url.hosts()[0].get("username") or ""
+        if db_user in {"postgres", ""}:
+            problems.append("DATABASE_URL must name a dedicated, non-superuser role")
+        local = ("http://localhost", "http://127.0.0.1")
+        if any(origin.startswith(local) for origin in self.cors_allow_origins):
+            problems.append("CORS_ALLOW_ORIGINS lists a localhost origin")
+        if self.metrics_enabled and self.metrics_token is None:
+            # The API may be reachable from the internet (managed hosting): never serve
+            # operational metrics without a credential there.
+            problems.append("METRICS_ENABLED without METRICS_TOKEN")
+        if problems:
+            msg = "not allowed when ENVIRONMENT=production: " + "; ".join(problems)
+            raise ValueError(msg)
+        return self
+
+    @field_validator("analysis_llm_api_key", "admin_api_token", "metrics_token", mode="before")
     @classmethod
     def _empty_secret_is_none(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

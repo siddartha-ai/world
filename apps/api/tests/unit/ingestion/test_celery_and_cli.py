@@ -35,14 +35,17 @@ def test_unknown_provider_is_a_lookup_error() -> None:
 def test_beat_schedules_only_enabled_providers(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert beat_schedule(offline_settings) == {}
+    def ingest_entries(schedule: dict[str, Any]) -> list[str]:
+        return sorted(name for name in schedule if name.startswith("ingest:"))
+
+    assert ingest_entries(beat_schedule(offline_settings)) == []
 
     monkeypatch.setenv("PROVIDER_USGS_EARTHQUAKES_ENABLED", "true")
     monkeypatch.setenv("PROVIDER_GDELT_EVENTS_ENABLED", "true")
     monkeypatch.setenv("PROVIDER_GDELT_EVENTS_POLL_INTERVAL_SECONDS", "1800")
     schedule = beat_schedule(offline_settings)
 
-    assert sorted(schedule) == ["ingest:gdelt-events", "ingest:usgs-earthquakes"]
+    assert ingest_entries(schedule) == ["ingest:gdelt-events", "ingest:usgs-earthquakes"]
     usgs = schedule["ingest:usgs-earthquakes"]
     assert usgs["task"] == "events.ingest_provider"
     assert usgs["args"] == ("usgs-earthquakes",)
@@ -51,12 +54,21 @@ def test_beat_schedules_only_enabled_providers(
     assert schedule["ingest:gdelt-events"]["schedule"] == 1800.0
 
 
+def test_beat_sends_a_heartbeat_through_every_worker_queue(offline_settings: Settings) -> None:
+    schedule = beat_schedule(offline_settings)
+    for queue in ("ingest", "default", "analysis"):
+        entry = schedule[f"heartbeat:{queue}"]
+        assert entry["task"] == "workers.heartbeat"
+        assert entry["args"] == (queue,)
+        assert entry["options"] == {"queue": queue, "expires": 60.0}
+
+
 def test_invalid_provider_configuration_is_not_scheduled(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("PROVIDER_USGS_EARTHQUAKES_ENABLED", "true")
     monkeypatch.setenv("PROVIDER_USGS_EARTHQUAKES_POLL_INTERVAL_SECONDS", "5")  # below 60
-    assert beat_schedule(offline_settings) == {}
+    assert not [name for name in beat_schedule(offline_settings) if name.startswith("ingest:")]
 
 
 def test_celery_app_routes_ingestion_to_its_queue(offline_settings: Settings) -> None:

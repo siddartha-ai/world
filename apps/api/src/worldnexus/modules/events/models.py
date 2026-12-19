@@ -357,6 +357,19 @@ class Event(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "occurred_at",
             postgresql_where=text("status <> 'retracted'"),
         ),
+        # Text search (?q=) is a substring ILIKE: trigram indexes serve it (migration 0013).
+        Index(
+            "ix_events_event_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index(
+            "ix_events_event_description_trgm",
+            "description",
+            postgresql_using="gin",
+            postgresql_ops={"description": "gin_trgm_ops"},
+        ),
         CheckConstraint(non_blank("title"), name="title_not_blank"),
         CheckConstraint(
             "occurred_until IS NULL OR occurred_until >= occurred_at", name="period_ordered"

@@ -313,37 +313,33 @@ async def event_points(
 ) -> PointCollection:
     """The newest drawable events as GeoJSON points, with the sources to attribute."""
     query = await resolve_query(session, filters)
-    rows, total = await EventReadRepository(session).points(query, limit=limit)
-    context = await _context(session, rows)
-    features: list[PointFeature] = []
-    sources: dict[str, SourceOut] = {}
-    for row in rows:
-        if row.lat is None or row.lon is None or row.precision is None:
-            continue
-        origin = context.provenance.get(row.origin_record_id) if row.origin_record_id else None
-        if origin:
-            sources.setdefault(origin.source.slug, _source_out(origin.source))
-        features.append(
-            PointFeature(
-                id=str(row.event.id),
-                geometry=PointGeometry(coordinates=(row.lon, row.lat)),
-                properties=PointProperties(
-                    id=str(row.event.id),
-                    title=row.event.title,
-                    category=row.category_slug,
-                    subcategory=row.subcategory_slug,
-                    severity=row.event.severity_level,
-                    occurred_at=row.event.occurred_at,
-                    place_name=row.place_name,
-                    precision=row.precision,
-                ),
-            )
+    rows, total = await EventReadRepository(session).points(
+        query, limit=limit, record_sources=record_sources()
+    )
+    features = [
+        PointFeature(
+            id=str(row.event_id),
+            geometry=PointGeometry(coordinates=(row.lon, row.lat)),
+            properties=PointProperties(
+                id=str(row.event_id),
+                title=row.title,
+                category=row.category_slug,
+                subcategory=row.subcategory_slug,
+                severity=row.severity,
+                occurred_at=row.occurred_at,
+                place_name=row.place_name,
+                precision=row.precision,
+            ),
         )
+        for row in rows
+    ]
+    slugs = sorted({row.source_slug for row in rows if row.source_slug})
+    sources = [_source_out(s) for s in await source_summaries(session, slugs)] if slugs else []
     return PointCollection(
         features=features,
         total=total,
         truncated=total > len(features),
-        sources=sorted(sources.values(), key=lambda s: s.name),
+        sources=sorted(sources, key=lambda s: s.name),
     )
 
 
