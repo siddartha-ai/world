@@ -9,13 +9,10 @@ import {
   CountryProfilePage,
   DevelopersPage,
   ImpactGraphPage,
-<<<<<<< HEAD
+  OverviewPage,
   SavedScenarioPage,
   ScenarioBuilderPage,
   ScenarioLabPage,
-=======
-  OverviewPage,
->>>>>>> origin/main
 } from "./pages";
 
 /*

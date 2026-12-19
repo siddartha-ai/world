@@ -38,8 +38,7 @@ analysis that always cites its sources.
 > ([scenario-lab.md](docs/architecture/scenario-lab.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
-> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no general event API or
-> globe yet. See the [roadmap](docs/roadmap.md).
+> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
 
 ## Principles
 
