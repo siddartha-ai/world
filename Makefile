@@ -7,7 +7,7 @@ API_RUN := $(COMPOSE) run --rm --no-deps api
 WEB_RUN := $(COMPOSE) run --rm --no-deps web
 
 .DEFAULT_GOAL := help
-.PHONY: help dev down logs ps migrate test test-api test-web lint lint-api lint-web \
+.PHONY: help dev dev-lan down logs ps migrate test test-api test-web lint lint-api lint-web \
 	format format-api format-web openapi api-client check-env ingest analyze test-live record-fixtures
 
 help: ## Show available commands
@@ -23,6 +23,16 @@ dev: check-env ## Build and start db, redis, api, worker, analysis-worker, beat 
 	@echo "  API:  http://localhost:8000/api/v1/docs  (or API_PORT; readiness: /api/v1/health/ready)"
 	@echo "  Logs: make logs    Stop: make down"
 	@echo "  Ingestion: enable providers in .env (PROVIDER_<SLUG>_ENABLED=true); see make ingest"
+
+dev-lan: check-env ## Like dev, but also lets phones and other devices on your Wi-Fi open the web app
+	WEB_BIND_ADDRESS=0.0.0.0 $(COMPOSE) up --build --detach --wait --renew-anon-volumes
+	@ip=$$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}'); \
+	port=$$(grep -E '^WEB_PORT=' .env 2>/dev/null | cut -d= -f2); port=$${port:-5173}; \
+	echo ""; \
+	echo "  On this computer:   http://localhost:$$port"; \
+	echo "  On your phone:      http://$${ip:-<this computer's Wi-Fi IP>}:$$port  (same Wi-Fi network)"; \
+	echo "  The web app is now reachable by anyone on this network. Back to local-only: make dev"; \
+	echo "  Stop: make down"
 
 down: ## Stop and remove containers (named data volumes are kept)
 	$(COMPOSE) down
