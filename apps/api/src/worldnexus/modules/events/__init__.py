@@ -3,6 +3,16 @@
 Public interface for other modules (CLAUDE.md §3): import only what is listed here.
 """
 
+from worldnexus.modules.events.country import (
+    CategoryActivity,
+    CountryActivity,
+    categories_with_events,
+    country_activity,
+    country_category_activity,
+    country_daily_counts,
+    country_events,
+    country_related,
+)
 from worldnexus.modules.events.digests import (
     ClusterPeer,
     EventDigest,
@@ -49,15 +59,23 @@ __all__ = [
     "TAXONOMY",
     "CanonicalEvent",
     "CanonicalRuleCode",
+    "CategoryActivity",
     "CategoryCode",
     "ClusterPeer",
+    "CountryActivity",
     "EventDigest",
     "IngestionReport",
     "ProcessingResult",
     "UnresolvedReference",
     "UnresolvedReferencesError",
     "ValidationIssue",
+    "categories_with_events",
     "cluster_peers",
+    "country_activity",
+    "country_category_activity",
+    "country_daily_counts",
+    "country_events",
+    "country_related",
     "event_digests",
     "event_digests_for_records",
     "event_provider",

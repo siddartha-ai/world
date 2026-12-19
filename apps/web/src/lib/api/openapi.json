@@ -209,6 +209,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_CountryProfile_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CountryProfile"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[CountryProfile]",
+        "type": "object"
+      },
       "ApiResponse_EventCorrelationGraph_": {
         "properties": {
           "data": {
@@ -351,6 +367,26 @@
           "meta"
         ],
         "title": "ApiResponse[RetryResult]",
+        "type": "object"
+      },
+      "ApiResponse_list_CountryActivityOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CountryActivityOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[CountryActivityOut]]",
         "type": "object"
       },
       "ApiResponse_list_CountryOut__": {
@@ -499,6 +535,24 @@
           "credentials_configured"
         ],
         "title": "AuthOut",
+        "type": "object"
+      },
+      "CategoryCount": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "events"
+        ],
+        "title": "CategoryCount",
         "type": "object"
       },
       "Citation": {
@@ -1114,6 +1168,60 @@
         "title": "CorrelationNodeOut",
         "type": "object"
       },
+      "CountryActivityOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean of the events' precise points, if any",
+            "title": "Lat"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "events",
+          "last_seen_at",
+          "lat",
+          "lon"
+        ],
+        "title": "CountryActivityOut",
+        "type": "object"
+      },
       "CountryOut": {
         "description": "An ISO 3166-1 country.",
         "properties": {
@@ -1144,6 +1252,153 @@
           "name"
         ],
         "title": "CountryOut",
+        "type": "object"
+      },
+      "CountryOverview": {
+        "properties": {
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryCount"
+            },
+            "title": "By Category",
+            "type": "array"
+          },
+          "first_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Event At"
+          },
+          "last_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Updated At"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          },
+          "unavailable": {
+            "description": "Facts WorldNexus has no source for (shown as unavailable, never estimated)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total_events",
+          "by_category",
+          "first_event_at",
+          "last_updated_at",
+          "unavailable"
+        ],
+        "title": "CountryOverview",
+        "type": "object"
+      },
+      "CountryProfile": {
+        "description": "What stored, sourced records say about one country over a window. Counts and lists\nonly: no scores, ratings or estimates.",
+        "properties": {
+          "country": {
+            "$ref": "#/components/schemas/CountryRef"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/CountryOverview"
+          },
+          "related_countries": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedCountry"
+            },
+            "title": "Related Countries",
+            "type": "array"
+          },
+          "related_organizations": {
+            "items": {
+              "$ref": "#/components/schemas/RelatedOrganization"
+            },
+            "title": "Related Organizations",
+            "type": "array"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDay"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "window_start",
+          "window_end",
+          "generated_at",
+          "overview",
+          "sections",
+          "timeline",
+          "related_countries",
+          "related_organizations"
+        ],
+        "title": "CountryProfile",
+        "type": "object"
+      },
+      "CountryRef": {
+        "properties": {
+          "alpha3": {
+            "title": "Alpha3",
+            "type": "string"
+          },
+          "code": {
+            "description": "ISO 3166-1 alpha-2 code",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "alpha3",
+          "name"
+        ],
+        "title": "CountryRef",
         "type": "object"
       },
       "DependencyCheck": {
@@ -2101,6 +2356,157 @@
         "title": "ProblemDetails",
         "type": "object"
       },
+      "ProfileEvent": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "severity_level": {
+            "title": "Severity Level",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceAttribution"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "title",
+          "category",
+          "subcategory",
+          "severity_level",
+          "status",
+          "occurred_at",
+          "last_seen_at",
+          "place_name",
+          "sources"
+        ],
+        "title": "ProfileEvent",
+        "type": "object"
+      },
+      "ProfileSection": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "key": {
+            "description": "recent | natural_disasters | weather | finance | cybersecurity | technology | energy",
+            "title": "Key",
+            "type": "string"
+          },
+          "last_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest last-seen time of its events",
+            "title": "Last Updated At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What this section does and does not cover",
+            "title": "Note"
+          },
+          "status": {
+            "description": "available (events listed) | no_events (sources exist, none for this country in the window) | unavailable (no connected source has produced such data)",
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "categories",
+          "status",
+          "note",
+          "event_count",
+          "last_updated_at",
+          "events"
+        ],
+        "title": "ProfileSection",
+        "type": "object"
+      },
       "ProviderDomain": {
         "description": "The module whose data the provider feeds (CLAUDE.md \u00a73).",
         "enum": [
@@ -2255,6 +2661,54 @@
         "title": "Readiness",
         "type": "object"
       },
+      "RelatedCountry": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "shared_events": {
+            "title": "Shared Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "shared_events"
+        ],
+        "title": "RelatedCountry",
+        "type": "object"
+      },
+      "RelatedOrganization": {
+        "properties": {
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "events"
+        ],
+        "title": "RelatedOrganization",
+        "type": "object"
+      },
       "ResponseMeta": {
         "description": "Metadata present on every successful response.",
         "properties": {
@@ -2288,6 +2742,62 @@
           "requeued"
         ],
         "title": "RetryResult",
+        "type": "object"
+      },
+      "SourceAttribution": {
+        "properties": {
+          "attribution": {
+            "description": "Attribution text the source's terms require",
+            "title": "Attribution",
+            "type": "string"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Link to the original record, http(s) only",
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "source_name",
+          "source_url",
+          "attribution",
+          "license",
+          "published_at",
+          "fetched_at"
+        ],
+        "title": "SourceAttribution",
         "type": "object"
       },
       "StageHealth": {
@@ -2425,6 +2935,33 @@
         ],
         "title": "StageStatus",
         "type": "string"
+      },
+      "TimelineDay": {
+        "properties": {
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Category",
+            "type": "object"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "total",
+          "by_category"
+        ],
+        "title": "TimelineDay",
+        "type": "object"
       }
     }
   },
@@ -2951,6 +3488,117 @@
         "summary": "List countries",
         "tags": [
           "geo"
+        ]
+      }
+    },
+    "/api/v1/countries/activity": {
+      "get": {
+        "description": "Countries that are the primary country of at least one event in the window, most\nactive first, with the mean of their events' precise points (null without one).",
+        "operationId": "countries_activity_api_v1_countries_activity_get",
+        "parameters": [
+          {
+            "description": "Window length, in days up to now",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "Window length, in days up to now",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_CountryActivityOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Countries with recent events",
+        "tags": [
+          "countries"
+        ]
+      }
+    },
+    "/api/v1/countries/{code}/profile": {
+      "get": {
+        "description": "What stored, sourced events say about the country: counts and lists, each event\nwith its sources. Sections no connected source covers are ``unavailable``; nothing\nis estimated, scored or rated.",
+        "operationId": "country_profile_api_v1_countries__code__profile_get",
+        "parameters": [
+          {
+            "description": "ISO 3166-1 code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "ISO 3166-1 code",
+              "maxLength": 3,
+              "minLength": 2,
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Window length, in days up to now",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "Window length, in days up to now",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CountryProfile_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Country intelligence profile",
+        "tags": [
+          "countries"
         ]
       }
     },
