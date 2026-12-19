@@ -229,6 +229,8 @@ services:
     environment:
       E2E_BASE_URL: http://web-e2e:5173
       CI: "1"
+      # Keep pnpm's package store out of the bind-mounted e2e/ folder.
+      npm_config_store_dir: /tmp/pnpm-store
     volumes:
       - ./e2e:/e2e
       - /e2e/node_modules
