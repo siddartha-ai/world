@@ -41,6 +41,7 @@ from worldnexus.modules.events.read_schemas import (
     PointGeometry,
     PointOut,
     PointProperties,
+    RelatedEvents,
     SeverityOut,
     SortOrder,
     SourceCount,
@@ -73,6 +74,7 @@ BUCKET_SIZES: Final = tuple(
     for s in (300, 900, 1800, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 86400, 2 * 86400, 7 * 86400)
 )
 TARGET_BUCKETS: Final = 48
+MAX_RELATED: Final = 50
 
 
 class EventNotFoundError(AppError):
@@ -506,3 +508,26 @@ async def event_stats(
             buckets=fill_timeline(start, end, size, rows.timeline),
         ),
     )
+
+
+async def related_events(session: AsyncSession, event_id: uuid.UUID) -> RelatedEvents:
+    """Other reports deduplication grouped with this event."""
+    repository = EventReadRepository(session)
+    if not await repository.event_exists(event_id):
+        raise EventNotFoundError(detail="No event has this id.")
+    cluster = await repository.cluster_of(event_id)
+    if cluster is None:
+        return RelatedEvents(cluster_id=None, report_count=1, items=[])
+    rows = await repository.cluster_members(cluster.id, exclude=event_id, limit=MAX_RELATED)
+    context = await _context(session, rows)
+    return RelatedEvents(
+        cluster_id=str(cluster.id),
+        report_count=cluster.report_count,
+        items=[_summary(r, context) for r in rows],
+    )
+
+
+async def event_sources(session: AsyncSession) -> list[SourceOut]:
+    """Sources that reported at least one listed event, for filter controls."""
+    slugs = await EventReadRepository(session).sources_with_events(record_sources())
+    return [_source_out(s) for s in await source_summaries(session, slugs)] if slugs else []
