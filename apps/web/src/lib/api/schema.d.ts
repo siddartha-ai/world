@@ -172,6 +172,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/impact-graph/node": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expand one impact graph node
+         * @description An event returns all its (bounded) neighbours: countries, named organizations,
+         *     places and industries, correlated and linked events. A country, entity or industry
+         *     returns a page of its events in the window, newest first; follow ``next_cursor``.
+         *     Edges never claim that one event caused another unless a quoted source says so.
+         */
+        get: operations["impact_node_api_v1_analysis_impact_graph_node_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analysis/impact-graph/seeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Starting points for the impact graph
+         * @description Events that occurred in the window, most active correlations first.
+         */
+        get: operations["impact_seeds_api_v1_analysis_impact_graph_seeds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries": {
         parameters: {
             query?: never;
@@ -408,6 +451,11 @@ export interface components {
             data: components["schemas"]["EventEvidence"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[ImpactExpansion] */
+        ApiResponse_ImpactExpansion_: {
+            data: components["schemas"]["ImpactExpansion"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[JobDetail] */
         ApiResponse_JobDetail_: {
             data: components["schemas"]["JobDetail"];
@@ -453,6 +501,12 @@ export interface components {
         ApiResponse_list_CountryOut__: {
             /** Data */
             data: components["schemas"]["CountryOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[ImpactSeed]] */
+        ApiResponse_list_ImpactSeed__: {
+            /** Data */
+            data: components["schemas"]["ImpactSeed"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[ProviderStatus]] */
@@ -992,6 +1046,135 @@ export interface components {
          * @enum {string}
          */
         HealthStatus: "disabled" | "not_configured" | "unknown" | "healthy" | "degraded" | "down" | "rate_limited";
+        /** ImpactEdge */
+        ImpactEdge: {
+            /** Confidence */
+            confidence: number | null;
+            /** Evaluated At */
+            evaluated_at?: string | null;
+            /**
+             * Evidence Class
+             * @description direct: a source states it; inferred: rules derived it from shared time, place, names or categories; hypothetical: a weak signal to check. Never a claim that one event caused another unless a quoted source says so.
+             * @enum {string}
+             */
+            evidence_class: "direct" | "inferred" | "hypothetical";
+            /** Explanation */
+            explanation: string;
+            /** Id */
+            id: string;
+            /**
+             * Label
+             * @description Correlation label, if a correlation
+             */
+            label?: string | null;
+            /**
+             * Quote
+             * @description Source text the edge rests on
+             */
+            quote?: string | null;
+            /**
+             * Relation
+             * @description located_in, mentions, a correlation relation type (infrastructure_disruption, ...) or a relationship-stage link type (shared_actor, ...)
+             */
+            relation: string;
+            /**
+             * Source
+             * @description Node id; for correlations the driver event
+             */
+            source: string;
+            /** Sources */
+            sources: components["schemas"]["SourceAttribution"][];
+            /** Target */
+            target: string;
+        };
+        /** ImpactEventFacts */
+        ImpactEventFacts: {
+            /** Category */
+            category: string;
+            /** Country Codes */
+            country_codes: string[];
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+        };
+        /**
+         * ImpactExpansion
+         * @description One node's neighbourhood: the node, its neighbours and the edges to them.
+         */
+        ImpactExpansion: {
+            center: components["schemas"]["ImpactNode"];
+            /** Edges */
+            edges: components["schemas"]["ImpactEdge"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Next Cursor
+             * @description Pass as cursor for the next page, if any
+             */
+            next_cursor: string | null;
+            /**
+             * Nodes
+             * @description Neighbours (the center is not repeated)
+             */
+            nodes: components["schemas"]["ImpactNode"][];
+            /**
+             * Total Neighbors
+             * @description Neighbours available for this node
+             */
+            total_neighbors: number;
+        };
+        /** ImpactNode */
+        ImpactNode: {
+            /** Country Code */
+            country_code?: string | null;
+            /**
+             * Entity Type
+             * @description For entity nodes
+             */
+            entity_type?: string | null;
+            event?: components["schemas"]["ImpactEventFacts"] | null;
+            /**
+             * Id
+             * @description event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name> (names lower-cased)
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "event" | "entity" | "country" | "industry";
+            /** Label */
+            label: string;
+        };
+        /** ImpactSeed */
+        ImpactSeed: {
+            /** Correlations */
+            correlations: number;
+            node: components["schemas"]["ImpactNode"];
+        };
         /** JobDetail */
         JobDetail: {
             /** Attempts */
@@ -1730,6 +1913,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_EventEvidence_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    impact_node_api_v1_analysis_impact_graph_node_get: {
+        parameters: {
+            query: {
+                /** @description event:<uuid>, country:<alpha-2>, industry:<name> or entity:<organization|company|location>:<name> */
+                id: string;
+                /** @description Event window, in days up to now */
+                days?: number;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_ImpactExpansion_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    impact_seeds_api_v1_analysis_impact_graph_seeds_get: {
+        parameters: {
+            query?: {
+                /** @description Event window, in days up to now */
+                days?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_ImpactSeed__"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

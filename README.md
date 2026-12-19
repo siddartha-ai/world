@@ -30,6 +30,9 @@ analysis that always cites its sources.
 > ([event-correlation.md](docs/architecture/event-correlation.md)),
 > country intelligence profiles with sourced sections, timelines and comparison
 > ([country-profiles.md](docs/architecture/country-profiles.md)),
+> the Global Impact Graph linking events to countries, organizations,
+> industries and each other with labelled evidence
+> ([impact-graph.md](docs/architecture/impact-graph.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no general event API or

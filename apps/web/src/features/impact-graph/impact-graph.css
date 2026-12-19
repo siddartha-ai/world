@@ -1,0 +1,45 @@
+/* React Flow's own variables mapped to WorldNexus design tokens (no raw colours). */
+.impact-flow {
+  --xy-background-color: var(--surface-1);
+  --xy-background-pattern-dots-color: var(--border);
+  --xy-edge-stroke: var(--border-strong);
+  --xy-minimap-background-color: var(--surface-2);
+  --xy-minimap-mask-background-color: var(--overlay);
+  --xy-minimap-node-background-color: var(--surface-3);
+  --xy-attribution-background-color: var(--surface-2);
+  color-scheme: inherit;
+}
+
+.impact-flow .react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.impact-flow .react-flow__controls-button {
+  background: var(--surface-2);
+  color: var(--foreground);
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.impact-flow .react-flow__controls-button:hover {
+  background: var(--surface-3);
+}
+
+.impact-flow .react-flow__controls-button:focus-visible,
+.impact-flow .react-flow__node:focus-visible,
+.impact-flow .react-flow__edge:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.impact-flow .react-flow__attribution {
+  color: var(--foreground-muted);
+}
+
+.impact-flow .react-flow__attribution a {
+  color: var(--foreground-muted);
+}

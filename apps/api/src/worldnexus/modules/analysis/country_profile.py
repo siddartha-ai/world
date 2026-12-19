@@ -107,7 +107,7 @@ def _http(url: str | None) -> str | None:
     return url if url and url.lower().startswith(("https://", "http://")) else None
 
 
-def _attribution(snapshot: RecordSnapshot) -> SourceAttribution:
+def source_attribution(snapshot: RecordSnapshot) -> SourceAttribution:
     return SourceAttribution(
         source_name=snapshot.source_name,
         source_url=_http(snapshot.source_url),
@@ -119,9 +119,9 @@ def _attribution(snapshot: RecordSnapshot) -> SourceAttribution:
 
 
 def _event(digest: EventDigest, snapshots: dict[uuid.UUID, RecordSnapshot]) -> ProfileEvent:
-    sources = [_attribution(snapshots[r]) for r in digest.source_record_ids if r in snapshots][
-        :MAX_SOURCES_PER_EVENT
-    ]
+    sources = [
+        source_attribution(snapshots[r]) for r in digest.source_record_ids if r in snapshots
+    ][:MAX_SOURCES_PER_EVENT]
     return ProfileEvent(
         event_id=digest.id,
         title=digest.title,

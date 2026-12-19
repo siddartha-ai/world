@@ -915,3 +915,95 @@ class CorrelationRepository:
             .limit(limit)
         )
         return (await self.session.scalars(statement)).all()
+
+
+@dataclass(frozen=True, slots=True)
+class MentionRow:
+    """One extracted entity in a record's current content, with the text around it."""
+
+    source_record_id: uuid.UUID
+    entity_type: str
+    surface_text: str
+    normalized: str
+    confidence: float
+    uncertain: bool
+    method: str
+    char_start: int | None
+    char_end: int | None
+    text: str  # the record's current normalized text (to quote from)
+
+
+class ImpactRepository:
+    """Reads for the Global Impact Graph (ADR-0031): entity mentions in records' current
+    content and the events most often correlated."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def mentions(
+        self, record_ids: Sequence[uuid.UUID], entity_types: Sequence[str]
+    ) -> list[MentionRow]:
+        """Entities of ``entity_types`` extracted from the records' current content."""
+        if not record_ids:
+            return []
+        statement = (
+            select(
+                RecordContent.source_record_id,
+                ExtractedEntity.entity_type,
+                ExtractedEntity.surface_text,
+                ExtractedEntity.normalized,
+                ExtractedEntity.confidence,
+                ExtractedEntity.uncertain,
+                ExtractedEntity.method,
+                ExtractedEntity.char_start,
+                ExtractedEntity.char_end,
+                RecordContent.normalized_text,
+            )
+            .join(RecordContent, RecordContent.id == ExtractedEntity.content_id)
+            .where(
+                RecordContent.source_record_id.in_(sorted(set(record_ids))),
+                RecordContent.is_current.is_(True),
+                ExtractedEntity.entity_type.in_(list(entity_types)),
+            )
+            .order_by(RecordContent.source_record_id, ExtractedEntity.id)
+        )
+        return [
+            MentionRow(r[0], r[1], r[2], r[3], float(r[4]), r[5], r[6], r[7], r[8], r[9])
+            for r in (await self.session.execute(statement))
+        ]
+
+    async def records_mentioning(
+        self, entity_types: Sequence[str], key: str, *, limit: int
+    ) -> list[uuid.UUID]:
+        """Records whose current content names the entity (case-insensitive), newest
+        content first."""
+        statement = (
+            select(RecordContent.source_record_id, func.max(RecordContent.created_at))
+            .join(ExtractedEntity, ExtractedEntity.content_id == RecordContent.id)
+            .where(
+                RecordContent.is_current.is_(True),
+                ExtractedEntity.entity_type.in_(list(entity_types)),
+                func.lower(ExtractedEntity.normalized) == key.lower(),
+            )
+            .group_by(RecordContent.source_record_id)
+            .order_by(func.max(RecordContent.created_at).desc(), RecordContent.source_record_id)
+            .limit(limit)
+        )
+        return [r[0] for r in (await self.session.execute(statement))]
+
+    async def most_correlated(self, now: datetime, *, limit: int) -> list[tuple[uuid.UUID, int]]:
+        """Events with the most active, unexpired correlations (either end)."""
+        live = and_(EventCorrelation.is_active.is_(True), EventCorrelation.expires_at > now)
+        ends = (
+            select(EventCorrelation.from_event_id.label("event_id"))
+            .where(live)
+            .union_all(select(EventCorrelation.to_event_id.label("event_id")).where(live))
+            .subquery()
+        )
+        statement = (
+            select(ends.c.event_id, func.count())
+            .group_by(ends.c.event_id)
+            .order_by(func.count().desc(), ends.c.event_id)
+            .limit(limit)
+        )
+        return [(r[0], int(r[1])) for r in (await self.session.execute(statement))]

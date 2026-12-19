@@ -35,6 +35,7 @@ Template: [0000-template.md](0000-template.md).
 | [0027](0027-evidence-and-source-verification.md) | Evidence and source verification engine | Accepted |
 | [0028](0028-event-correlation-and-knowledge-graph.md) | Event correlation and knowledge graph | Accepted |
 | [0030](0030-country-intelligence-profiles.md) | Country intelligence profiles | Accepted |
+| [0031](0031-global-impact-graph.md) | Global Impact Graph | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

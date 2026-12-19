@@ -12,6 +12,7 @@ from worldnexus.modules.analysis import (
     correlation_router,
     country_router,
     evidence_router,
+    impact_router,
 )
 from worldnexus.modules.analysis import router as analysis_router
 from worldnexus.modules.geo import router as geo_router
@@ -27,4 +28,5 @@ router.include_router(analyst_router.router)
 router.include_router(evidence_router.router)
 router.include_router(correlation_router.router)
 router.include_router(country_router.router)
+router.include_router(impact_router.router)
 router.include_router(geo_router.router)

@@ -9,6 +9,7 @@ import {
   History,
   Landmark,
   Network,
+  Share2,
   Radio,
   ShieldAlert,
   Ship,
@@ -132,6 +133,16 @@ export const SECTIONS: readonly Section[] = [
     status: "available",
     summary: "Questions answered from stored source records, with citations and stated limits.",
     roadmap: "Phase 7: AI-powered event analysis",
+  },
+  {
+    id: "impact-graph",
+    path: "/impact-graph",
+    label: "Impact Graph",
+    icon: Share2,
+    group: "analysis",
+    status: "available",
+    summary:
+      "How events relate to countries, organizations, industries and each other, with the evidence for every link.",
   },
   {
     id: "scenario-lab",

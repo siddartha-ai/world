@@ -24,3 +24,7 @@ export const CountryProfilePage = lazy(() =>
 export const CountryComparePage = lazy(() =>
   import("@/features/countries").then((m) => ({ default: m.CountryComparePage })),
 );
+
+export const ImpactGraphPage = lazy(() =>
+  import("@/features/impact-graph").then((m) => ({ default: m.ImpactGraphPage })),
+);
