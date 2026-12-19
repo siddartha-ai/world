@@ -69,6 +69,10 @@ class RequestContextMiddleware:
                 status_code = message["status"]
                 headers = MutableHeaders(scope=message)
                 headers[REQUEST_ID_HEADER] = request_id
+                # The API serves JSON, CSV and event streams, never pages: browsers must
+                # not sniff a response into HTML or script (security audit WN-SEC-04).
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("Referrer-Policy", "no-referrer")
                 for name, value in _rate_limit_headers(scope).items():
                     headers.setdefault(name, value)
             await send(message)

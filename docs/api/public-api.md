@@ -27,6 +27,8 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
   ```
 
   Validation errors (`422`, `validation_error`) list each bad field in `errors`.
+  Request bodies larger than `MAX_REQUEST_BODY_BYTES` (default 1 MiB) get
+  `413 content_too_large`.
 - **Request IDs:** every response has `X-Request-ID`. Send your own (letters,
   digits, `.`, `_`, `-`, at most 128 characters) to correlate logs.
 - **Times** are ISO 8601 with an offset, in UTC. **Coordinates** are WGS 84;
@@ -140,7 +142,8 @@ An API key is optional. Ask the instance operator for one; send it as
 curl -s -H "X-API-Key: $WORLDNEXUS_API_KEY" http://localhost:8000/api/v1/events
 ```
 
-An invalid or revoked key gets `401 invalid_api_key`. Keep keys out of
+An invalid or revoked key gets `401 invalid_api_key` and still counts against
+the anonymous limit of the address it came from. Keep keys out of
 source code and browser bundles.
 
 ### For operators

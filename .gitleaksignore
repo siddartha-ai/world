@@ -1,0 +1,5 @@
+# Gitleaks false positives reviewed in the 2026-12 security audit
+# (docs/security/audit-2026-12.md): placeholder keys in tests, not credentials.
+f4d53da7522fca10d44f4860c0fa857eaeaa0651:apps/mcp/tests/test_config.py:generic-api-key:16
+c47f2b61ff79250735fbd2d024e8fc99f062489b:apps/api/tests/unit/providers/test_http_client.py:generic-api-key:44
+30975f5ab91e1dd75159eeaedfbc8c33d5e86dcc:apps/api/tests/unit/providers/test_http_client.py:generic-api-key:44

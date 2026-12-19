@@ -451,7 +451,13 @@ Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
 - **(Implemented for providers, ADR-0019.)** Outbound fetches use explicit timeouts, size limits and an allowlist of
   source hosts held in the source registry (mitigates SSRF).
 - Dependencies are pinned through lockfiles (`uv.lock`, `pnpm-lock.yaml`) and
-  scanned in CI.
+  scanned with `make audit` (Bandit, pip-audit, pnpm audit, Gitleaks). There is
+  no CI yet, so scans run by hand.
+- **(Implemented, security audit 2026-12.)** Request bodies are capped
+  (`MAX_REQUEST_BODY_BYTES`, 413 beyond it), API responses send `nosniff` and
+  `no-referrer`, and invalid API keys count against the anonymous rate limit.
+  Findings, open items and accepted risks:
+  [audit-2026-12.md](../security/audit-2026-12.md).
 - Security reporting process: [SECURITY.md](../../SECURITY.md).
 
 ### 7.3 Observability
