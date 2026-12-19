@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
 from worldnexus.core.settings import Settings
+from worldnexus.modules.analysis.analyst import Answer, answer_question
 from worldnexus.modules.analysis.engine import (
     FEED_CURSOR,
     PIPELINE_VERSION,
@@ -231,3 +232,20 @@ __all__ = [
     "retry_dead_jobs",
     "retry_job",
 ]
+
+
+async def ask_analyst(
+    session: AsyncSession,
+    settings: Settings,
+    question: str,
+    *,
+    event_ids: list[uuid.UUID],
+    now: datetime,
+) -> Answer:
+    """Answer one analyst question from stored passages and keep its audit record."""
+    llm, _ = configured_llm(settings) if settings.analysis_llm_analyst else (None, None)
+    answer = await answer_question(
+        session, question, settings=settings, llm=llm, now=now, event_ids=event_ids
+    )
+    await session.commit()
+    return answer

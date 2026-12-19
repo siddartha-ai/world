@@ -8,3 +8,7 @@ import { lazy } from "react";
 export const DevelopersPage = lazy(() =>
   import("@/features/developers").then((m) => ({ default: m.DevelopersPage })),
 );
+
+export const AnalystPage = lazy(() =>
+  import("@/features/analyst").then((m) => ({ default: m.AnalystPage })),
+);

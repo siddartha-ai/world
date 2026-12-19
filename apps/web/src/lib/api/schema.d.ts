@@ -100,6 +100,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the AI analyst a question
+         * @description Answers only from stored, current evidence passages. Every sentence that states
+         *     something cites passages (P1, P2...) listed in ``citations`` with their source,
+         *     publication and retrieval dates. ``mode`` says how it was answered: ``model``
+         *     (configured language model, citations validated), ``search`` (no model: the best
+         *     passages quoted) or ``no_evidence`` (nothing stored matches; nothing is guessed).
+         */
+        post: operations["ask_api_v1_analysis_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/countries": {
         parameters: {
             query?: never;
@@ -228,6 +252,56 @@ export interface components {
              */
             rate_limits: components["schemas"]["RateWindow"][];
         };
+        /** Answer */
+        Answer: {
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+            /** Fallback Reason */
+            fallback_reason: string | null;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Insufficient Evidence */
+            insufficient_evidence: boolean;
+            /** Interpreted */
+            interpreted: {
+                [key: string]: unknown;
+            };
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "model" | "search" | "no_evidence";
+            /** Model */
+            model: string | null;
+            /** Prompt Version */
+            prompt_version: string | null;
+            /** Question */
+            question: string;
+            /** Sentences */
+            sentences: components["schemas"]["AnswerSentence"][];
+        };
+        /** AnswerSentence */
+        AnswerSentence: {
+            /** Citations */
+            citations?: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "inference" | "source_quote" | "finding" | "notice";
+            /** Text */
+            text: string;
+        };
+        /** ApiResponse[Answer] */
+        ApiResponse_Answer_: {
+            data: components["schemas"]["Answer"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[JobDetail] */
         ApiResponse_JobDetail_: {
             data: components["schemas"]["JobDetail"];
@@ -275,6 +349,19 @@ export interface components {
             data: components["schemas"]["ProviderStatus"][];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /**
+         * AskRequest
+         * @description A question for the AI analyst.
+         */
+        AskRequest: {
+            /**
+             * Event Ids
+             * @description Two event ids to explain how they relate; otherwise leave empty
+             */
+            event_ids?: string[];
+            /** Question */
+            question: string;
+        };
         /** AttributionOut */
         AttributionOut: {
             /** License */
@@ -304,6 +391,38 @@ export interface components {
             kind: components["schemas"]["AuthKind"];
             /** Required */
             required: boolean;
+        };
+        /** Citation */
+        Citation: {
+            /** Event Id */
+            event_id: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Id */
+            id: string;
+            /** Instruction Like */
+            instruction_like: boolean;
+            /**
+             * Passage Id
+             * Format: uuid
+             */
+            passage_id: string;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /** Source Url */
+            source_url: string | null;
         };
         /**
          * CountryOut
@@ -883,6 +1002,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_RetryResult_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    ask_api_v1_analysis_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Answer_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

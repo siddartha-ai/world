@@ -6,13 +6,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, delete, func, or_, select, tuple_, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from worldnexus.db.repository import Repository
 from worldnexus.modules.analysis.models import (
+    AnalystAnswer,
     Claim,
     ClaimEvidence,
     Classification,
@@ -446,6 +447,49 @@ class PassageRepository:
         )
         return (await self.session.scalars(statement)).all()
 
+    async def search(
+        self,
+        *,
+        terms: Sequence[str],
+        countries: Sequence[str],
+        category: str | None,
+        since: datetime,
+        until: datetime,
+        limit: int,
+    ) -> Sequence[EvidencePassage]:
+        """Current passages in the time window, best full-text match first.
+
+        Countries are a hard filter. Text terms (any of them) and the category
+        widen each other: a passage qualifies by matching a term or the category.
+        With neither, every passage in the window and countries qualifies.
+        """
+        when = func.coalesce(
+            EvidencePassage.occurred_at, EvidencePassage.published_at, EvidencePassage.fetched_at
+        )
+        query = func.websearch_to_tsquery("english", " or ".join(terms)) if terms else None
+        statement = select(EvidencePassage).where(
+            EvidencePassage.is_current, when >= since, when <= until
+        )
+        if countries:
+            statement = statement.where(EvidencePassage.country_codes.overlap(list(countries)))
+        matches: list[ColumnElement[bool]] = []
+        if query is not None:
+            matches.append(EvidencePassage.search_vector.op("@@")(query))
+        if category is not None:
+            matches.append(EvidencePassage.category == category)
+        if matches:
+            statement = statement.where(or_(*matches))
+        order = (
+            [func.ts_rank(EvidencePassage.search_vector, query).desc()] if query is not None else []
+        )
+        statement = statement.order_by(
+            *order,
+            when.desc(),
+            EvidencePassage.source_record_id,
+            EvidencePassage.passage_index,
+        ).limit(limit)
+        return (await self.session.scalars(statement)).all()
+
     async def for_content(self, content_id: uuid.UUID) -> Sequence[EvidencePassage]:
         statement = (
             select(EvidencePassage)
@@ -475,6 +519,22 @@ class LinkRepository(Repository[EventLink]):
             .order_by(EventLink.score.desc(), EventLink.id)
         )
         return (await self.session.scalars(statement)).all()
+
+    async def among(self, event_ids: Sequence[uuid.UUID]) -> Sequence[EventLink]:
+        """Links whose two ends are both in ``event_ids``."""
+        if len(event_ids) < 2:
+            return []
+        ids = list(event_ids)
+        statement = (
+            select(EventLink)
+            .where(EventLink.from_event_id.in_(ids), EventLink.to_event_id.in_(ids))
+            .order_by(EventLink.score.desc(), EventLink.id)
+        )
+        return (await self.session.scalars(statement)).all()
+
+
+class AnalystAnswerRepository(Repository[AnalystAnswer]):
+    model = AnalystAnswer
 
 
 class SummaryRepository:

@@ -68,6 +68,10 @@ language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`
 (`ANALYSIS_LLM_EXTRACTION=true` for categories, entities and statements).
 `make analyze ARGS=evaluate` scores extraction on the synthetic evaluation set
 ([extraction-evaluation.md](architecture/extraction-evaluation.md)).
+The AI Intelligence page (`/ai-intelligence`) answers questions from those
+stored passages; without a model it quotes the best matches, and with
+`ANALYSIS_LLM_ANALYST=true` the configured model writes cited answers
+([ai-analyst.md](architecture/ai-analyst.md)).
 For the admin API (`/api/v1/admin/pipeline`), set `ADMIN_API_TOKEN` to a long
 random value (e.g. `openssl rand -hex 32`).
 

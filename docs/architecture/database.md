@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0007`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md)) |
+| Status | **Implemented** (migrations `0002`–`0008`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md), [ADR-0026](../decisions/0026-grounded-ai-analyst.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -465,6 +465,11 @@ pipeline and never over source or event data:
 - `analysis_statement` (0007): key factual statements verbatim with offsets,
   `modality` (`asserted`, `reported`, `speculative`), attribution, cues and
   whether the rules weakened a model's modality (CASCADE with the run).
+- `analysis_analyst_answer` (migration `0008`, ADR-0026): one audit row per
+  analyst answer: question, `mode` (`model`, `search`, `no_evidence`), model
+  name and prompt version (required in `model` mode), the parsed question,
+  retrieved and cited passage ids, insufficient-evidence flag and fallback
+  reason. No foreign keys: passage ids stay readable after reprocessing.
 
 ## Delete behaviour at a glance
 

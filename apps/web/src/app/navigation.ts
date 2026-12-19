@@ -118,7 +118,7 @@ export const SECTIONS: readonly Section[] = [
     label: "AI Intelligence",
     icon: BrainCircuit,
     group: "analysis",
-    status: "coming-soon",
+    status: "available",
     summary: "Questions answered from stored source records, with citations and stated limits.",
     roadmap: "Phase 7: AI-powered event analysis",
   },
