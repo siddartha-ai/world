@@ -180,3 +180,54 @@ class EventDetail(EventSummary):
     locations: list[LocationOut]
     evidence: list[EventEvidenceOut]
     source_records: list[SourceRecordOut]
+
+
+class StatsWindow(BaseModel):
+    start: datetime = Field(description="Counted events occurred at or after this time")
+    end: datetime = Field(description="… and before this time")
+
+
+class CategoryCount(BaseModel):
+    slug: str
+    name: str
+    count: int
+
+
+class SourceCount(BaseModel):
+    source: SourceOut
+    count: int = Field(description="Events in the window first reported by this source")
+    last_seen_at: datetime = Field(
+        description="Latest time one of those events was seen in this source's data"
+    )
+
+
+class TimelineBucket(BaseModel):
+    start: datetime
+    count: int
+
+
+class Timeline(BaseModel):
+    bucket_seconds: int
+    buckets: list[TimelineBucket] = Field(
+        description="Consecutive buckets covering the window, empty ones included"
+    )
+
+
+class EventStats(BaseModel):
+    """Counts over stored events for the dashboard. Every number is a database
+    count; nothing is estimated or extrapolated."""
+
+    as_of: datetime
+    window: StatsWindow
+    events_detected: int = Field(description="Events in the window matching the filters")
+    earthquakes: int = Field(description="Of those, events in the `earthquake` subcategory")
+    active_weather_alerts: int = Field(
+        description="Active `weather` events whose period has not ended at `as_of`, "
+        "matching the filters other than the time window (forecasts included)"
+    )
+    countries_represented: int = Field(
+        description="Distinct countries among events in the window, as resolved by enrichment"
+    )
+    by_category: list[CategoryCount]
+    by_source: list[SourceCount]
+    timeline: Timeline

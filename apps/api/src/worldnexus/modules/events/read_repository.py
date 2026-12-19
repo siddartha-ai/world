@@ -6,8 +6,8 @@ Keyset pagination orders by ``(occurred_at, id)``, which is unique.
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
 from typing import Any
 
 from geoalchemy2 import Geometry
@@ -15,6 +15,7 @@ from sqlalchemy import (
     ColumnElement,
     ScalarSelect,
     Select,
+    Subquery,
     and_,
     exists,
     false,
@@ -46,6 +47,8 @@ _Primary = aliased(EventLocation, name="primary_location")
 # A separate alias for EXISTS checks, so they never correlate with the outer join.
 _HasPrimary = aliased(EventLocation, name="has_primary")
 _Enriched = aliased(EventEnrichment, name="enriched")
+# Joined for per-source counts; the source filter's EXISTS uses EventSource itself.
+_Origin = aliased(EventSource, name="origin_link")
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,6 +90,19 @@ class SummaryRow:
     derived_country_code: str | None
     derived_country_method: str | None
     origin_record_id: uuid.UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class StatsRows:
+    total: int
+    earthquakes: int
+    countries: int
+    # (slug, name, count), most events first
+    by_category: list[tuple[str, str, int]]
+    # (source slug, count, latest last_seen_at)
+    by_source: list[tuple[str, int, datetime]]
+    # (bucket start, count), only non-empty buckets
+    timeline: list[tuple[datetime, int]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,3 +312,93 @@ class EventReadRepository:
     async def categories(self) -> Sequence[EventCategory]:
         statement = select(EventCategory).order_by(EventCategory.name)
         return (await self.session.scalars(statement)).all()
+
+    async def category_id(self, slug: str) -> uuid.UUID | None:
+        return await self.session.scalar(select(EventCategory.id).where(EventCategory.slug == slug))
+
+    async def stats(
+        self,
+        query: EventQuery,
+        *,
+        earthquake_id: uuid.UUID | None,
+        record_sources: Subquery,
+        bucket: timedelta,
+    ) -> StatsRows:
+        """Counts for the dashboard over events matching ``query`` (window included)."""
+        conditions = self.conditions(query)
+        is_quake = Event.subcategory_id == earthquake_id if earthquake_id else false()
+        totals = (
+            await self.session.execute(
+                select(
+                    func.count(Event.id),
+                    func.count(Event.id).filter(is_quake),
+                    func.count(func.distinct(EventEnrichment.primary_country_code)),
+                )
+                .select_from(Event)
+                .outerjoin(EventEnrichment, EventEnrichment.event_id == Event.id)
+                .where(*conditions)
+            )
+        ).one()
+        count = func.count(Event.id)
+        by_category = await self.session.execute(
+            select(_Category.slug, _Category.name, count)
+            .select_from(Event)
+            .join(_Category, _Category.id == Event.category_id)
+            .where(*conditions)
+            .group_by(_Category.slug, _Category.name)
+            .order_by(count.desc(), _Category.slug)
+        )
+        events = func.count(func.distinct(Event.id))
+        by_source = await self.session.execute(
+            select(record_sources.c.source_slug, events, func.max(Event.last_seen_at))
+            .select_from(Event)
+            .join(
+                _Origin,
+                and_(_Origin.event_id == Event.id, _Origin.role == EventSourceRole.ORIGIN),
+            )
+            .join(record_sources, record_sources.c.record_id == _Origin.source_record_id)
+            .where(*conditions)
+            .group_by(record_sources.c.source_slug)
+            .order_by(events.desc(), record_sources.c.source_slug)
+        )
+        timeline: list[tuple[datetime, int]] = []
+        if query.start is not None:
+            bucket_start = func.date_bin(bucket, Event.occurred_at, query.start)
+            rows = await self.session.execute(
+                select(bucket_start, count)
+                .select_from(Event)
+                .where(*conditions)
+                .group_by(bucket_start)
+                .order_by(bucket_start)
+            )
+            timeline = [(start, int(n)) for start, n in rows]
+        return StatsRows(
+            total=int(totals[0]),
+            earthquakes=int(totals[1]),
+            countries=int(totals[2]),
+            by_category=[(str(a), str(b), int(c)) for a, b, c in by_category],
+            by_source=[(str(a), int(b), c) for a, b, c in by_source],
+            timeline=timeline,
+        )
+
+    async def active_count(
+        self, query: EventQuery, *, category_id: uuid.UUID | None, as_of: datetime
+    ) -> int:
+        """Active events in ``category_id`` whose period has not ended at ``as_of``.
+
+        ``query``'s time window is ignored: an alert issued last week that is still
+        running counts, and so does a forecast for tomorrow.
+        """
+        if category_id is None:
+            return 0
+        conditions = self.conditions(
+            replace(query, start=None, end=None, statuses=(EventStatus.ACTIVE,))
+        )
+        total = await self.session.scalar(
+            select(func.count(Event.id)).where(
+                *conditions,
+                Event.category_id == category_id,
+                func.coalesce(Event.occurred_until, Event.occurred_at) >= as_of,
+            )
+        )
+        return int(total or 0)

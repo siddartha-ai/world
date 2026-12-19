@@ -89,7 +89,7 @@ Goal: real global events, from one public source, on a 3D globe.
 - ✅ First connectors: USGS earthquake GeoJSON feeds, GDELT 2.0 events and Open-Meteo forecasts, reviewed in [data-sources](data-sources/README.md) (ADR-0020). Real recorded fixtures for USGS and Open-Meteo still to capture (`make record-fixtures`)
 - Raw payload retention policy (quarantine for invalid records exists, ADR-0020)
 - ✅ API: list events by bbox/time/category/severity/country/source with search and cursor pagination, GeoJSON points for the globe, event detail with source records and attribution ([ADR-0029](decisions/0029-globe-rendering-and-events-read-api.md))
-- Frontend: ✅ `features/globe` with globe.gl (lazy-loaded, clustering by zoom, [performance notes](frontend/globe.md)), ✅ event detail drawer, time/category/region/severity filters, accessible list view on the Global Overview. Event explorer page still to come
+- Frontend: ✅ `features/globe` with globe.gl (lazy-loaded, clustering by zoom, [performance notes](frontend/globe.md)), ✅ event detail drawer, time/category/region/severity filters, accessible list view, ✅ Global Overview dashboard (headline counts, timeline filter, live feeds, local watchlists; [dashboard notes](frontend/dashboard.md)). Event explorer page still to come
 - Import-contract check for module boundaries enabled in CI
 - Coverage floor set for service and parser code
 

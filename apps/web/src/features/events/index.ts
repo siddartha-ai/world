@@ -5,9 +5,13 @@ export {
   useCategories,
   useEvent,
   useEventPoints,
+  useEventStats,
+  useLatestEvents,
   type EventCategory,
   type EventDetail,
   type EventFilterParams,
+  type EventPage,
+  type EventStats,
   type EventSource,
   type EventSummary,
   type PointCollection,
@@ -18,4 +22,9 @@ export { CategoryBadge } from "./category-badge";
 export { categoryColorVar, categoryDotClass, categorySlot, OTHER_SLOT } from "./category-style";
 export { EventDetailDrawer } from "./event-detail-drawer";
 export { EventDetailView, SourceAttribution } from "./event-detail";
-export { COUNTRY_METHOD_LABELS, formatCoordinates, PRECISION_LABELS } from "./format";
+export {
+  COUNTRY_METHOD_LABELS,
+  formatCoordinates,
+  formatNativeSeverity,
+  PRECISION_LABELS,
+} from "./format";

@@ -10,7 +10,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, Subquery, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.modules.sources.models import RecordStatus, Source, SourceRecord
@@ -78,6 +78,14 @@ class ProvenanceRepository:
             .where(Source.slug.in_(slugs), SourceRecord.status == RecordStatus.VALID)
         )
 
+    @staticmethod
+    def record_sources() -> Subquery:
+        return (
+            select(SourceRecord.id.label("record_id"), Source.slug.label("source_slug"))
+            .join(Source, Source.id == SourceRecord.source_id)
+            .subquery("record_source")
+        )
+
     async def sources(self, slugs: Sequence[str] | None = None) -> Sequence[Source]:
         statement = select(Source).order_by(Source.name)
         if slugs is not None:
@@ -91,6 +99,14 @@ def record_ids_from_sources(slugs: Sequence[str]) -> Select[uuid.UUID]:
     For ``IN`` filters in other modules' queries; it runs inside their statement.
     """
     return ProvenanceRepository.record_ids_from_sources(slugs)
+
+
+def record_sources() -> Subquery:
+    """A subquery of ``(record_id, source_slug)`` for every stored record.
+
+    For grouping other modules' rows by source inside their own statement.
+    """
+    return ProvenanceRepository.record_sources()
 
 
 async def record_provenance(

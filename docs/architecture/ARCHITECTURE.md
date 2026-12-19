@@ -136,7 +136,7 @@ their routes, services and tasks still arrive with their phase:
 | Module | Owns | Phase |
 |---|---|---|
 | `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
-| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages and GeoJSON points, ADR-0029)**, timelines, spatial queries | 2 |
+| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages, GeoJSON points and dashboard stats, ADR-0029)**, timelines, spatial queries | 2 |
 | `news` | Articles, publishers, article ↔ event links | 3 |
 | `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
 | `weather` | Observations, forecasts, weather alerts | 4 |

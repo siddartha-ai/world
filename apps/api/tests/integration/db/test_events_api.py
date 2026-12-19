@@ -240,3 +240,111 @@ async def test_categories_list_the_taxonomy(db_api_client: httpx2.AsyncClient) -
     assert "natural-disaster" in slugs
     disaster = next(c for c in data if c["slug"] == "natural-disaster")
     assert "earthquake" in {s["slug"] for s in disaster["subcategories"]}
+
+
+async def test_stats_count_the_window(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    events = await _seed(session)
+    session.add(
+        EventEnrichment(
+            event_id=events["quake"].id,
+            version="fixture",
+            normalized_title="fixture",
+            title_tokens=[],
+            title_key="0" * 64,
+            fingerprint="0" * 64,
+            country_codes=["IN"],
+            primary_country_code="IN",
+            primary_country_method="source",
+            location_status="valid",
+            usable_for_proximity=True,
+            day_precision=False,
+            organizations=[],
+            persons=[],
+            named_locations=[],
+            identifiers=[],
+            details={},
+            enriched_at=T0,
+        )
+    )
+    await session.flush()
+    window = {"start": T0.isoformat(), "end": (T0 + timedelta(hours=3)).isoformat()}
+    response = await db_api_client.get("/api/v1/events/stats", params=window)
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["events_detected"] == 3
+    assert data["earthquakes"] == 1
+    assert data["countries_represented"] == 1
+    assert data["by_category"] == [
+        {"slug": "geopolitics", "name": "Geopolitics", "count": 2},
+        {"slug": "natural-disaster", "name": "Natural disasters", "count": 1},
+    ]
+    assert [(s["source"]["slug"], s["count"]) for s in data["by_source"]] == [
+        ("fixture-news", 2),
+        ("fixture-quakes", 1),
+    ]
+    timeline = data["timeline"]
+    assert timeline["bucket_seconds"] == 300
+    assert len(timeline["buckets"]) == 36
+    assert sum(b["count"] for b in timeline["buckets"]) == 3
+    assert timeline["buckets"][0] == {"start": "2026-03-01T12:00:00Z", "count": 1}
+
+
+async def test_stats_respect_filters(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    await _seed(session)
+    params = {
+        "start": T0.isoformat(),
+        "end": (T0 + timedelta(hours=3)).isoformat(),
+        "source": "fixture-news",
+    }
+    data = (await db_api_client.get("/api/v1/events/stats", params=params)).json()["data"]
+    assert data["events_detected"] == 2
+    assert data["earthquakes"] == 0
+    assert [c["slug"] for c in data["by_category"]] == ["geopolitics"]
+
+
+async def test_stats_count_weather_alerts_that_have_not_ended(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    weather = await _category(session, "weather")
+    now = datetime.now(UTC)
+    await make_event(  # running now
+        session,
+        category=weather,
+        title="Fixture storm warning",
+        occurred_at=now - timedelta(days=3),
+        occurred_until=now + timedelta(hours=6),
+    )
+    await make_event(  # forecast for tomorrow
+        session, category=weather, title="Fixture forecast", occurred_at=now + timedelta(days=1)
+    )
+    await make_event(  # over
+        session,
+        category=weather,
+        title="Fixture past storm",
+        occurred_at=now - timedelta(days=2),
+        occurred_until=now - timedelta(days=1),
+    )
+    await make_event(  # retracted
+        session,
+        category=weather,
+        title="Fixture retracted warning",
+        occurred_at=now + timedelta(hours=1),
+        status="retracted",
+    )
+    data = (await db_api_client.get("/api/v1/events/stats")).json()["data"]
+    assert data["active_weather_alerts"] == 2
+    assert data["events_detected"] == 0  # none occurred in the last 24 hours
+
+
+async def test_stats_with_nothing_stored_are_zero(db_api_client: httpx2.AsyncClient) -> None:
+    response = await db_api_client.get("/api/v1/events/stats", params={"start": T0.isoformat()})
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["events_detected"] == 0
+    assert data["by_source"] == []
+    assert all(b["count"] == 0 for b in data["timeline"]["buckets"])
