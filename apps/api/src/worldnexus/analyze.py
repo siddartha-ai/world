@@ -7,6 +7,8 @@
     python -m worldnexus.analyze status            # pipeline health as JSON
     python -m worldnexus.analyze retry --dead      # put every dead job back in the queue
     python -m worldnexus.analyze retry JOB_ID ...  # retry specific failed or dead jobs
+    python -m worldnexus.analyze evaluate          # score the extraction rules on the eval set
+    python -m worldnexus.analyze evaluate --model  # ...and the configured model (spends tokens)
 """
 
 import argparse
@@ -16,12 +18,16 @@ import sys
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from pathlib import Path
 
 from worldnexus.core.logging import configure_logging
 from worldnexus.core.settings import Settings, get_settings
 from worldnexus.db.engine import create_async_db_engine
 from worldnexus.db.session import create_async_session_factory
 from worldnexus.modules.analysis import enqueue_all_records, run_pipeline
+from worldnexus.modules.analysis.assisted import extract
+from worldnexus.modules.analysis.engine import configured_llm
+from worldnexus.modules.analysis.evaluation import evaluate, load_eval_set, report_json
 from worldnexus.modules.analysis.service import (
     JobNotFoundError,
     JobNotRetryableError,
@@ -71,6 +77,27 @@ async def _with_session(settings: Settings, action: str, job_ids: Sequence[str])
     return 0
 
 
+# The synthetic evaluation set (ADR-0025); lives with the test fixtures.
+DEFAULT_EVAL_SET = Path(__file__).resolve().parents[2] / "tests/fixtures/extraction_eval/cases.json"
+
+
+async def _evaluate(settings: Settings, dataset: Path, use_model: bool, errors: bool) -> int:
+    eval_set = load_eval_set(dataset)
+    report = await evaluate(eval_set, lambda t: extract(t, llm=None), name="rule")
+    print(report_json(report, with_errors=errors))
+    if not use_model:
+        return 0
+    llm, problem = configured_llm(settings)
+    if llm is None:
+        print(f"no model configured: {problem or 'ANALYSIS_LLM_PROVIDER=none'}", file=sys.stderr)
+        return 1
+    model_report = await evaluate(
+        eval_set, lambda t: extract(t, llm=llm), name=f"model:{llm.kind}:{llm.model}"
+    )
+    print(report_json(model_report, with_errors=errors))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m worldnexus.analyze", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -82,10 +109,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     retry = commands.add_parser("retry", help="retry failed or dead jobs")
     retry.add_argument("job_ids", nargs="*")
     retry.add_argument("--dead", action="store_true", help="retry every dead job")
+    evaluate_ = commands.add_parser("evaluate", help="measure extraction on the evaluation set")
+    evaluate_.add_argument("--dataset", type=Path, default=DEFAULT_EVAL_SET)
+    evaluate_.add_argument("--model", action="store_true", help="also score the configured model")
+    evaluate_.add_argument("--no-errors", action="store_true", help="omit per-case errors")
     args = parser.parse_args(argv)
 
     settings = get_settings()
     configure_logging(settings.log_level)
+    if args.command == "evaluate":
+        return asyncio.run(_evaluate(settings, args.dataset, args.model, not args.no_errors))
     if args.command == "run":
         return asyncio.run(_run(settings, args.limit, args.until_empty))
     if args.command == "retry":

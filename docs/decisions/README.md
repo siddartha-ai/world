@@ -30,6 +30,7 @@ Template: [0000-template.md](0000-template.md).
 | [0022](0022-frontend-design-system.md) | Frontend design system and its dependencies | Accepted |
 | [0023](0023-routing-server-state-and-app-shell.md) | Routing, server state, API client and the application shell | Accepted |
 | [0024](0024-intelligence-processing-pipeline.md) | Intelligence processing pipeline | Accepted |
+| [0025](0025-ai-assisted-extraction.md) | AI-assisted classification and entity extraction | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

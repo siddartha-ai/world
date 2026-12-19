@@ -73,7 +73,7 @@ ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or
 	$(COMPOSE) up --detach --wait redis
 	$(API_RUN) python -m worldnexus.ingest $(if $(ARGS),$(ARGS),run $(or $(SOURCE),--all))
 
-analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead")
+analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead", ARGS=evaluate)
 	$(API_RUN) python -m worldnexus.analyze $(if $(ARGS),$(ARGS),run)
 
 test-live: check-env ## Optional: one real request to each provider (needs internet; spends quota)

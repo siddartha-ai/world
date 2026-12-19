@@ -1,4 +1,4 @@
-"""Stage 5, deduplication: which other reports describe the same thing.
+"""Stage 6, deduplication: which other reports describe the same thing.
 
 Event-level duplicates are decided by the events module's deterministic engine
 during ingestion (ADR-0021); this stage reads its clusters and decisions and

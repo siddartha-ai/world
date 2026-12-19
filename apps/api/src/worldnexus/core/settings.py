@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     analysis_llm_summaries: bool = Field(
         default=False, description="Let the summary stage ask the model (costs tokens per event)."
     )
+    analysis_llm_extraction: bool = Field(
+        default=False,
+        description="Let the interpretation stage ask the model (costs tokens per record).",
+    )
 
     # Operator API (/api/v1/admin). Empty: the admin API answers 404.
     admin_api_token: SecretStr | None = Field(default=None, min_length=32)

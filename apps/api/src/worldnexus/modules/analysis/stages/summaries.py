@@ -1,4 +1,4 @@
-"""Stage 8, intelligence summaries: a short, cited summary of each event the record feeds.
+"""Stage 9, intelligence summaries: a short, cited summary of each event the record feeds.
 
 By default the summary is built by a template from stored facts only (title,
 category, time, place, how many reports and sources), ``producer=rule``. Each

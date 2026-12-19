@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell and the intelligence processing pipeline done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline and AI-assisted extraction done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -47,6 +47,7 @@ Backend (`apps/api`)
 - ✅ First ingestion pipeline pulled forward at the project owner's request: GDELT events, USGS earthquakes and Open-Meteo forecasts; raw records, event create/update/retract, de-duplication, run statistics, Celery tasks and `python -m worldnexus.ingest` ([ADR-0020](decisions/0020-ingestion-pipeline.md), [data sources](data-sources/README.md))
 - ✅ Event enrichment and deterministic deduplication pulled forward at the project owner's request: ISO 3166 country normalization (`geo_country` loaded from Debian iso-codes), place-name country resolution, coordinate checks, category identification, entity extraction, fingerprints, rule-based duplicate detection with stored decisions and rationale, report clusters, last-seen timestamps and processing history ([ADR-0021](decisions/0021-enrichment-and-deduplication.md), [enrichment.md](architecture/enrichment.md))
 - ✅ Intelligence processing pipeline pulled forward at the project owner's request: per-record-version jobs over source records with eight versioned stages (extraction, normalization, classification, entities, deduplication, relationships, evidence passages, summaries), stored stage runs, retry with backoff, dead jobs, an `analysis` queue and worker, optional provider-independent language models (off by default) and a token-protected admin API ([ADR-0024](decisions/0024-intelligence-processing-pipeline.md), [intelligence-pipeline.md](architecture/intelligence-pipeline.md))
+- ✅ AI-assisted classification and entity extraction pulled forward at the project owner's request: one extractor for category, entities, event time and key statements with modality; optional model output verified against the text (nothing invented, speculation never upgraded); rule fallback; a 32-case synthetic evaluation set with measured precision, recall and accuracy ([ADR-0025](decisions/0025-ai-assisted-extraction.md), [extraction-evaluation.md](architecture/extraction-evaluation.md))
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 - ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
@@ -145,7 +146,7 @@ location precision visible in UI.
 - Finalize [ADR-0014](decisions/0014-ai-analysis-boundary.md): provider(s), local-model option, cost limits. *The provider-neutral interface (Anthropic and OpenAI-compatible, both optional) exists (ADR-0024).*
 - `analysis` module: event summaries (*rule-based summaries with claims and an optional model path exist, ADR-0024*), related-event clustering (deterministic duplicate grouping already exists, ADR-0021), cross-domain correlation, Q&A over stored records. *Summary, claim and evidence tables exist (ADR-0017).*
 - Every AI output labelled, versioned (model + prompt), and cited back to source records
-- Prompt-injection defenses for ingested content (*passage quoting, instruction-like flags and citation validation exist, ADR-0024*); evaluation set built from real stored records
+- Prompt-injection defenses for ingested content (*passage quoting, instruction-like flags and citation validation exist, ADR-0024*); evaluation set built from real stored records (*a synthetic extraction evaluation set and scorer exist, ADR-0025*)
 
 **Exit criteria:** AI summaries shown only with citations; evaluation results
 documented; analysis queue isolated from ingestion.

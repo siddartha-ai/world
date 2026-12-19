@@ -30,6 +30,7 @@ from tests.integration.db.factories import content_hash, make_source
 from worldnexus.core.settings import Settings
 from worldnexus.db.engine import UTC_SESSION_OPTIONS
 from worldnexus.main import create_app
+from worldnexus.modules.analysis.assisted import PROMPT_VERSION, RULES_VERSION
 from worldnexus.modules.analysis.engine import (
     PIPELINE_VERSION,
     STAGES,
@@ -517,3 +518,93 @@ async def test_admin_api_reports_health_and_retries_dead_jobs(
 
 async def test_pipeline_time_is_utc(world: World) -> None:
     assert FIXTURE_NOW.tzinfo is UTC
+
+
+async def test_interpretation_stores_extraction_runs_and_statements(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    record, _ = await world.report("fixture-seismic", "fixture-q-30")
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+
+    [run] = await world.rows(
+        "SELECT x.id, x.method, x.model_name, x.prompt_version, x.rules_version, x.event_time,"
+        " x.fallback_reason FROM analysis_extraction_run x"
+        " JOIN analysis_record_content r ON r.id = x.content_id WHERE r.source_record_id = :id",
+        id=record,
+    )
+    assert run[1:5] == ("rule", "worldnexus-rules", None, RULES_VERSION)
+    assert run[5] == datetime(2026, 1, 20, tzinfo=UTC)
+    assert run[6] is None
+    statements = await world.rows(
+        "SELECT statement, modality, attributed_to FROM analysis_statement"
+        " WHERE run_id = :id ORDER BY position",
+        id=run[0],
+    )
+    by_text = {s[0]: s[1] for s in statements}
+    assert by_text["Aftershocks may continue, according to the agency."] == "speculative"
+    assert by_text[
+        "Officials from the Fixture Geological Survey (FGS) said no damage was reported."
+    ] == ("reported")
+
+
+async def test_model_extraction_is_verified_against_the_text(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-unlinked", "fixture-q-31", {"title": TITLE, "description": DESCRIPTION}
+    )
+    answer = {
+        "category": "natural-disaster",
+        "subcategory": "earthquake",
+        "countries": [],
+        "locations": ["Fixtureville"],
+        "organizations": ["Fixture Geological Survey", "Invented Relief Agency"],
+        "companies": [],
+        "persons": [],
+        "industries": [],
+        "other_entities": [],
+        "event_time": {"text": "2026-01-20", "iso": "2026-01-20"},
+        "statements": [
+            {"text": "Aftershocks may continue, according to the agency.", "modality": "asserted"},
+            {"text": "FIXTURE: The town was evacuated.", "modality": "asserted"},
+        ],
+        "uncertain_fields": [],
+    }
+    with_model = settings.model_copy(update={"analysis_llm_extraction": True})
+    report_ = await run_batch(
+        sessions, settings=with_model, limit=10, worker="t", llm=_anthropic(answer)
+    )
+    assert dict(report_.outcomes) == {"succeeded": 1}
+
+    [(method, model, prompt, rejected)] = await world.rows(
+        "SELECT method, model_name, prompt_version, rejected FROM analysis_extraction_run"
+    )
+    assert (method, model, prompt) == ("model", "fixture-model", PROMPT_VERSION)
+    reasons = {(r["field"], r["value"]): r["reason"] for r in rejected}
+    assert reasons[("organizations", "Invented Relief Agency")] == "not in the text"
+    assert reasons[("statements", "FIXTURE: The town was evacuated.")] == "not verbatim"
+    [(modality, overridden)] = await world.rows(
+        "SELECT modality, modality_overridden FROM analysis_statement"
+    )
+    assert (modality, overridden) == ("speculative", True)  # the hedge is never upgraded
+    [(category, cls_method)] = await world.rows(
+        "SELECT category, method FROM analysis_classification"
+    )
+    assert (category, cls_method) == ("natural-disaster", "model")
+    organizations = await world.rows(
+        "SELECT surface_text, method FROM analysis_extracted_entity"
+        " WHERE entity_type = 'organization'"
+    )
+    assert ("Invented Relief Agency", "model") not in organizations
+    assert ("Fixture Geological Survey", "model") in organizations
+
+    # A broken answer falls back to the rules and says why.
+    await world.record(
+        "fixture-unlinked", "fixture-q-32", {"title": TITLE, "description": DESCRIPTION}
+    )
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=_anthropic("not json"))
+    fallbacks = await world.rows(
+        "SELECT method, fallback_reason FROM analysis_extraction_run WHERE method = 'rule'"
+    )
+    assert len(fallbacks) == 1
+    assert "LLMResponseError" in fallbacks[0][1]
