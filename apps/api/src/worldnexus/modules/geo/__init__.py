@@ -12,15 +12,26 @@ from worldnexus.modules.geo.iso3166 import (
     normalize_country,
     resolve_place_country,
 )
-from worldnexus.modules.geo.service import alpha2_by_country_ids, country_ids_by_alpha2
+from worldnexus.modules.geo.schemas import CountryOut
+from worldnexus.modules.geo.service import (
+    alpha2_by_country_ids,
+    countries_by_alpha2,
+    country_ids_by_alpha2,
+    get_country,
+    list_countries,
+)
 
 __all__ = [
     "CountryMatch",
     "CountryMatchKind",
+    "CountryOut",
     "alpha2_by_country_ids",
+    "countries_by_alpha2",
     "countries_in_text",
     "country_ids_by_alpha2",
     "country_name",
+    "get_country",
+    "list_countries",
     "name_key",
     "normalize_country",
     "resolve_place_country",

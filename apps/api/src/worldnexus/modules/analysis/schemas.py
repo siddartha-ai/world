@@ -1,7 +1,7 @@
 """API schemas of the analysis module (admin pipeline API)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -233,3 +233,107 @@ class EventCorrelationGraph(BaseModel):
     edges: list[CorrelationEdgeOut]
     truncated: bool = Field(description="True when the node limit cut the graph short")
     evaluated_at: datetime | None
+
+
+# --- country intelligence profiles -------------------------------------------------------
+
+
+class CountryRef(BaseModel):
+    code: str = Field(description="ISO 3166-1 alpha-2 code")
+    alpha3: str
+    name: str
+
+
+class SourceAttribution(BaseModel):
+    source_name: str
+    source_url: str | None = Field(description="Link to the original record, http(s) only")
+    attribution: str = Field(description="Attribution text the source's terms require")
+    license: str
+    published_at: datetime | None
+    fetched_at: datetime
+
+
+class ProfileEvent(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    last_seen_at: datetime
+    place_name: str | None
+    sources: list[SourceAttribution]
+
+
+class ProfileSection(BaseModel):
+    key: str = Field(
+        description="recent | natural_disasters | weather | finance | cybersecurity | "
+        "technology | energy"
+    )
+    title: str
+    categories: list[str]
+    status: str = Field(
+        description="available (events listed) | no_events (sources exist, none for this "
+        "country in the window) | unavailable (no connected source has produced such data)"
+    )
+    note: str | None = Field(description="What this section does and does not cover")
+    event_count: int
+    last_updated_at: datetime | None = Field(description="Latest last-seen time of its events")
+    events: list[ProfileEvent]
+
+
+class CategoryCount(BaseModel):
+    category: str
+    events: int
+
+
+class TimelineDay(BaseModel):
+    date: date
+    total: int
+    by_category: dict[str, int]
+
+
+class RelatedCountry(BaseModel):
+    code: str
+    name: str | None
+    shared_events: int
+
+
+class RelatedOrganization(BaseModel):
+    name: str
+    events: int
+
+
+class CountryOverview(BaseModel):
+    total_events: int
+    by_category: list[CategoryCount]
+    first_event_at: datetime | None
+    last_updated_at: datetime | None
+    unavailable: list[str] = Field(
+        description="Facts WorldNexus has no source for (shown as unavailable, never estimated)"
+    )
+
+
+class CountryProfile(BaseModel):
+    """What stored, sourced records say about one country over a window. Counts and lists
+    only: no scores, ratings or estimates."""
+
+    country: CountryRef
+    window_start: datetime
+    window_end: datetime
+    generated_at: datetime
+    overview: CountryOverview
+    sections: list[ProfileSection]
+    timeline: list[TimelineDay]
+    related_countries: list[RelatedCountry]
+    related_organizations: list[RelatedOrganization]
+
+
+class CountryActivityOut(BaseModel):
+    code: str
+    name: str
+    events: int
+    last_seen_at: datetime
+    lat: float | None = Field(description="Mean of the events' precise points, if any")
+    lon: float | None

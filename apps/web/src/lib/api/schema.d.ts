@@ -193,6 +193,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/countries/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries with recent events
+         * @description Countries that are the primary country of at least one event in the window, most
+         *     active first, with the mean of their events' precise points (null without one).
+         */
+        get: operations["countries_activity_api_v1_countries_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/countries/{code}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Country intelligence profile
+         * @description What stored, sourced events say about the country: counts and lists, each event
+         *     with its sources. Sections no connected source covers are ``unavailable``; nothing
+         *     is estimated, scored or rated.
+         */
+        get: operations["country_profile_api_v1_countries__code__profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -350,6 +393,11 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[CountryProfile] */
+        ApiResponse_CountryProfile_: {
+            data: components["schemas"]["CountryProfile"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[EventCorrelationGraph] */
         ApiResponse_EventCorrelationGraph_: {
             data: components["schemas"]["EventCorrelationGraph"];
@@ -393,6 +441,12 @@ export interface components {
         /** ApiResponse[RetryResult] */
         ApiResponse_RetryResult_: {
             data: components["schemas"]["RetryResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[CountryActivityOut]] */
+        ApiResponse_list_CountryActivityOut__: {
+            /** Data */
+            data: components["schemas"]["CountryActivityOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[CountryOut]] */
@@ -449,6 +503,13 @@ export interface components {
             kind: components["schemas"]["AuthKind"];
             /** Required */
             required: boolean;
+        };
+        /** CategoryCount */
+        CategoryCount: {
+            /** Category */
+            category: string;
+            /** Events */
+            events: number;
         };
         /** Citation */
         Citation: {
@@ -679,6 +740,27 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CountryActivityOut */
+        CountryActivityOut: {
+            /** Code */
+            code: string;
+            /** Events */
+            events: number;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Lat
+             * @description Mean of the events' precise points, if any
+             */
+            lat: number | null;
+            /** Lon */
+            lon: number | null;
+            /** Name */
+            name: string;
+        };
         /**
          * CountryOut
          * @description An ISO 3166-1 country.
@@ -694,6 +776,66 @@ export interface components {
              * Code
              * @description ISO 3166-1 alpha-2 code
              * @example IN
+             */
+            code: string;
+            /** Name */
+            name: string;
+        };
+        /** CountryOverview */
+        CountryOverview: {
+            /** By Category */
+            by_category: components["schemas"]["CategoryCount"][];
+            /** First Event At */
+            first_event_at: string | null;
+            /** Last Updated At */
+            last_updated_at: string | null;
+            /** Total Events */
+            total_events: number;
+            /**
+             * Unavailable
+             * @description Facts WorldNexus has no source for (shown as unavailable, never estimated)
+             */
+            unavailable: string[];
+        };
+        /**
+         * CountryProfile
+         * @description What stored, sourced records say about one country over a window. Counts and lists
+         *     only: no scores, ratings or estimates.
+         */
+        CountryProfile: {
+            country: components["schemas"]["CountryRef"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            overview: components["schemas"]["CountryOverview"];
+            /** Related Countries */
+            related_countries: components["schemas"]["RelatedCountry"][];
+            /** Related Organizations */
+            related_organizations: components["schemas"]["RelatedOrganization"][];
+            /** Sections */
+            sections: components["schemas"]["ProfileSection"][];
+            /** Timeline */
+            timeline: components["schemas"]["TimelineDay"][];
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** CountryRef */
+        CountryRef: {
+            /** Alpha3 */
+            alpha3: string;
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2 code
              */
             code: string;
             /** Name */
@@ -1061,6 +1203,69 @@ export interface components {
              */
             type: string;
         };
+        /** ProfileEvent */
+        ProfileEvent: {
+            /** Category */
+            category: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Sources */
+            sources: components["schemas"]["SourceAttribution"][];
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Title */
+            title: string;
+        };
+        /** ProfileSection */
+        ProfileSection: {
+            /** Categories */
+            categories: string[];
+            /** Event Count */
+            event_count: number;
+            /** Events */
+            events: components["schemas"]["ProfileEvent"][];
+            /**
+             * Key
+             * @description recent | natural_disasters | weather | finance | cybersecurity | technology | energy
+             */
+            key: string;
+            /**
+             * Last Updated At
+             * @description Latest last-seen time of its events
+             */
+            last_updated_at: string | null;
+            /**
+             * Note
+             * @description What this section does and does not cover
+             */
+            note: string | null;
+            /**
+             * Status
+             * @description available (events listed) | no_events (sources exist, none for this country in the window) | unavailable (no connected source has produced such data)
+             */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ProviderDomain
          * @description The module whose data the provider feeds (CLAUDE.md §3).
@@ -1135,6 +1340,22 @@ export interface components {
              */
             status: "ok" | "unavailable";
         };
+        /** RelatedCountry */
+        RelatedCountry: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Shared Events */
+            shared_events: number;
+        };
+        /** RelatedOrganization */
+        RelatedOrganization: {
+            /** Events */
+            events: number;
+            /** Name */
+            name: string;
+        };
         /**
          * ResponseMeta
          * @description Metadata present on every successful response.
@@ -1150,6 +1371,30 @@ export interface components {
         RetryResult: {
             /** Requeued */
             requeued: number;
+        };
+        /** SourceAttribution */
+        SourceAttribution: {
+            /**
+             * Attribution
+             * @description Attribution text the source's terms require
+             */
+            attribution: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** License */
+            license: string;
+            /** Published At */
+            published_at: string | null;
+            /** Source Name */
+            source_name: string;
+            /**
+             * Source Url
+             * @description Link to the original record, http(s) only
+             */
+            source_url: string | null;
         };
         /** StageHealth */
         StageHealth: {
@@ -1204,6 +1449,20 @@ export interface components {
          * @enum {string}
          */
         StageStatus: "succeeded" | "skipped" | "failed";
+        /** TimelineDay */
+        TimelineDay: {
+            /** By Category */
+            by_category: {
+                [key: string]: number;
+            };
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Total */
+            total: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1501,6 +1760,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_CountryOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    countries_activity_api_v1_countries_activity_get: {
+        parameters: {
+            query?: {
+                /** @description Window length, in days up to now */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_CountryActivityOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    country_profile_api_v1_countries__code__profile_get: {
+        parameters: {
+            query?: {
+                /** @description Window length, in days up to now */
+                days?: number;
+            };
+            header?: never;
+            path: {
+                /** @description ISO 3166-1 code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CountryProfile_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
