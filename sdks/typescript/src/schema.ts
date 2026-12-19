@@ -432,6 +432,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event counts for the dashboard
+         * @description Counts over stored events in a time window (default: the last 24 hours):
+         *     events detected, earthquakes, countries represented, events per category
+         *     and per source, and a timeline. `active_weather_alerts` counts active
+         *     weather events that have not ended yet, whatever the window.
+         */
+        get: operations["event_stats_api_v1_events_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/timeline": {
         parameters: {
             query?: never;
@@ -848,6 +871,11 @@ export interface components {
         /** ApiResponse[EventSources] */
         ApiResponse_EventSources_: {
             data: components["schemas"]["EventSources"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[EventStats] */
+        ApiResponse_EventStats_: {
+            data: components["schemas"]["EventStats"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[EventTimeline] */
@@ -1596,6 +1624,15 @@ export interface components {
              */
             sources: components["schemas"]["SourceOut"][];
         };
+        /** EventCategoryCount */
+        EventCategoryCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /**
          * EventCorrelationGraph
          * @description An event's correlations as a small graph (ADR-0028): events are nodes, correlations
@@ -1751,6 +1788,44 @@ export interface components {
             sources: components["schemas"]["SourceOut"][];
             /** Title */
             title: string;
+        };
+        /**
+         * EventStats
+         * @description Counts over stored events for the dashboard. Every number is a database
+         *     count; nothing is estimated or extrapolated.
+         */
+        EventStats: {
+            /**
+             * Active Weather Alerts
+             * @description Active `weather` events whose period has not ended at `as_of`, matching the filters other than the time window (forecasts included)
+             */
+            active_weather_alerts: number;
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** By Category */
+            by_category: components["schemas"]["EventCategoryCount"][];
+            /** By Source */
+            by_source: components["schemas"]["SourceCount"][];
+            /**
+             * Countries Represented
+             * @description Distinct countries among events in the window, as resolved by enrichment
+             */
+            countries_represented: number;
+            /**
+             * Earthquakes
+             * @description Of those, events in the `earthquake` subcategory
+             */
+            earthquakes: number;
+            /**
+             * Events Detected
+             * @description Events in the window matching the filters
+             */
+            events_detected: number;
+            timeline: components["schemas"]["StatsTimeline"];
+            window: components["schemas"]["StatsWindow"];
         };
         /**
          * EventStatus
@@ -3027,6 +3102,21 @@ export interface components {
              */
             source_url: string | null;
         };
+        /** SourceCount */
+        SourceCount: {
+            /**
+             * Count
+             * @description Events in the window first reported by this source
+             */
+            count: number;
+            /**
+             * Last Seen At
+             * Format: date-time
+             * @description Latest time one of those events was seen in this source's data
+             */
+            last_seen_at: string;
+            source: components["schemas"]["SourceOut"];
+        };
         /** SourceCoverageOut */
         SourceCoverageOut: {
             /** Name */
@@ -3142,6 +3232,41 @@ export interface components {
          * @enum {string}
          */
         StageStatus: "succeeded" | "skipped" | "failed";
+        /** StatsTimeline */
+        StatsTimeline: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /**
+             * Buckets
+             * @description Consecutive buckets covering the window, empty ones included
+             */
+            buckets: components["schemas"]["StatsTimelineBucket"][];
+        };
+        /** StatsTimelineBucket */
+        StatsTimelineBucket: {
+            /** Count */
+            count: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
+        /** StatsWindow */
+        StatsWindow: {
+            /**
+             * End
+             * Format: date-time
+             * @description … and before this time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             * @description Counted events occurred at or after this time
+             */
+            start: string;
+        };
         /** TimelineBucket */
         TimelineBucket: {
             /**
@@ -4042,6 +4167,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_PointCollection_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_stats_api_v1_events_stats_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventStats_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

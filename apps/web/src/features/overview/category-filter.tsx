@@ -27,11 +27,7 @@ export function CategoryFilter({ selected, onToggle, onClear, counts }: Category
     return <p className="type-small text-foreground-muted">Categories unavailable</p>;
   }
   return (
-    <div
-      role="group"
-      aria-label="Categories"
-      className="flex flex-nowrap items-center gap-1.5 md:flex-wrap"
-    >
+    <div role="group" aria-label="Categories" className="flex flex-nowrap items-center gap-1.5">
       <Button
         size="sm"
         variant={selected.length === 0 ? "secondary" : "ghost"}

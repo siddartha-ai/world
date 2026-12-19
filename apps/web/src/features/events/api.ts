@@ -7,6 +7,8 @@ export type EventCategory = Schemas["CategoryOut"];
 export type PointCollection = Schemas["PointCollection"];
 export type PointFeature = Schemas["PointFeature"];
 export type EventSource = Schemas["SourceOut"];
+export type EventStats = Schemas["EventStats"];
+export type EventPage = Schemas["EventPage"];
 export type Severity = Schemas["SeverityLevel"];
 
 /** Filters accepted by the events endpoints. Empty arrays mean "any". */
@@ -46,6 +48,8 @@ export const eventKeys = {
   points: (filters: EventFilterParams, limit: number) =>
     ["events", "points", filters, limit] as const,
   detail: (id: string) => ["events", "detail", id] as const,
+  list: (filters: EventFilterParams, limit: number) => ["events", "list", filters, limit] as const,
+  stats: (filters: EventFilterParams) => ["events", "stats", filters] as const,
   categories: ["events", "categories"] as const,
 };
 
@@ -87,5 +91,37 @@ export function useCategories() {
     queryKey: eventKeys.categories,
     queryFn: ({ signal }) => unwrap(api.GET("/api/v1/events/categories", { signal })),
     staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The newest events matching the filters (first page only), refreshed every minute. */
+export function useLatestEvents(filters: EventFilterParams, limit = 8) {
+  return useQuery({
+    queryKey: eventKeys.list(filters, limit),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/events", {
+          params: { query: { ...toQuery(filters), sort: "newest", limit } },
+          signal,
+        }),
+      ),
+    refetchInterval: REFRESH_MS,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Dashboard counts and timeline for the filters, refreshed every minute. */
+export function useEventStats(filters: EventFilterParams) {
+  return useQuery({
+    queryKey: eventKeys.stats(filters),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET("/api/v1/events/stats", {
+          params: { query: toQuery(filters) },
+          signal,
+        }),
+      ),
+    refetchInterval: REFRESH_MS,
+    placeholderData: keepPreviousData,
   });
 }

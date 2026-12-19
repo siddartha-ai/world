@@ -8,8 +8,8 @@ import base64
 import binascii
 import uuid
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Final
 
@@ -28,9 +28,11 @@ from worldnexus.modules.events.read_schemas import (
     CategoryRef,
     ConfidenceOut,
     CountryRefOut,
+    EventCategoryCount,
     EventDetail,
     EventEvidenceOut,
     EventPage,
+    EventStats,
     EventSummary,
     LocationOut,
     PageInfo,
@@ -41,22 +43,36 @@ from worldnexus.modules.events.read_schemas import (
     PointProperties,
     SeverityOut,
     SortOrder,
+    SourceCount,
     SourceOut,
     SourceRecordOut,
+    StatsTimeline,
+    StatsTimelineBucket,
+    StatsWindow,
 )
 from worldnexus.modules.events.repository import BoundingBox
-from worldnexus.modules.events.taxonomy import TAXONOMY
+from worldnexus.modules.events.taxonomy import TAXONOMY, CategoryCode
 from worldnexus.modules.geo import alpha2_by_country_ids, country_ids_by_alpha2, country_name
 from worldnexus.modules.sources import (
     RecordProvenance,
     SourceSummary,
     record_ids_from_sources,
     record_provenance,
+    record_sources,
+    source_summaries,
 )
 
 SUMMARY_DESCRIPTION_LENGTH: Final = 280
 MAX_PAGE_SIZE: Final = 200
 MAX_POINTS: Final = 10_000
+DEFAULT_STATS_WINDOW: Final = timedelta(hours=24)
+EARTHQUAKE_SLUG: Final = "earthquake"
+# Timeline bucket sizes, smallest first; the first giving at most TARGET_BUCKETS wins.
+BUCKET_SIZES: Final = tuple(
+    timedelta(seconds=s)
+    for s in (300, 900, 1800, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 86400, 2 * 86400, 7 * 86400)
+)
+TARGET_BUCKETS: Final = 48
 
 
 class EventNotFoundError(AppError):
@@ -421,3 +437,72 @@ async def list_categories(session: AsyncSession) -> list[CategoryOut]:
         for c in categories
         if c.parent_id is None
     ]
+
+
+def bucket_size(span: timedelta) -> timedelta:
+    """A readable bucket size giving about ``TARGET_BUCKETS`` buckets over ``span``."""
+    for size in BUCKET_SIZES:
+        if span / size <= TARGET_BUCKETS:
+            return size
+    days = -(-span.total_seconds() // (TARGET_BUCKETS * 86400))
+    return timedelta(days=days)
+
+
+def fill_timeline(
+    start: datetime, end: datetime, size: timedelta, counts: Iterable[tuple[datetime, int]]
+) -> list[StatsTimelineBucket]:
+    """Every bucket from ``start`` to ``end``, with zero for buckets nothing fell in."""
+    by_start = {when.astimezone(UTC): n for when, n in counts}
+    buckets: list[StatsTimelineBucket] = []
+    when = start.astimezone(UTC)
+    while when < end:
+        buckets.append(StatsTimelineBucket(start=when, count=by_start.get(when, 0)))
+        when += size
+    return buckets
+
+
+async def event_stats(
+    session: AsyncSession, filters: EventFilters, *, as_of: datetime | None = None
+) -> EventStats:
+    """Dashboard counts over stored events. The window defaults to the last 24 hours."""
+    now = as_of or datetime.now(UTC)
+    end = filters.end or now
+    start = filters.start or end - DEFAULT_STATS_WINDOW
+    query = replace(await resolve_query(session, filters), start=start, end=end)
+    repository = EventReadRepository(session)
+    size = bucket_size(end - start)
+    rows = await repository.stats(
+        query,
+        earthquake_id=await repository.category_id(EARTHQUAKE_SLUG),
+        record_sources=record_sources(),
+        bucket=size,
+    )
+    weather = await repository.active_count(
+        query, category_id=await repository.category_id(CategoryCode.WEATHER), as_of=now
+    )
+    sources = (
+        {
+            s.slug: s
+            for s in await source_summaries(session, [slug for slug, _, _ in rows.by_source])
+        }
+        if rows.by_source
+        else {}
+    )
+    return EventStats(
+        as_of=now,
+        window=StatsWindow(start=start, end=end),
+        events_detected=rows.total,
+        earthquakes=rows.earthquakes,
+        active_weather_alerts=weather,
+        countries_represented=rows.countries,
+        by_category=[EventCategoryCount(slug=a, name=b, count=c) for a, b, c in rows.by_category],
+        by_source=[
+            SourceCount(source=_source_out(sources[slug]), count=n, last_seen_at=seen)
+            for slug, n, seen in rows.by_source
+            if slug in sources
+        ],
+        timeline=StatsTimeline(
+            bucket_seconds=int(size.total_seconds()),
+            buckets=fill_timeline(start, end, size, rows.timeline),
+        ),
+    )
