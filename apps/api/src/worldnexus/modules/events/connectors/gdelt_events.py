@@ -41,6 +41,7 @@ from worldnexus.modules.sources import (
     ProviderSettings,
     RateWindow,
     RawRecord,
+    SourceType,
 )
 
 SLUG: Final = "gdelt-events"
@@ -221,6 +222,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         allowed_hosts=frozenset({BUCKET_HOST}),
         review_doc="docs/data-sources/gdelt-events.md",
         kind=ProviderKind.DATASET,
+        source_type=SourceType.AGGREGATOR,
         poll_interval_seconds=900,
     )
 

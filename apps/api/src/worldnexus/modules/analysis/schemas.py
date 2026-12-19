@@ -93,3 +93,77 @@ class AskRequest(BaseModel):
         max_length=2,
         description="Two event ids to explain how they relate; otherwise leave empty",
     )
+
+
+# --- evidence and verification (ADR-0027) ---------------------------------------------
+
+
+class EvidenceOut(BaseModel):
+    source_record_id: uuid.UUID
+    source_name: str
+    source_url: str | None
+    source_type: str = Field(description="primary | official | news | aggregator | unknown")
+    stance: str = Field(description="supports | refutes | context")
+    label: str | None = Field(
+        description="primary_source | secondary_reporting | official_statement |"
+        " unverified_report; never 'verified'"
+    )
+    excerpt: str | None
+    modality: str | None = Field(description="asserted | reported | speculative")
+    published_at: datetime | None
+    retrieved_at: datetime | None
+    origin_key: str | None = Field(description="Records with the same origin are one source")
+    origin_note: str | None
+    quality: str | None = Field(description="high | medium | low")
+    quality_flags: list[str]
+
+
+class ClaimHistoryOut(BaseModel):
+    at: datetime
+    status: str
+    is_current: bool
+    confidence: float | None
+    supporting_reports: int
+    contradicting_reports: int
+    independent_supporting: int
+    independent_contradicting: int
+    reason: str
+    verification_version: str
+
+
+class ClaimOut(BaseModel):
+    id: uuid.UUID
+    statement: str
+    basis: str = Field(description="source_reported | rule_derived | ai_inference")
+    status: str = Field(description="unverified | supported | disputed | refuted")
+    confidence: float | None
+    confidence_rationale: str | None
+    supporting_reports: int | None
+    contradicting_reports: int | None
+    independent_supporting: int | None
+    independent_contradicting: int | None
+    producer: str
+    model_name: str | None
+    prompt_version: str | None
+    assessed_at: datetime | None
+    evidence: list[EvidenceOut]
+    history: list[ClaimHistoryOut]
+
+
+class OriginOut(BaseModel):
+    key: str
+    note: str | None
+    source_record_ids: list[uuid.UUID]
+    source_names: list[str]
+
+
+class EventEvidence(BaseModel):
+    """Every current claim about an event, with the records behind it (ADR-0027)."""
+
+    event_id: uuid.UUID
+    claims: list[ClaimOut]
+    origins: list[OriginOut] = Field(
+        description="Independent origins among the cited records: copies count once"
+    )
+    reports: int = Field(description="Distinct source records cited as evidence")
+    assessed_at: datetime | None

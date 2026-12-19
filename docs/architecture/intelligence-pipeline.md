@@ -10,7 +10,7 @@ sources_source_record ──change feed──▶ analysis_processing_job (one pe
                                           │  claimed with FOR UPDATE SKIP LOCKED
                                           ▼
  extraction → normalization → interpretation → classification → entities
-            → deduplication → relationships → evidence → summaries
+            → deduplication → relationships → evidence → summaries → verification
    (each stage: own transaction, own analysis_stage_run row, own version)
 ```
 
@@ -59,6 +59,7 @@ rule-based and deterministic.
 | `relationships` | l1 | clusters, PostGIS distance, shared actors | `analysis_event_link` (`same_incident`, `possibly_same_incident`, `shared_actor`, `co_located`, with rationale) |
 | `evidence` | v1 | normalized text | `analysis_evidence_passage` (sentence-aligned passages up to 1200 chars, offsets, full-text vector, `instruction_like` flag) |
 | `summaries` | s1 (prompt `summary-p1`) | event digests and passages | `analysis_event_summary` + one `analysis_claim` per sentence + `analysis_claim_evidence` links to source records |
+| `verification` | y1 | the event group's records, key statements and summary claims | source-reported claims, labelled and graded evidence with origins, claim status, confidence and `analysis_claim_history`; see [evidence-verification.md](evidence-verification.md) |
 
 Rules in brief:
 

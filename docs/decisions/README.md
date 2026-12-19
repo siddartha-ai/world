@@ -32,6 +32,7 @@ Template: [0000-template.md](0000-template.md).
 | [0024](0024-intelligence-processing-pipeline.md) | Intelligence processing pipeline | Accepted |
 | [0025](0025-ai-assisted-extraction.md) | AI-assisted classification and entity extraction | Accepted |
 | [0026](0026-grounded-ai-analyst.md) | Grounded AI Intelligence Analyst | Accepted |
+| [0027](0027-evidence-and-source-verification.md) | Evidence and source verification engine | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

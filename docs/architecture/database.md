@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (migrations `0002`–`0008`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md), [ADR-0026](../decisions/0026-grounded-ai-analyst.md)) |
+| Status | **Implemented** (migrations `0002`–`0009`, [ADR-0017](../decisions/0017-initial-domain-schema.md), [ADR-0018](../decisions/0018-canonical-event-format.md), [ADR-0020](../decisions/0020-ingestion-pipeline.md), [ADR-0021](../decisions/0021-enrichment-and-deduplication.md), [ADR-0024](../decisions/0024-intelligence-processing-pipeline.md), [ADR-0025](../decisions/0025-ai-assisted-extraction.md), [ADR-0026](../decisions/0026-grounded-ai-analyst.md), [ADR-0027](../decisions/0027-evidence-and-source-verification.md)) |
 | Canonical event format | [canonical-events.md](canonical-events.md) |
 | Engine | PostgreSQL 18 + PostGIS ([ADR-0005](../decisions/0005-postgresql-postgis.md)) |
 | Code | `apps/api/src/worldnexus/modules/<module>/models.py` and `repository.py` |
@@ -470,6 +470,15 @@ pipeline and never over source or event data:
   name and prompt version (required in `model` mode), the parsed question,
   retrieved and cited passage ids, insufficient-evidence flag and fallback
   reason. No foreign keys: passage ids stay readable after reprocessing.
+- Verification (migration `0009`, ADR-0027): `sources_source.source_type`
+  (`primary`, `official`, `news`, `aggregator`, `unknown`); `analysis_claim`
+  gains `basis` (`source_reported`, `rule_derived`, `ai_inference`),
+  `claim_key` (unique per event while current), `is_current`, report and
+  independent-origin counts (independent never above reports), confidence
+  rationale, assessment time and version; `analysis_claim_evidence` gains
+  `label`, `origin_key`/`origin_note`, `modality`, publication and retrieval
+  time, `quality` and `quality_flags`; `analysis_claim_history` keeps one row
+  per assessment change (CASCADE with the claim).
 
 ## Delete behaviour at a glance
 

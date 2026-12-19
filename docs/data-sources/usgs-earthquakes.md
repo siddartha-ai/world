@@ -17,6 +17,7 @@
 | Rate limits | No published numeric limit. USGS answers `429 Too Many Requests` when its limit is exceeded, and feeds are cached for 60 seconds, so "checking more frequently will not return new data any faster" ([realtime-feeds list, 2022-01](https://geohazards.usgs.gov/pipermail/realtime-feeds/2022-January/000028.html)). WorldNexus budget: 10 requests a minute, 1,500 a day |
 | Polling interval | 5 minutes (feeds update every minute; the `day` feeds cover 24 hours, so nothing is missed) |
 | Raw payload retention | Indefinite for now (one GeoJSON feature per record); a retention policy is a Phase 2 roadmap item |
+| Source type (ADR-0027) | `primary`: USGS publishes its own seismic network measurements |
 | Reviewed by / date | WorldNexus maintainers (Claude, for the project owner), 2026-12-18 |
 
 ## Mapping

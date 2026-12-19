@@ -67,6 +67,10 @@ class Source(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     poll_interval_seconds: Mapped[int | None] = mapped_column(Integer)
     rate_limit_per_minute: Mapped[int | None] = mapped_column(Integer)
     is_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # primary | official | news | aggregator | unknown (ADR-0027); never means "verified".
+    source_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, server_default=text("'unknown'")
+    )
 
     records: Mapped[list["SourceRecord"]] = relationship(
         back_populates="source", passive_deletes="all"
@@ -83,6 +87,10 @@ class Source(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint(http_url("homepage_url"), name="homepage_url_http"),
         CheckConstraint(http_url("terms_url"), name="terms_url_http"),
         CheckConstraint("poll_interval_seconds > 0", name="poll_interval_positive"),
+        CheckConstraint(
+            "source_type IN ('primary', 'official', 'news', 'aggregator', 'unknown')",
+            name="source_type_known",
+        ),
         CheckConstraint("rate_limit_per_minute > 0", name="rate_limit_positive"),
         # An enabled source must say where it may fetch from.
         CheckConstraint(

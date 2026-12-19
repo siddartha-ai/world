@@ -46,6 +46,7 @@ provider is in [docs/providers.md](../providers.md). A provider's
 | Rate limits | (every published limit: per second/minute/day, monthly quota, free vs paid tier) |
 | Polling interval | |
 | Raw payload retention | |
+| Source type (ADR-0027) | primary, official, news, aggregator or unknown, and why |
 | Reviewed by / date | |
 
 ## Notes

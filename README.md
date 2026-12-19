@@ -22,6 +22,9 @@ analysis that always cites its sources.
 > ([extraction-evaluation.md](docs/architecture/extraction-evaluation.md)),
 > a grounded AI analyst that answers questions from stored records with
 > citations and limitations ([ai-analyst.md](docs/architecture/ai-analyst.md)),
+> an evidence and source verification engine (claims, supporting and
+> contradicting evidence, independent origins, labels and history;
+> [evidence-verification.md](docs/architecture/evidence-verification.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or

@@ -17,6 +17,7 @@
 | Rate limits | Free tier: under 600 calls a minute, 5,000 an hour, 10,000 a day, 300,000 a month. More than 10 variables or long ranges count as fractional extra calls (6 variables × 7 days is one call). WorldNexus budget: 10 a minute, 100 an hour, 1,000 a day |
 | Polling interval | 1 hour (one request per poll, ~24 calls a day) |
 | Raw payload retention | Indefinite for now (one record per place-day); a retention policy is a Phase 2 roadmap item |
+| Source type (ADR-0027) | `primary`: Open-Meteo publishes its own forecast model output (a forecast, not an observation) |
 | Reviewed by / date | WorldNexus maintainers (Claude, for the project owner), 2026-12-18 |
 
 ## Terms caveat: non-commercial use

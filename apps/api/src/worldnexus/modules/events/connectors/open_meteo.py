@@ -36,6 +36,7 @@ from worldnexus.modules.sources import (
     ProviderSettings,
     RateWindow,
     RawRecord,
+    SourceType,
 )
 
 SLUG: Final = "open-meteo"
@@ -224,6 +225,7 @@ class OpenMeteoProvider(BaseProvider[CanonicalEvent | None]):
         allowed_hosts=frozenset({"api.open-meteo.com"}),
         review_doc="docs/data-sources/open-meteo.md",
         kind=ProviderKind.API,
+        source_type=SourceType.PRIMARY,
         poll_interval_seconds=3_600,
     )
 
