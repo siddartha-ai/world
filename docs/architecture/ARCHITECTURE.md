@@ -485,12 +485,16 @@ Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
 | Backend integration | Pytest | Repositories, migrations, API routes | Real PostGIS + Redis from Docker Compose |
 | Connector contract | Pytest | Each connector parses recorded real responses | Recorded fixtures, labelled with capture date and source |
 | Frontend unit/component | Vitest + Testing Library | Hooks, components | jsdom |
-| End-to-end | Playwright | Critical user journeys | Full stack via Docker Compose |
+| End-to-end | Playwright | Nine critical user journeys (implemented, `make e2e`) | Full stack via Docker Compose, on a separate database seeded from recorded GDELT data |
 
 Rules: no test reaches a live third-party source in CI; database tests use a
 real PostGIS (spatial behavior cannot be mocked faithfully); a test is only
 reported as passing after it has actually been executed.
-Details: [ADR-0009](../decisions/0009-testing-strategy.md).
+Resilience tests cover provider, Redis and database outages (a database or
+Redis outage is a `503` with `Retry-After`), invalid responses, duplicates,
+missing locations, LLM timeouts and empty feeds; `make coverage` reports
+coverage. Details: [ADR-0009](../decisions/0009-testing-strategy.md),
+[testing.md](../testing.md).
 
 ---
 

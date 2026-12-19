@@ -23,6 +23,20 @@ be reproducible and never depend on live third-party services.
 - Coverage is reported, not gated, until Phase 2; then a floor is set for
   service and parser code.
 
+### Update 2026-12-19: end-to-end data and resilience
+
+- End-to-end journeys run on a separate `<POSTGRES_DB>_e2e` database seeded by
+  running the recorded GDELT 2.0 export through the real connector, ingestion
+  and analysis pipeline (`python -m tests.e2e_seed`), never on hand-written rows
+  or the development database. The browser clock starts at the capture time.
+- Compose profile `e2e` adds `api-e2e`, `web-e2e` and Microsoft's Playwright
+  image (`mcr.microsoft.com/playwright`, pinned to the `@playwright/test`
+  version). Dev and test tooling only: nothing ships in a runtime image.
+- Coverage is measured with coverage.py (pytest-cov) and Vitest's V8 provider
+  and reported by `make coverage`, still without a gate.
+- A database or Redis outage during a request is a `503` Problem Details response
+  with `Retry-After`, and has tests ([testing.md](../testing.md#resilience)).
+
 ## Consequences
 
 - High confidence in spatial behavior and migrations.

@@ -11,7 +11,7 @@ SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
-	lint-sdk format format-api format-web format-mcp format-sdk audit openapi api-client check-env ingest analyze apikey test-live record-fixtures
+	lint-sdk format format-api format-web format-mcp format-sdk audit coverage e2e openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -55,6 +55,17 @@ test-mcp: check-env
 test-sdk: check-env
 	$(SDK_PY_RUN) pytest
 	$(SDK_TS_RUN) pnpm test
+
+coverage: migrate ## Tests with coverage reports in apps/api/coverage/ and apps/web/coverage/
+	$(COMPOSE) up --detach --wait redis
+	$(API_RUN) pytest --cov --cov-report=term --cov-report=xml --cov-report=html
+	$(WEB_RUN) pnpm test:coverage
+
+e2e: migrate ## Playwright journeys on a separate database seeded from recorded data (e2e/README.md)
+	$(COMPOSE) up --detach --wait redis
+	$(API_RUN) python -m tests.e2e_seed
+	$(COMPOSE) --profile e2e run --rm e2e; status=$$?; \
+	$(COMPOSE) --profile e2e rm --stop --force api-e2e web-e2e >/dev/null; exit $$status
 
 lint: lint-api lint-web lint-mcp lint-sdk ## Lint, format-check and type-check backend, frontend, MCP server and SDKs
 

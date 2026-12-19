@@ -303,6 +303,48 @@ async def test_a_failing_provider_fails_only_its_own_run(
     assert retry.window_start is None
 
 
+async def test_an_unreachable_provider_fails_the_run_and_keeps_stored_events(
+    pipeline: Pipeline, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+    before = await pipeline.rows("SELECT id, status FROM events_event ORDER BY id")
+    monkeypatch.setenv("PROVIDER_USGS_EARTHQUAKES_MAX_RETRIES", "0")
+
+    def unreachable(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("connection refused", request=request)
+
+    report = await pipeline.run(UsgsEarthquakesProvider, unreachable)
+
+    assert report.status == "failed"
+    assert report.reason is not None and report.reason.startswith("connection_error")
+    # An outage is not a deletion: nothing stored is retracted or changed.
+    assert await pipeline.rows("SELECT id, status FROM events_event ORDER BY id") == before
+
+
+@pytest.mark.parametrize(
+    ("content", "content_type"),
+    [
+        (b"<html><body>Service temporarily unavailable</body></html>", "text/html"),
+        (b'{"type": "FeatureCollection", "features": [', "application/json"),
+        (b'{"unexpected": "shape"}', "application/json"),
+    ],
+    ids=["html-error-page", "truncated-json", "wrong-shape"],
+)
+async def test_an_invalid_provider_response_fails_the_run_and_stores_nothing(
+    pipeline: Pipeline, content: bytes, content_type: str
+) -> None:
+    def invalid(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, content=content, headers={"content-type": content_type})
+
+    report = await pipeline.run(UsgsEarthquakesProvider, invalid)
+
+    assert report.status == "failed"
+    assert report.reason is not None
+    assert content.decode() not in report.reason  # the body is never echoed into logs
+    assert await pipeline.rows("SELECT count(*) FROM events_event") == [(0,)]
+    assert await pipeline.rows("SELECT status FROM sources_ingestion_run") == [("failed",)]
+
+
 async def test_spent_request_budget_fails_the_run_without_calling_the_provider(
     pipeline: Pipeline, monkeypatch: pytest.MonkeyPatch
 ) -> None:

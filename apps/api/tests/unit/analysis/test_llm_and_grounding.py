@@ -207,6 +207,22 @@ async def test_network_failure_is_unavailable(offline_settings: Settings) -> Non
         await provider.complete(REQUEST)
 
 
+async def test_a_timeout_is_unavailable_and_not_retried(offline_settings: Settings) -> None:
+    calls: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        calls.append(request)
+        raise httpx2.ReadTimeout("no answer in time", request=request)
+
+    provider = build_llm_provider(
+        llm_settings(offline_settings), transport=httpx2.MockTransport(handler)
+    )
+    assert provider is not None
+    with pytest.raises(LLMUnavailableError, match="timed out"):
+        await provider.complete(REQUEST)
+    assert len(calls) == 1  # a slow model is not asked twice inside one request
+
+
 async def test_oversized_response_is_rejected(offline_settings: Settings) -> None:
     huge = "x" * (llm_module.MAX_RESPONSE_BYTES + 1)
     transport = httpx2.MockTransport(lambda _: httpx2.Response(200, text=huge))

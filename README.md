@@ -112,6 +112,8 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
 | `make audit` | Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet; [audit report](docs/security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` | Test / lint the Python and TypeScript SDKs and the CLI in `sdks/` (both also run in `make test` / `make lint`) |
+| `make coverage` | Backend and frontend tests with coverage reports in `apps/api/coverage/` and `apps/web/coverage/` |
+| `make e2e` | Playwright end-to-end journeys on a separate database seeded from recorded data ([testing.md](docs/testing.md)) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:
@@ -120,6 +122,7 @@ Full installation guide, ports and troubleshooting:
 ## Documentation
 
 - [Local development](docs/development.md)
+- [Testing strategy](docs/testing.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Architecture decision records](docs/decisions/README.md)
 - [Frontend design system](docs/frontend/design-system.md)

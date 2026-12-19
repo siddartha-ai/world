@@ -28,5 +28,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./tests/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}", "tests/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // Generated API types and test files are not code under test.
+      exclude: ["src/**/*.test.{ts,tsx}", "src/lib/api/schema.d.ts", "src/main.tsx"],
+      reporter: ["text-summary", "html", "lcov"],
+      reportsDirectory: "coverage",
+    },
   },
 });

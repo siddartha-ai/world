@@ -78,7 +78,7 @@ Platform
 - ✅ Compose services `worker`, `beat`
 - GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
 - Secret scanning and dependency audit in CI
-- Playwright configured with one smoke test: the app loads and shows API health
+- ✅ Playwright configured, pulled forward and extended at the project owner's request: nine critical user journeys (dashboard, real data, globe marker, event details, country filter, search, source evidence, intelligence summary, country intelligence) on a separate database seeded from the recorded GDELT export through the real pipeline (`make e2e`); resilience tests for provider, Redis and database outages, invalid responses, duplicates, missing locations, LLM timeouts and empty feeds (a database or Redis outage is now a 503 with `Retry-After`); coverage reports (`make coverage`) ([testing.md](testing.md))
 - ✅ Routing library decision: React Router ([ADR-0023](decisions/0023-routing-server-state-and-app-shell.md))
 
 **Exit criteria:** `docker compose up` brings up the full stack; CI is green on
