@@ -28,7 +28,9 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
 
   Validation errors (`422`, `validation_error`) list each bad field in `errors`.
   Request bodies larger than `MAX_REQUEST_BODY_BYTES` (default 1 MiB) get
-  `413 content_too_large`.
+  `413 content_too_large`. When the database or Redis cannot be reached the
+  answer is `503` with `database_unavailable` or `cache_unavailable` and a
+  `Retry-After` header (seconds); retry later.
 - **Request IDs:** every response has `X-Request-ID`. Send your own (letters,
   digits, `.`, `_`, `-`, at most 128 characters) to correlate logs.
 - **Times** are ISO 8601 with an offset, in UTC. **Coordinates** are WGS 84;

@@ -115,6 +115,8 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make test-mcp` / `make lint-mcp` / `make format-mcp` | Test, lint or format the MCP server in `apps/mcp` ([mcp.md](api/mcp.md)); test and lint are part of `make test` and `make lint` |
 | `make audit` | Optional security scans with pinned versions: Bandit, pip-audit, pnpm audit, Gitleaks. Needs internet ([audit-2026-12.md](security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` / `make format-sdk` | Test, lint or format the Python and TypeScript SDKs and the CLI in `sdks/` ([sdks.md](api/sdks.md)); test and lint are part of `make test` and `make lint` |
+| `make coverage` | Like `make test-api` and `make test-web`, with coverage reports: `apps/api/coverage/html/index.html` (+ `coverage.xml`) and `apps/web/coverage/index.html` (+ `lcov.info`). Rebuild the api image first if it predates this target (`docker compose build api`) |
+| `make e2e` | Recreate the separate `<POSTGRES_DB>_e2e` database from the recorded GDELT export, start `api-e2e` and `web-e2e` on it and run the Playwright journeys in Microsoft's Playwright image; your development data is untouched ([testing.md](testing.md), [e2e/README.md](../e2e/README.md)) |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |
 | `make record-fixtures` | Optional: like `test-live`, and saves the responses under `apps/api/tests/fixtures/<slug>/recorded/` as recorded fixtures |
 | `make down` | Stop and remove containers. Data volumes are kept |

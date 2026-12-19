@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server, the Python/TypeScript SDKs with the `worldnexus` CLI and the first security audit (docs/security/audit-2026-12.md) done.**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server, the Python/TypeScript SDKs with the `worldnexus` CLI, the first security audit (docs/security/audit-2026-12.md) and the automated test strategy with Playwright journeys, resilience tests and coverage reports (docs/testing.md) done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -105,7 +105,7 @@ Update this line when the phase changes.
 | Frontend unit/component | Vitest + Testing Library | `apps/web/tests`, or colocated `*.test.tsx` |
 | MCP server (protocol, stdio) | Pytest | `apps/mcp/tests` |
 | SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` |
-| End-to-end | Playwright | `e2e/` |
+| End-to-end | Playwright | `e2e/` (journeys in [docs/testing.md](docs/testing.md)) |
 
 - Integration tests use real PostGIS and Redis from `docker compose`, not mocks.
 - Tests never call live third-party services. The optional smoke tests in
@@ -129,6 +129,8 @@ make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="
 make apikey ARGS="create NAME"   # public API keys (ARGS=list, ARGS="revoke PREFIX")
 make test-mcp           # MCP server tests (apps/mcp); also make lint-mcp, make format-mcp
 make test-sdk           # SDK + CLI tests (sdks/); also make lint-sdk, make format-sdk
+make coverage           # backend + frontend tests with coverage reports (apps/*/coverage/)
+make e2e                # Playwright journeys on a separate database seeded from recorded data
 make audit              # optional security scans (Bandit, pip-audit, pnpm audit, Gitleaks; needs internet)
 make openapi            # print the OpenAPI document (JSON)
 make api-client         # regenerate the web app's and SDKs' API types from it (after API changes)
@@ -140,9 +142,7 @@ make down               # stop (docker compose down -v also deletes local data)
 # Single commands inside the containers:
 docker compose run --rm --no-deps api pytest tests/unit
 docker compose run --rm --no-deps web pnpm test
-
-# (Phase 1) e2e
-cd e2e && pnpm exec playwright test
+docker compose --profile e2e run --rm e2e   # Playwright only (after make e2e has seeded)
 ```
 
 When a command becomes real, remove its *(Phase 1)* marker here and in README.
