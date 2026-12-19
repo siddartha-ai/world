@@ -25,6 +25,7 @@ from worldnexus.modules.sources.provenance import (
     SourceSummary,
     record_ids_from_sources,
     record_provenance,
+    record_sources,
     source_summaries,
     sources_of_types,
 )
@@ -160,6 +161,7 @@ __all__ = [
     "record_keys_for_ids",
     "record_provenance",
     "record_snapshots",
+    "record_sources",
     "record_versions_changed_since",
     "resolve_valid_record_ids",
     "source_summaries",

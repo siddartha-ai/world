@@ -18,6 +18,13 @@ const time = new Intl.DateTimeFormat(undefined, {
   second: "2-digit",
 });
 
+const shortDateTime = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
 const integer = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
 function toDate(value: string | number | Date): Date {
@@ -32,6 +39,12 @@ export function formatDateTime(value: string | number | Date): string {
 export function formatTime(value: string | number | Date): string {
   const date = toDate(value);
   return Number.isNaN(date.getTime()) ? "—" : time.format(date);
+}
+
+/** "Dec 18, 07:57": compact, for axis labels next to a full timestamp elsewhere. */
+export function formatShortDateTime(value: string | number | Date): string {
+  const date = toDate(value);
+  return Number.isNaN(date.getTime()) ? "—" : shortDateTime.format(date);
 }
 
 export function formatInteger(value: number): string {

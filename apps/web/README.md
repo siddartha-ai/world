@@ -41,7 +41,8 @@ the clustering helpers; `@/features/events` holds the events API hooks,
 category styles and the event detail drawer; `@/features/overview` is the
 Global Overview page that connects them. See
 [docs/frontend/globe.md](../../docs/frontend/globe.md) for performance and
-accessibility decisions.
+accessibility decisions, and [docs/frontend/dashboard.md](../../docs/frontend/dashboard.md)
+for the dashboard's panels, counts and resilience rules.
 
 ## API client
 

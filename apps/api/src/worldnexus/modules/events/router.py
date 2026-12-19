@@ -17,6 +17,7 @@ from worldnexus.modules.events.read_schemas import (
     CategoryOut,
     EventDetail,
     EventPage,
+    EventStats,
     EventTimeline,
     PointCollection,
     SortOrder,
@@ -223,6 +224,28 @@ async def export_events(
             "X-Export-Truncated": "true" if total > replay.MAX_EXPORT_ROWS else "false",
         },
     )
+
+
+@router.get("/stats", summary="Event counts for the dashboard")
+async def event_stats(
+    session: DbSessionDep,
+    response: Response,
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    start: Start = None,
+    end: End = None,
+    bbox: Bbox = None,
+) -> ApiResponse[EventStats]:
+    """Counts over stored events in a time window (default: the last 24 hours):
+    events detected, earthquakes, countries represented, events per category
+    and per source, and a timeline. `active_weather_alerts` counts active
+    weather events that have not ended yet, whatever the window."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    return envelope(await read_service.event_stats(session, filters))
 
 
 @router.get("/categories", summary="List event categories")
