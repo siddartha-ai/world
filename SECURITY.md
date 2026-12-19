@@ -17,8 +17,10 @@ discussions or pull requests.**
 Report privately through GitHub's private vulnerability reporting:
 go to the repository's **Security** tab and choose **Report a vulnerability**.
 
-> Maintainer TODO: enable *Private vulnerability reporting* in the repository
-> settings (Settings → Code security) before the repository is made public.
+> Maintainer TODO: the repository is public, and *Private vulnerability
+> reporting* was still off on 2026-12-19 (audit finding WN-SEC-14). Enable it in
+> Settings → Code security. Until then, open an issue asking a maintainer for a
+> private contact, without any details of the vulnerability.
 
 Please include:
 
@@ -51,9 +53,36 @@ WorldNexus ingests content from third-party sources. Of particular interest:
 Vulnerabilities in the third-party data sources themselves should be
 reported to those providers.
 
+The API, the web app, the MCP server (`apps/mcp`), the SDKs and CLI (`sdks/`)
+and the Docker/Compose files in this repository are in scope.
+
+## Security reviews
+
+- [December 2026 audit](docs/security/audit-2026-12.md): severity-ranked
+  findings, what was fixed (each with a regression test), open items and
+  accepted risks, and the tools used. It is an internal review by the project,
+  **not a certification or a guarantee** that WorldNexus is free of
+  vulnerabilities.
+
+Open items to resolve before running WorldNexus in production (details in the
+audit): a least-privilege database role (WN-SEC-06), non-root production images
+(WN-SEC-07), Redis authentication (WN-SEC-08) and trusted-proxy configuration
+for rate limiting (WN-SEC-09).
+
 ## Practices
 
 - No credentials are stored in the repository; configuration comes from
   environment variables (see [ADR-0011](docs/decisions/0011-configuration-and-secrets.md)).
-- Dependencies are pinned through lockfiles; dependency and secret scanning
-  will run in CI from Phase 1.
+  API keys are stored only as hashes; the admin token is compared in constant
+  time.
+- Content from external sources is treated as untrusted: bounded, validated,
+  never rendered as HTML, stripped of control characters in the CLI, and marked
+  as data in AI prompts and MCP results.
+- Request bodies are size-limited and every public route is rate-limited.
+- Dependencies are pinned through lockfiles. `make audit` runs Bandit,
+  pip-audit, pnpm audit and Gitleaks (pinned versions; needs internet). There is
+  no CI yet, so maintainers run it before merging dependency changes and before
+  releases.
+- Security fixes ship with regression tests
+  (`apps/api/tests/unit/test_security_regressions.py`,
+  `apps/web/tests/security.test.ts`).

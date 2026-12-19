@@ -86,9 +86,13 @@ _REPORTING = re.compile(rf"\b(?:{'|'.join(re.escape(c) for c in REPORTING_CUES)}
 _HAS_NUMBER = re.compile(r"\d")
 # Not after a label ("Breaking: Developing story" names nothing).
 _INNER_NAME = re.compile(r"(?<=[\w,] )[A-Z][\w'-]+")
+# Up to six capitalized words, each separated by exactly one whitespace character.
+# The separator must not be optional: `(?:[A-Z][\w'&.-]*\s?){1,6}` lets a run of
+# capitals split into words in exponentially many ways (ReDoS on untrusted text).
+_NAME = r"[A-Z][\w'&.-]*(?:\s[A-Z][\w'&.-]*){0,5}"
 _ATTRIBUTION = re.compile(
-    r"\baccording to ((?:the )?(?:[A-Z][\w'&.-]*\s?){1,6})"
-    r"|((?:[A-Z][\w'&.-]*\s?){1,6})\s+(?:said|says|told|announced|stated|reported|confirmed)\b"
+    rf"\baccording to ((?:the )?{_NAME})"
+    rf"|({_NAME})\s+(?:said|says|told|announced|stated|reported|confirmed)\b"
 )
 
 

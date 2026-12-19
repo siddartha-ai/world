@@ -110,6 +110,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
 | `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
+| `make audit` | Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet; [audit report](docs/security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` | Test / lint the Python and TypeScript SDKs and the CLI in `sdks/` (both also run in `make test` / `make lint`) |
 | `make down` | Stop containers (data volumes are kept) |
 

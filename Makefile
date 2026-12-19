@@ -11,7 +11,7 @@ SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
-	lint-sdk format format-api format-web format-mcp format-sdk openapi api-client check-env ingest analyze apikey test-live record-fixtures
+	lint-sdk format format-api format-web format-mcp format-sdk audit openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -85,6 +85,20 @@ format-mcp: check-env
 format-sdk: check-env
 	$(SDK_PY_RUN) sh -c "ruff check --fix . && ruff format ."
 	$(SDK_TS_RUN) pnpm format
+
+# Pinned scanner versions for `make audit` (docs/security/audit-2026-12.md).
+BANDIT := uvx --from bandit==1.9.4 bandit
+PIP_AUDIT := uvx --from pip-audit==2.10.1 pip-audit --disable-pip --require-hashes --progress-spinner off -r /dev/stdin
+UV_EXPORT := uv export --frozen --all-groups --no-emit-project -q
+GITLEAKS_IMAGE := zricethezav/gitleaks:v8.30.1
+
+audit: check-env ## Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet)
+	$(API_RUN) sh -c "$(BANDIT) -q -r src -ll && $(UV_EXPORT) | $(PIP_AUDIT)"
+	$(MCP_RUN) sh -c "$(BANDIT) -q -r src -ll && $(UV_EXPORT) | $(PIP_AUDIT)"
+	$(SDK_PY_RUN) sh -c "$(BANDIT) -q -r src -ll && $(UV_EXPORT) | $(PIP_AUDIT)"
+	$(WEB_RUN) pnpm audit
+	$(SDK_TS_RUN) pnpm audit
+	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS_IMAGE) git /repo --no-banner --redact
 
 openapi: check-env ## Print the OpenAPI document (JSON) to stdout
 	@$(API_RUN) python -m worldnexus.openapi
