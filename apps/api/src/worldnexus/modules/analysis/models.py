@@ -6,7 +6,7 @@ prompt (or template) version, and every claim cites source records through
 ``analysis_claim_evidence``. Foreign keys go only to the spine modules
 ``events`` and ``sources``. The processing pipeline tables are described in
 ADR-0024 and docs/architecture/intelligence-pipeline.md; extraction runs and
-statements in ADR-0025.
+statements in ADR-0025; analyst answers in ADR-0026.
 """
 
 import uuid
@@ -571,4 +571,33 @@ class Statement(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         CheckConstraint(non_blank("statement"), name="statement_not_blank"),
         CheckConstraint("char_length(statement) <= 2000", name="statement_length"),
         CheckConstraint("char_start >= 0 AND char_end > char_start", name="span"),
+    )
+
+
+class AnalystAnswer(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """An audit record of one analyst answer (ADR-0026): the question, how it was
+    answered, which passages were retrieved and which the answer cited."""
+
+    __tablename__ = "analysis_analyst_answer"
+
+    question: Mapped[str] = mapped_column(String(500), nullable=False)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)  # model | search | no_evidence
+    model_name: Mapped[str | None] = mapped_column(String(200))
+    prompt_version: Mapped[str | None] = mapped_column(String(100))
+    # Any: the parsed question (countries, category, window, intent).
+    interpreted: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    retrieved_passage_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False
+    )
+    cited_passage_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False
+    )
+    insufficient_evidence: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    fallback_reason: Mapped[str | None] = mapped_column(String(400))
+
+    __table_args__ = (
+        CheckConstraint("mode IN ('model', 'search', 'no_evidence')", name="mode"),
+        CheckConstraint(non_blank("question"), name="question_not_blank"),
+        CheckConstraint("mode <> 'model' OR model_name IS NOT NULL", name="model_is_named"),
+        Index("ix_analysis_analyst_answer_created_at", "created_at"),
     )

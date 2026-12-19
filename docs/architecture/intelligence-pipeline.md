@@ -109,6 +109,7 @@ kept with `is_current = false`.
 | `ANALYSIS_LLM_TIMEOUT_SECONDS`, `ANALYSIS_LLM_MAX_OUTPUT_TOKENS` | bounds per request |
 | `ANALYSIS_LLM_SUMMARIES` | use the model for summaries (default `false`) |
 | `ANALYSIS_LLM_EXTRACTION` | use the model in the interpretation stage (default `false`) |
+| `ANALYSIS_LLM_ANALYST` | let the model write AI analyst answers (default `false`; [ai-analyst.md](ai-analyst.md)) |
 
 Calls are plain HTTPS through `httpx2` with one retry on 429/5xx, a 2 MB
 response cap, and error messages that carry only the status and error type.

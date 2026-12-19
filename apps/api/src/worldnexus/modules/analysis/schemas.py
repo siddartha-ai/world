@@ -82,3 +82,14 @@ class JobPage(BaseModel):
 
 class RetryResult(BaseModel):
     requeued: int
+
+
+class AskRequest(BaseModel):
+    """A question for the AI analyst."""
+
+    question: str = Field(min_length=3, max_length=500)
+    event_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=2,
+        description="Two event ids to explain how they relate; otherwise leave empty",
+    )

@@ -20,6 +20,8 @@ analysis that always cites its sources.
 > [intelligence-pipeline.md](docs/architecture/intelligence-pipeline.md)),
 > AI-assisted extraction with a measured evaluation set
 > ([extraction-evaluation.md](docs/architecture/extraction-evaluation.md)),
+> a grounded AI analyst that answers questions from stored records with
+> citations and limitations ([ai-analyst.md](docs/architecture/ai-analyst.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
