@@ -7,7 +7,8 @@ How to use the WorldNexus HTTP API from your own code. Design decisions:
 
 The interactive reference is served by every instance at `/api/v1/docs`
 (Swagger UI) and `/api/v1/redoc`; the machine-readable document is
-`/api/v1/openapi.json` (`make openapi`).
+`/api/v1/openapi.json` (`make openapi`). AI assistants can use the API
+through the read-only [MCP server](mcp.md).
 
 ## Basics
 
