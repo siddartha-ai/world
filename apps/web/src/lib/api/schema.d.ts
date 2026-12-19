@@ -321,6 +321,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export events as CSV
+         * @description Matching events as CSV, oldest first, at most 10,000 rows, with occurrence
+         *     and publication times in separate columns and each row's source, license
+         *     and attribution. `X-Total-Count` gives all matches; `X-Export-Truncated`
+         *     says whether rows were left out.
+         */
+        get: operations["export_events_api_v1_events_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/points": {
         parameters: {
             query?: never;
@@ -336,6 +359,29 @@ export interface paths {
          *     enrichment flagged as suspect (for example 0,0) are left out.
          */
         get: operations["event_points_api_v1_events_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event counts over time
+         * @description Events per time bucket by **occurrence** time, by top-level category, for
+         *     [start, end). Every bucket in the period is listed, empty ones too, with
+         *     whether connected sources were polled for it (`coverage`), so a gap in
+         *     the data is not mistaken for a quiet period.
+         */
+        get: operations["event_timeline_api_v1_events_timeline_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -635,6 +681,11 @@ export interface components {
             data: components["schemas"]["EventPage"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[EventTimeline] */
+        ApiResponse_EventTimeline_: {
+            data: components["schemas"]["EventTimeline"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[ImpactExpansion] */
         ApiResponse_ImpactExpansion_: {
             data: components["schemas"]["ImpactExpansion"];
@@ -823,6 +874,13 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** CategoryTotal */
+        CategoryTotal: {
+            /** Category */
+            category: string;
+            /** Events */
+            events: number;
         };
         /** Citation */
         Citation: {
@@ -1190,6 +1248,19 @@ export interface components {
             /** Name */
             name: string | null;
         };
+        /** CoverageWindow */
+        CoverageWindow: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -1269,6 +1340,11 @@ export interface components {
             occurred_at: string;
             /** Occurred Until */
             occurred_until: string | null;
+            /**
+             * Published At
+             * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
+             */
+            published_at?: string | null;
             severity: components["schemas"]["SeverityOut"];
             /** @description The source of the record that created the event */
             source: components["schemas"]["SourceOut"] | null;
@@ -1365,6 +1441,11 @@ export interface components {
             occurred_at: string;
             /** Occurred Until */
             occurred_until: string | null;
+            /**
+             * Published At
+             * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
+             */
+            published_at?: string | null;
             severity: components["schemas"]["SeverityOut"];
             /** @description The source of the record that created the event */
             source: components["schemas"]["SourceOut"] | null;
@@ -1377,6 +1458,39 @@ export interface components {
             subcategory: components["schemas"]["CategoryRef"] | null;
             /** Title */
             title: string;
+        };
+        /**
+         * EventTimeline
+         * @description Event counts per time bucket by occurrence time, with ingestion coverage.
+         */
+        EventTimeline: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /** Buckets */
+            buckets: components["schemas"]["TimelineBucket"][];
+            /** By Category */
+            by_category: components["schemas"]["CategoryTotal"][];
+            /**
+             * Earliest Event At
+             * @description Earliest occurrence time of any event matching the filters (any period)
+             */
+            earliest_event_at: string | null;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Latest Event At */
+            latest_event_at: string | null;
+            /** Sources */
+            sources: components["schemas"]["SourceCoverageOut"][];
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Total */
+            total: number;
         };
         /**
          * EvidenceKind
@@ -2533,6 +2647,23 @@ export interface components {
              */
             source_url: string | null;
         };
+        /** SourceCoverageOut */
+        SourceCoverageOut: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Windowless
+             * @description Some runs recorded no window; coverage unknown
+             */
+            windowless: boolean;
+            /**
+             * Windows
+             * @description Merged fetch windows inside the period
+             */
+            windows: components["schemas"]["CoverageWindow"][];
+        };
         /**
          * SourceOut
          * @description Who published the data, and on what terms. Show `attribution` with the data.
@@ -2625,6 +2756,34 @@ export interface components {
          * @enum {string}
          */
         StageStatus: "succeeded" | "skipped" | "failed";
+        /** TimelineBucket */
+        TimelineBucket: {
+            /**
+             * By Category
+             * @description Top-level category slug -> events
+             */
+            by_category: {
+                [key: string]: number;
+            };
+            /**
+             * Coverage
+             * @description Whether connected sources were polled for this period: covered (all of it), partial, not_covered (no source was asked, so missing events may not have been fetched) or unknown (a source records no fetch windows)
+             * @enum {string}
+             */
+            coverage: "covered" | "partial" | "not_covered" | "unknown";
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Total */
+            total: number;
+        };
         /** TimelineDay */
         TimelineDay: {
             /** By Category */
@@ -3171,6 +3330,53 @@ export interface operations {
             };
         };
     };
+    export_events_api_v1_events_export_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description CSV, header row first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     event_points_api_v1_events_points_get: {
         parameters: {
             query?: {
@@ -3205,6 +3411,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_PointCollection_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_timeline_api_v1_events_timeline_get: {
+        parameters: {
+            query: {
+                /** @description Period start (ISO 8601 with offset) */
+                start: string;
+                /** @description Period end, exclusive */
+                end: string;
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                /** @description Bucket size; omit to pick one (about 240) */
+                bucket_seconds?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventTimeline_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

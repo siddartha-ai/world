@@ -230,6 +230,7 @@ def _summary(row: SummaryRow, context: _Context, *, full_description: bool = Fal
         location=location,
         source=_source_out(origin.source) if origin else None,
         source_url=origin.source_url if origin else None,
+        published_at=origin.published_at if origin else None,
     )
 
 

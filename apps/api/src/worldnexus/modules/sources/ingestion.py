@@ -225,3 +225,52 @@ def _summary(run: IngestionRun) -> RunSummary:
         error_message=run.error_message,
         stats=dict(run.stats),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SourceCoverage:
+    """When a source was polled for data inside a period (ADR-0033): the merged fetch
+    windows of its finished runs. ``windowless`` is true when some of its runs recorded no
+    window, so its coverage cannot be stated."""
+
+    slug: str
+    name: str
+    windows: list[tuple[datetime, datetime]]
+    windowless: bool
+
+
+def _merge(windows: Sequence[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    merged: list[tuple[datetime, datetime]] = []
+    for start, end in sorted(windows):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+async def ingestion_coverage(
+    session: AsyncSession, start: datetime, end: datetime
+) -> list[SourceCoverage]:
+    """Per source, the parts of [start, end) its finished ingestion runs asked it for.
+    Sources with neither windows in the period nor windowless runs are left out."""
+    runs = IngestionRunRepository(session)
+    windows: dict[uuid.UUID, list[tuple[datetime, datetime]]] = {}
+    for source_id, window_start, window_end in await runs.finished_windows(start, end):
+        windows.setdefault(source_id, []).append((max(window_start, start), min(window_end, end)))
+    windowless = set(await runs.sources_with_unwindowed_runs())
+    ids = sorted(set(windows) | windowless)
+    sources = {s.id: s for s in await SourceRepository(session).list_by_ids(ids)} if ids else {}
+    return sorted(
+        (
+            SourceCoverage(
+                slug=source.slug,
+                name=source.name,
+                windows=_merge(windows.get(source_id, [])),
+                windowless=source_id in windowless,
+            )
+            for source_id in ids
+            if (source := sources.get(source_id)) is not None
+        ),
+        key=lambda c: c.slug,
+    )

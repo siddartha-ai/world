@@ -44,3 +44,7 @@ export const ScenarioBuilderPage = lazy(() =>
 export const SavedScenarioPage = lazy(() =>
   import("@/features/scenario-lab").then((m) => ({ default: m.SavedScenarioPage })),
 );
+
+export const ReplayPage = lazy(() =>
+  import("@/features/replay").then((m) => ({ default: m.ReplayPage })),
+);
