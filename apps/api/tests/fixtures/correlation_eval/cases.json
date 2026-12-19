@@ -1,0 +1,181 @@
+{
+  "_note": "SYNTHETIC FIXTURE (ADR-0010, ADR-0028). Invented event pairs for evaluating the correlation rules; not real events, places or companies. Coordinates are arbitrary test points. occurred_hours is relative to a fixed test time. 'expected' is the correlation from driver to exposed, or null when the rules must find none in either direction.",
+  "cases": [
+    {
+      "id": "quake-outage-documented",
+      "note": "an outage report attributes the outage to the earthquake",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture Bay", "text": "FIXTURE: Power was cut to 40,000 homes in Fixture Bay due to the earthquake, the grid operator said.", "lat": 38.58, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 3},
+      "expected": {"relation_type": "infrastructure_disruption", "label": "directly_documented"}
+    },
+    {
+      "id": "quake-port-strong",
+      "note": "nearby, soon after, and the port report mentions the quake without attributing",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "maritime", "subcategory": "port-disruption", "title": "FIXTURE: Fixture Harbour terminal closed", "text": "FIXTURE: The container terminal at Fixture Harbour closed on Tuesday after the quake for inspections.", "lat": 38.94, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 5},
+      "expected": {"relation_type": "infrastructure_disruption", "label": "strongly_supported"}
+    },
+    {
+      "id": "quake-telecom-potential",
+      "note": "nearby and soon after, nothing else in common",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "infrastructure", "subcategory": "telecom-outage", "title": "FIXTURE: Mobile network outage in Fixture Hills", "text": "FIXTURE: Mobile customers in Fixture Hills lost service for six hours.", "lat": 39.12, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 10},
+      "expected": {"relation_type": "infrastructure_disruption", "label": "potential_association"}
+    },
+    {
+      "id": "cyclone-outage-wide-radius",
+      "note": "a cyclone affects a wide area: 300 km is within its radius",
+      "driver": {"category": "weather", "subcategory": "tropical-cyclone", "title": "FIXTURE: Tropical cyclone Fixture makes landfall", "lat": 15.00, "lon": 80.00, "country_codes": ["XB"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Outages across Fixture Province", "text": "FIXTURE: Thousands of customers in Fixture Province were without electricity.", "lat": 17.70, "lon": 80.00, "country_codes": ["XB"], "occurred_hours": 30},
+      "expected": {"relation_type": "infrastructure_disruption", "label": "potential_association"}
+    },
+    {
+      "id": "flood-country-only-hypothesis",
+      "note": "the flood has only a country-level location: same country is a weak signal",
+      "driver": {"category": "natural-disaster", "subcategory": "flood", "title": "FIXTURE: Flooding reported in Fixtureland", "country_codes": ["XC"]},
+      "exposed": {"category": "infrastructure", "subcategory": "transport-disruption", "title": "FIXTURE: Rail services suspended on the Fixture line", "text": "FIXTURE: Rail services on the Fixture line were suspended on Monday.", "lat": 50.0, "lon": 10.0, "country_codes": ["XC"], "occurred_hours": 24},
+      "expected": {"relation_type": "infrastructure_disruption", "label": "hypothesis"}
+    },
+    {
+      "id": "refinery-crude-strong",
+      "note": "both concern crude oil and name the same country",
+      "driver": {"category": "energy", "subcategory": "energy-facility-incident", "title": "FIXTURE: Explosion at Fixture refinery", "text": "FIXTURE: An explosion halted crude processing at the Fixture refinery.", "country_codes": ["XD"]},
+      "exposed": {"category": "finance", "subcategory": "market-movement", "title": "FIXTURE: Brent rises 3%", "text": "FIXTURE: Brent crude futures rose 3% on Wednesday as traders watched supply from Fixtureland.", "country_codes": ["XD"], "occurred_hours": 20},
+      "expected": {"relation_type": "commodity_exposure", "label": "strongly_supported"}
+    },
+    {
+      "id": "refinery-crude-documented",
+      "note": "the market report attributes the move to the refinery outage",
+      "driver": {"category": "energy", "subcategory": "energy-facility-incident", "title": "FIXTURE: Fire shuts Fixture refinery", "text": "FIXTURE: A fire shut the Fixture refinery, which processes 200,000 barrels of crude a day.", "country_codes": ["XD"]},
+      "exposed": {"category": "finance", "subcategory": "market-movement", "title": "FIXTURE: Oil prices climb", "text": "FIXTURE: Oil prices climbed 2% due to the refinery shutdown, with WTI crude at a three-month high.", "occurred_hours": 8},
+      "expected": {"relation_type": "commodity_exposure", "label": "directly_documented"}
+    },
+    {
+      "id": "shipping-freight-potential",
+      "note": "shared commodity (container shipping) only",
+      "driver": {"category": "maritime", "subcategory": "shipping-route-disruption", "title": "FIXTURE: Vessels diverted from the Fixture Strait", "text": "FIXTURE: Carriers diverted vessels from the Fixture Strait; container rates are expected to rise."},
+      "exposed": {"category": "finance", "subcategory": "economic-indicator", "title": "FIXTURE: Container rates index up 12%", "text": "FIXTURE: The Fixture container rates index rose 12% week on week.", "occurred_hours": 72},
+      "expected": {"relation_type": "commodity_exposure", "label": "potential_association"}
+    },
+    {
+      "id": "vulnerability-cve-documented",
+      "note": "the breach report names the same CVE",
+      "driver": {"category": "cybersecurity", "subcategory": "vulnerability", "title": "FIXTURE: Critical flaw in Fixture Gateway", "text": "FIXTURE: CVE-2026-12345 allows remote code execution in Fixture Gateway."},
+      "exposed": {"category": "cybersecurity", "subcategory": "data-breach", "title": "FIXTURE: Retailer reports breach", "text": "FIXTURE: Attackers exploited CVE-2026-12345 to access customer records.", "occurred_hours": 240},
+      "expected": {"relation_type": "software_ecosystem_exposure", "label": "directly_documented"}
+    },
+    {
+      "id": "vulnerability-vendor-strong",
+      "note": "same vendor named, two days apart",
+      "driver": {"category": "cybersecurity", "subcategory": "vulnerability", "title": "FIXTURE: Fixture Systems Inc patches cloud flaw", "entities": [["company", "Fixture Systems Inc"]]},
+      "exposed": {"category": "technology", "subcategory": "service-outage", "title": "FIXTURE: Fixture Systems Inc cloud outage", "entities": [["company", "Fixture Systems Inc"]], "occurred_hours": 48},
+      "expected": {"relation_type": "software_ecosystem_exposure", "label": "strongly_supported"}
+    },
+    {
+      "id": "sanctions-company-strong",
+      "note": "the market report names the sanctioned company and country",
+      "driver": {"category": "geopolitics", "subcategory": "sanctions", "title": "FIXTURE: Sanctions on Fixture Metals Ltd", "country_codes": ["XE"], "entities": [["company", "Fixture Metals Ltd"], ["industry", "metals"]]},
+      "exposed": {"category": "finance", "subcategory": "market-movement", "title": "FIXTURE: Fixture Metals Ltd shares fall", "country_codes": ["XE"], "entities": [["company", "Fixture Metals Ltd"]], "occurred_hours": 26},
+      "expected": {"relation_type": "industry_exposure", "label": "strongly_supported"}
+    },
+    {
+      "id": "sanctions-flights-documented",
+      "note": "an aviation report attributes suspended flights to the sanctions",
+      "driver": {"category": "geopolitics", "subcategory": "sanctions", "title": "FIXTURE: New sanctions on Fixtureland", "country_codes": ["XE"]},
+      "exposed": {"category": "aviation", "subcategory": "airspace-restriction", "title": "FIXTURE: Carriers suspend Fixtureland flights", "text": "FIXTURE: Two carriers suspended flights to Fixtureland because of the new sanctions.", "country_codes": ["XE"], "occurred_hours": 50},
+      "expected": {"relation_type": "industry_exposure", "label": "directly_documented"}
+    },
+    {
+      "id": "sanctions-industry-potential",
+      "note": "same country and same industry, no shared company",
+      "driver": {"category": "geopolitics", "subcategory": "sanctions", "title": "FIXTURE: Export ban on Fixtureland energy sector", "country_codes": ["XE"], "entities": [["industry", "energy"]]},
+      "exposed": {"category": "energy", "subcategory": "fuel-supply-disruption", "title": "FIXTURE: Fuel shipments delayed", "country_codes": ["XE"], "entities": [["industry", "energy"]], "occurred_hours": 100},
+      "expected": {"relation_type": "industry_exposure", "label": "potential_association"}
+    },
+    {
+      "id": "fp-temporal-coincidence-far",
+      "note": "same hour, 2,000 km apart: timing alone is not a relationship",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Blackout in Far Fixture", "lat": 38.40, "lon": 50.00, "country_codes": ["XF"], "occurred_hours": 1},
+      "expected": null
+    },
+    {
+      "id": "fp-same-country-too-far",
+      "note": "two precise points 600 km apart; sharing a country does not make them near",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 5.4 earthquake in north Fixtureland", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "infrastructure", "subcategory": "water-supply-disruption", "title": "FIXTURE: Water outage in south Fixtureland", "lat": 32.99, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 4},
+      "expected": null
+    },
+    {
+      "id": "fp-exposed-before-driver",
+      "note": "the outage began two days before the earthquake",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture Bay", "lat": 38.49, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": -48},
+      "expected": null
+    },
+    {
+      "id": "fp-outside-window",
+      "note": "ten days later is outside the hazard window",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture Bay", "lat": 38.49, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 240},
+      "expected": null
+    },
+    {
+      "id": "fp-energy-market-no-commodity",
+      "note": "a refinery fire and a market move on the same day, about different things",
+      "driver": {"category": "energy", "subcategory": "energy-facility-incident", "title": "FIXTURE: Fire at Fixture refinery", "text": "FIXTURE: A fire broke out at the Fixture refinery.", "country_codes": ["XD"]},
+      "exposed": {"category": "finance", "subcategory": "market-movement", "title": "FIXTURE: Technology shares slide", "text": "FIXTURE: Technology shares fell 2% after weak earnings.", "country_codes": ["XD"], "occurred_hours": 3},
+      "expected": null
+    },
+    {
+      "id": "fp-link-denied",
+      "note": "the source says the outage was not caused by the earthquake",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture Bay", "text": "FIXTURE: The outage was not caused by the earthquake, the operator said; a substation fault is suspected.", "lat": 38.58, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 3},
+      "expected": null
+    },
+    {
+      "id": "fp-same-incident",
+      "note": "two reports of one incident belong to deduplication, not correlation",
+      "same_cluster": true,
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "infrastructure", "subcategory": "structural-failure", "title": "FIXTURE: Buildings collapse in Fixture Bay", "lat": 38.41, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 1},
+      "expected": null
+    },
+    {
+      "id": "fp-no-rule-for-categories",
+      "note": "an earthquake and a nearby market report: no rule joins them",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "finance", "subcategory": "market-movement", "title": "FIXTURE: Fixture Bay exchange index falls", "lat": 38.42, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 2},
+      "expected": null
+    },
+    {
+      "id": "fp-sanctions-country-only",
+      "note": "a shared country alone is never a relationship",
+      "driver": {"category": "geopolitics", "subcategory": "sanctions", "title": "FIXTURE: New sanctions on Fixtureland", "country_codes": ["XE"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture City", "country_codes": ["XE"], "occurred_hours": 30},
+      "expected": null
+    },
+    {
+      "id": "fp-cyber-different-vendors",
+      "note": "a vulnerability and an outage at unrelated vendors",
+      "driver": {"category": "cybersecurity", "subcategory": "vulnerability", "title": "FIXTURE: Flaw in Fixture Router", "entities": [["company", "Fixture Networks Ltd"]]},
+      "exposed": {"category": "technology", "subcategory": "service-outage", "title": "FIXTURE: Fixture Mail outage", "entities": [["company", "Fixture Mail Corp"]], "occurred_hours": 6},
+      "expected": null
+    },
+    {
+      "id": "fp-documented-elsewhere",
+      "note": "the outage report blames an earthquake, but it is 3,000 km away in another country",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Remote Fixture", "text": "FIXTURE: Power was cut due to the earthquake, the utility said.", "lat": 10.00, "lon": 27.10, "country_codes": ["XG"], "occurred_hours": 2},
+      "expected": null
+    },
+    {
+      "id": "fp-retracted",
+      "note": "a retracted report correlates with nothing",
+      "driver": {"category": "natural-disaster", "subcategory": "earthquake", "title": "FIXTURE: M 6.1 earthquake near Fixture Bay", "lat": 38.40, "lon": 27.10, "country_codes": ["XA"]},
+      "exposed": {"category": "energy", "subcategory": "power-outage", "title": "FIXTURE: Power cut in Fixture Bay", "status": "retracted", "lat": 38.58, "lon": 27.10, "country_codes": ["XA"], "occurred_hours": 3},
+      "expected": null
+    }
+  ]
+}

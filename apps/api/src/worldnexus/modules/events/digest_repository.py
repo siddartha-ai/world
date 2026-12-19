@@ -190,3 +190,36 @@ class DigestRepository:
             .limit(limit)
         )
         return list((await self.session.scalars(statement)).all())
+
+    async def event_ids_in_categories(
+        self,
+        *,
+        event_id: uuid.UUID,
+        categories: Sequence[str],
+        countries: Sequence[str] | None,
+        start: datetime,
+        end: datetime,
+        limit: int,
+    ) -> list[uuid.UUID]:
+        """Non-retracted events in any of the top-level ``categories`` (slugs), optionally
+        only those whose enrichment names any of ``countries``."""
+        if not categories:
+            return []
+        statement = (
+            select(Event.id)
+            .join(EventCategory, EventCategory.id == Event.category_id)
+            .where(
+                Event.id != event_id,
+                Event.status != EventStatus.RETRACTED,
+                Event.occurred_at.between(start, end),
+                EventCategory.slug.in_(list(categories)),
+            )
+        )
+        if countries is not None:
+            if not countries:
+                return []
+            statement = statement.join(EventEnrichment, EventEnrichment.event_id == Event.id).where(
+                EventEnrichment.country_codes.overlap(list(countries))
+            )
+        statement = statement.order_by(Event.occurred_at.desc(), Event.id).limit(limit)
+        return list((await self.session.scalars(statement)).all())

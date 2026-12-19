@@ -9,6 +9,7 @@ from worldnexus.modules.events.digests import (
     cluster_peers,
     event_digests,
     event_digests_for_records,
+    events_in_categories,
     events_sharing_actors,
     nearby_events,
 )
@@ -61,6 +62,7 @@ __all__ = [
     "event_digests_for_records",
     "event_provider",
     "event_providers",
+    "events_in_categories",
     "events_sharing_actors",
     "ingest_provider",
     "load_canonical_event",

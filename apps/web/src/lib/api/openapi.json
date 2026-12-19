@@ -209,6 +209,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_EventCorrelationGraph_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventCorrelationGraph"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventCorrelationGraph]",
+        "type": "object"
+      },
       "ApiResponse_EventEvidence_": {
         "properties": {
           "data": {
@@ -796,6 +812,308 @@
         "title": "ClaimOut",
         "type": "object"
       },
+      "CorrelationEdgeOut": {
+        "properties": {
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "evaluated_at": {
+            "format": "date-time",
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/CorrelationEvidenceOut"
+          },
+          "expired": {
+            "description": "Past expires_at and waiting to be re-evaluated",
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "from_event_id": {
+            "description": "The driver",
+            "format": "uuid",
+            "title": "From Event Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "inactive_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inactive Reason"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "label": {
+            "description": "directly_documented | strongly_supported | potential_association | hypothesis",
+            "title": "Label",
+            "type": "string"
+          },
+          "relation_type": {
+            "description": "infrastructure_disruption | commodity_exposure | software_ecosystem_exposure | industry_exposure",
+            "title": "Relation Type",
+            "type": "string"
+          },
+          "rule_version": {
+            "title": "Rule Version",
+            "type": "string"
+          },
+          "supporting_record_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Supporting Record Ids",
+            "type": "array"
+          },
+          "to_event_id": {
+            "description": "The exposed event",
+            "format": "uuid",
+            "title": "To Event Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "from_event_id",
+          "to_event_id",
+          "relation_type",
+          "label",
+          "confidence",
+          "explanation",
+          "evidence",
+          "supporting_record_ids",
+          "rule_version",
+          "evaluated_at",
+          "expires_at",
+          "is_active",
+          "expired",
+          "inactive_reason"
+        ],
+        "title": "CorrelationEdgeOut",
+        "type": "object"
+      },
+      "CorrelationEvidenceOut": {
+        "properties": {
+          "attribution_excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sentence in which a source attributes the exposed event to the driver",
+            "title": "Attribution Excerpt"
+          },
+          "attribution_record_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution Record Id"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "hazard_mentioned": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hazard Mentioned",
+            "type": "array"
+          },
+          "lag_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hours from the driver to the exposed event",
+            "title": "Lag Hours"
+          },
+          "proximity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "point | country | null (not needed)",
+            "title": "Proximity"
+          },
+          "shared_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Countries",
+            "type": "array"
+          },
+          "shared_entities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Entities",
+            "type": "array"
+          },
+          "shared_industries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Industries",
+            "type": "array"
+          },
+          "shared_locations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Locations",
+            "type": "array"
+          },
+          "shared_terms": {
+            "description": "Shared commodities or CVE identifiers",
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lag_hours",
+          "distance_km",
+          "proximity",
+          "shared_countries",
+          "shared_entities",
+          "shared_locations",
+          "shared_industries",
+          "shared_terms",
+          "hazard_mentioned",
+          "attribution_excerpt",
+          "attribution_record_id"
+        ],
+        "title": "CorrelationEvidenceOut",
+        "type": "object"
+      },
+      "CorrelationNodeOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "country_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Country Codes",
+            "type": "array"
+          },
+          "depth": {
+            "description": "0 for the requested event, 1 for its neighbours, 2 beyond",
+            "title": "Depth",
+            "type": "integer"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "severity_level": {
+            "title": "Severity Level",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "title",
+          "category",
+          "subcategory",
+          "severity_level",
+          "status",
+          "occurred_at",
+          "place_name",
+          "country_codes",
+          "depth"
+        ],
+        "title": "CorrelationNodeOut",
+        "type": "object"
+      },
       "CountryOut": {
         "description": "An ISO 3166-1 country.",
         "properties": {
@@ -849,6 +1167,56 @@
           "latency_ms"
         ],
         "title": "DependencyCheck",
+        "type": "object"
+      },
+      "EventCorrelationGraph": {
+        "description": "An event's correlations as a small graph (ADR-0028): events are nodes, correlations\nare directed edges from driver to exposed event. Never causal unless documented.",
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/CorrelationEdgeOut"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "evaluated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluated At"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/CorrelationNodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "truncated": {
+            "description": "True when the node limit cut the graph short",
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "event_id",
+          "nodes",
+          "edges",
+          "truncated",
+          "evaluated_at"
+        ],
+        "title": "EventCorrelationGraph",
         "type": "object"
       },
       "EventEvidence": {
@@ -2432,6 +2800,77 @@
           }
         },
         "summary": "Ask the AI analyst a question",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis/events/{event_id}/correlations": {
+      "get": {
+        "description": "Labels: ``directly_documented`` (a source attributes the link, quoted),\n``strongly_supported`` (time, place and category fit plus a shared detail),\n``potential_association`` (time, place and category fit) and ``hypothesis`` (weak\nsignal). Only the first states a cause, and only as the source's claim; timing\nalone never makes a correlation.",
+        "operationId": "event_correlations_api_v1_analysis_events__event_id__correlations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Hops from the event",
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "Hops from the event",
+              "maximum": 2,
+              "minimum": 1,
+              "title": "Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Also return expired and switched-off correlations",
+            "in": "query",
+            "name": "include_stale",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also return expired and switched-off correlations",
+              "title": "Include Stale",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventCorrelationGraph_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Correlation graph for an event",
         "tags": [
           "analysis"
         ]

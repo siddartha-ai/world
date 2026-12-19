@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
+import { CorrelationsDrawer } from "@/features/correlations";
 import { EvidenceDrawer } from "@/features/evidence";
 import { PageContainer, PageHeader } from "@/features/shell";
 import { ApiError } from "@/lib/api";
@@ -342,7 +343,12 @@ function SourceItem({ citation, anchorId }: { citation: AnswerCitation; anchorId
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         ) : null}
-        {citation.event_id ? <EvidenceDrawer eventId={citation.event_id} /> : null}
+        {citation.event_id ? (
+          <>
+            <EvidenceDrawer eventId={citation.event_id} />
+            <CorrelationsDrawer eventId={citation.event_id} />
+          </>
+        ) : null}
       </div>
       <p className="type-small text-foreground-muted">
         Published {citation.published_at ? formatDateTime(citation.published_at) : "date unknown"} ·

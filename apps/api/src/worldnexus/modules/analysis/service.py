@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from worldnexus.core.errors import AppError
 from worldnexus.core.settings import Settings
 from worldnexus.modules.analysis.analyst import Answer, answer_question
+from worldnexus.modules.analysis.correlation_service import correlation_graph
 from worldnexus.modules.analysis.engine import (
     FEED_CURSOR,
     PIPELINE_VERSION,
@@ -30,6 +31,7 @@ from worldnexus.modules.analysis.repository import (
 from worldnexus.modules.analysis.schemas import (
     ClaimHistoryOut,
     ClaimOut,
+    EventCorrelationGraph,
     EventEvidence,
     EvidenceOut,
     JobDetail,
@@ -363,3 +365,17 @@ async def event_evidence(session: AsyncSession, event_id: uuid.UUID) -> EventEvi
         reports=len(record_ids),
         assessed_at=max(assessed) if assessed else None,
     )
+
+
+# --- event correlation (ADR-0028) -----------------------------------------------------
+
+
+async def event_correlations(
+    session: AsyncSession, event_id: uuid.UUID, *, depth: int, include_stale: bool
+) -> EventCorrelationGraph:
+    graph = await correlation_graph(
+        session, event_id, now=datetime.now(UTC), depth=depth, include_stale=include_stale
+    )
+    if graph is None:
+        raise EventNotFoundError(f"No event {event_id}.")
+    return graph

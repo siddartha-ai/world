@@ -19,6 +19,7 @@ from worldnexus.modules.analysis.models import (
     ClaimEvidence,
     ClaimHistory,
     Classification,
+    EventCorrelation,
     EventLink,
     EventSummary,
     EvidencePassage,
@@ -782,3 +783,135 @@ class VerificationRepository:
         for row in rows:
             out.setdefault(row.claim_id, []).append(row)
         return out
+
+
+@dataclass(frozen=True, slots=True)
+class CorrelationMaterial:
+    text: str
+    entities: tuple[tuple[str, str], ...]  # (entity_type, normalized name)
+
+
+CORRELATION_ENTITY_TYPES = ("organization", "company", "location", "industry")
+
+
+class CorrelationRepository:
+    """Event correlations (ADR-0028) and the record material they are computed from."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def lock_events(self, event_ids: Sequence[uuid.UUID]) -> None:
+        """Serialize correlation of the same events across concurrent jobs (sorted)."""
+        for event_id in sorted(set(event_ids)):
+            await self.session.execute(
+                select(func.pg_advisory_xact_lock(func.hashtextextended(str(event_id), 28)))
+            )
+
+    async def material(
+        self, record_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, CorrelationMaterial]:
+        """Current normalized text and named entities of each record, by record id."""
+        if not record_ids:
+            return {}
+        contents = (
+            await self.session.execute(
+                select(
+                    RecordContent.id, RecordContent.source_record_id, RecordContent.normalized_text
+                ).where(
+                    RecordContent.source_record_id.in_(sorted(set(record_ids))),
+                    RecordContent.is_current.is_(True),
+                )
+            )
+        ).all()
+        by_content = {content_id: record_id for content_id, record_id, _ in contents}
+        entities: dict[uuid.UUID, list[tuple[str, str]]] = {}
+        if by_content:
+            rows = (
+                await self.session.execute(
+                    select(
+                        ExtractedEntity.content_id,
+                        ExtractedEntity.entity_type,
+                        ExtractedEntity.normalized,
+                    )
+                    .where(
+                        ExtractedEntity.content_id.in_(list(by_content)),
+                        ExtractedEntity.entity_type.in_(CORRELATION_ENTITY_TYPES),
+                    )
+                    .order_by(ExtractedEntity.content_id, ExtractedEntity.id)
+                )
+            ).all()
+            for content_id, entity_type, normalized in rows:
+                entities.setdefault(by_content[content_id], []).append((entity_type, normalized))
+        return {
+            record_id: CorrelationMaterial(text, tuple(entities.get(record_id, ())))
+            for _, record_id, text in contents
+        }
+
+    async def for_events(
+        self, event_ids: Sequence[uuid.UUID], *, active_only: bool
+    ) -> Sequence[EventCorrelation]:
+        """Correlations with either end in ``event_ids``, strongest first."""
+        if not event_ids:
+            return []
+        ids = list(event_ids)
+        statement = select(EventCorrelation).where(
+            or_(EventCorrelation.from_event_id.in_(ids), EventCorrelation.to_event_id.in_(ids))
+        )
+        if active_only:
+            statement = statement.where(EventCorrelation.is_active.is_(True))
+        statement = statement.order_by(EventCorrelation.confidence.desc(), EventCorrelation.id)
+        return (await self.session.scalars(statement)).all()
+
+    async def upsert(self, rows: Sequence[dict[str, Any]]) -> None:
+        """Insert correlations, or refresh the stored one for the same ordered pair and
+        relation type (it becomes active again with the new label and evidence)."""
+        if not rows:
+            return
+        statement = pg_insert(EventCorrelation).values(list(rows))
+        refreshed = {
+            name: statement.excluded[name]
+            for name in (
+                "label",
+                "confidence",
+                "explanation",
+                "evidence",
+                "supporting_record_ids",
+                "rule_version",
+                "evaluated_at",
+                "expires_at",
+                "job_id",
+            )
+        }
+        await self.session.execute(
+            statement.on_conflict_do_update(
+                constraint="uq_analysis_event_correlation",
+                set_={
+                    **refreshed,
+                    "is_active": True,
+                    "inactive_reason": None,
+                    "updated_at": func.now(),
+                },
+            )
+        )
+
+    async def deactivate(
+        self, correlation_ids: Sequence[uuid.UUID], *, reason: str, now: datetime
+    ) -> None:
+        if not correlation_ids:
+            return
+        await self.session.execute(
+            update(EventCorrelation)
+            .where(EventCorrelation.id.in_(list(correlation_ids)))
+            .values(is_active=False, inactive_reason=reason[:400], updated_at=now)
+            .execution_options(synchronize_session=False)
+        )
+
+    async def due(self, now: datetime, *, limit: int) -> Sequence[EventCorrelation]:
+        """Active correlations past their expiry, oldest first."""
+        statement = (
+            select(EventCorrelation)
+            .where(EventCorrelation.is_active.is_(True), EventCorrelation.expires_at <= now)
+            .order_by(EventCorrelation.expires_at, EventCorrelation.id)
+            .limit(limit)
+        )
+        return (await self.session.scalars(statement)).all()

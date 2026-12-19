@@ -25,6 +25,9 @@ analysis that always cites its sources.
 > an evidence and source verification engine (claims, supporting and
 > contradicting evidence, independent origins, labels and history;
 > [evidence-verification.md](docs/architecture/evidence-verification.md)),
+> event correlation across categories with labelled, explained relationships
+> and a knowledge graph view
+> ([event-correlation.md](docs/architecture/event-correlation.md)),
 > and a React + Vite frontend shell with its design system (tokens, themes,
 > severity scale and accessible components;
 > [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them; there is no event API or
@@ -88,7 +91,7 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make migrate` | Apply Alembic migrations |
 | `make api-client` | Regenerate the web app's typed API client after an API change |
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make down` | Stop containers (data volumes are kept) |
 
 Full installation guide, ports and troubleshooting:

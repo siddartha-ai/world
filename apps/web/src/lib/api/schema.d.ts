@@ -124,6 +124,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/events/{event_id}/correlations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Correlation graph for an event
+         * @description Labels: ``directly_documented`` (a source attributes the link, quoted),
+         *     ``strongly_supported`` (time, place and category fit plus a shared detail),
+         *     ``potential_association`` (time, place and category fit) and ``hypothesis`` (weak
+         *     signal). Only the first states a cause, and only as the source's claim; timing
+         *     alone never makes a correlation.
+         */
+        get: operations["event_correlations_api_v1_analysis_events__event_id__correlations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analysis/events/{event_id}/evidence": {
         parameters: {
             query?: never;
@@ -326,6 +350,11 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[EventCorrelationGraph] */
+        ApiResponse_EventCorrelationGraph_: {
+            data: components["schemas"]["EventCorrelationGraph"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[EventEvidence] */
         ApiResponse_EventEvidence_: {
             data: components["schemas"]["EventEvidence"];
@@ -523,6 +552,133 @@ export interface components {
             /** Supporting Reports */
             supporting_reports: number | null;
         };
+        /** CorrelationEdgeOut */
+        CorrelationEdgeOut: {
+            /** Confidence */
+            confidence: number;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            evidence: components["schemas"]["CorrelationEvidenceOut"];
+            /**
+             * Expired
+             * @description Past expires_at and waiting to be re-evaluated
+             */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Explanation */
+            explanation: string;
+            /**
+             * From Event Id
+             * Format: uuid
+             * @description The driver
+             */
+            from_event_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Inactive Reason */
+            inactive_reason: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Label
+             * @description directly_documented | strongly_supported | potential_association | hypothesis
+             */
+            label: string;
+            /**
+             * Relation Type
+             * @description infrastructure_disruption | commodity_exposure | software_ecosystem_exposure | industry_exposure
+             */
+            relation_type: string;
+            /** Rule Version */
+            rule_version: string;
+            /** Supporting Record Ids */
+            supporting_record_ids: string[];
+            /**
+             * To Event Id
+             * Format: uuid
+             * @description The exposed event
+             */
+            to_event_id: string;
+        };
+        /** CorrelationEvidenceOut */
+        CorrelationEvidenceOut: {
+            /**
+             * Attribution Excerpt
+             * @description The sentence in which a source attributes the exposed event to the driver
+             */
+            attribution_excerpt: string | null;
+            /** Attribution Record Id */
+            attribution_record_id: string | null;
+            /** Distance Km */
+            distance_km: number | null;
+            /** Hazard Mentioned */
+            hazard_mentioned: string[];
+            /**
+             * Lag Hours
+             * @description Hours from the driver to the exposed event
+             */
+            lag_hours: number | null;
+            /**
+             * Proximity
+             * @description point | country | null (not needed)
+             */
+            proximity: string | null;
+            /** Shared Countries */
+            shared_countries: string[];
+            /** Shared Entities */
+            shared_entities: string[];
+            /** Shared Industries */
+            shared_industries: string[];
+            /** Shared Locations */
+            shared_locations: string[];
+            /**
+             * Shared Terms
+             * @description Shared commodities or CVE identifiers
+             */
+            shared_terms: string[];
+        };
+        /** CorrelationNodeOut */
+        CorrelationNodeOut: {
+            /** Category */
+            category: string;
+            /** Country Codes */
+            country_codes: string[];
+            /**
+             * Depth
+             * @description 0 for the requested event, 1 for its neighbours, 2 beyond
+             */
+            depth: number;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /** Severity Level */
+            severity_level: string;
+            /** Status */
+            status: string;
+            /** Subcategory */
+            subcategory: string | null;
+            /** Title */
+            title: string;
+        };
         /**
          * CountryOut
          * @description An ISO 3166-1 country.
@@ -555,6 +711,29 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /**
+         * EventCorrelationGraph
+         * @description An event's correlations as a small graph (ADR-0028): events are nodes, correlations
+         *     are directed edges from driver to exposed event. Never causal unless documented.
+         */
+        EventCorrelationGraph: {
+            /** Edges */
+            edges: components["schemas"]["CorrelationEdgeOut"][];
+            /** Evaluated At */
+            evaluated_at: string | null;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /** Nodes */
+            nodes: components["schemas"]["CorrelationNodeOut"][];
+            /**
+             * Truncated
+             * @description True when the node limit cut the graph short
+             */
+            truncated: boolean;
         };
         /**
          * EventEvidence
@@ -1223,6 +1402,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Answer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_correlations_api_v1_analysis_events__event_id__correlations_get: {
+        parameters: {
+            query?: {
+                /** @description Hops from the event */
+                depth?: number;
+                /** @description Also return expired and switched-off correlations */
+                include_stale?: boolean;
+            };
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventCorrelationGraph_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

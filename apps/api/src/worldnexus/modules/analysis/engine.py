@@ -4,8 +4,9 @@
 
     source records (change feed) ─▶ enqueue jobs (one per record version, unique)
     claim due jobs (FOR UPDATE SKIP LOCKED) ─▶ for each job, each stage in order:
-        extraction ▶ normalization ▶ classification ▶ entities ▶ deduplication
-        ▶ relationships ▶ evidence ▶ summaries
+        extraction ▶ normalization ▶ interpretation ▶ classification ▶ entities
+        ▶ deduplication ▶ relationships ▶ evidence ▶ summaries ▶ verification
+        ▶ correlation
 
 - Each stage runs in its own transaction and its result is stored in
   ``analysis_stage_run``; on retry, stages that already succeeded with the
@@ -48,6 +49,7 @@ from worldnexus.modules.analysis.stages.base import (
     StageSkipped,
 )
 from worldnexus.modules.analysis.stages.classification import ClassificationStage
+from worldnexus.modules.analysis.stages.correlation import CorrelationStage
 from worldnexus.modules.analysis.stages.deduplication import DeduplicationStage
 from worldnexus.modules.analysis.stages.entities import EntityStage
 from worldnexus.modules.analysis.stages.evidence import EvidenceStage
@@ -73,6 +75,7 @@ STAGES: Final[tuple[Stage, ...]] = (
     EvidenceStage(),
     SummaryStage(),
     VerificationStage(),
+    CorrelationStage(),
 )
 STAGE_NAMES: Final = tuple(stage.name for stage in STAGES)
 PIPELINE_VERSION: Final = "p1-" + "-".join(stage.version for stage in STAGES)

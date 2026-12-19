@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from tests.conftest import api_client
-from tests.fixtures.synthetic_reports import FIXTURE_NOW, offset_lat, report
+from tests.fixtures.synthetic_reports import FIXTURE_NOW, OCCURRED, offset_lat, report
 from tests.integration.db.conftest import ScratchDatabases, alembic_config
 from tests.integration.db.factories import content_hash, make_source
 from worldnexus.core.settings import Settings
@@ -32,6 +32,7 @@ from worldnexus.db.engine import UTC_SESSION_OPTIONS
 from worldnexus.main import create_app
 from worldnexus.modules.analysis.analyst import Answer, answer_question
 from worldnexus.modules.analysis.assisted import PROMPT_VERSION, RULES_VERSION
+from worldnexus.modules.analysis.correlation_service import correlate_events, reevaluate_expired
 from worldnexus.modules.analysis.engine import (
     PIPELINE_VERSION,
     STAGES,
@@ -43,6 +44,7 @@ from worldnexus.modules.analysis.models import JobStatus
 from worldnexus.modules.analysis.repository import JobRepository
 from worldnexus.modules.analysis.service import retry_job
 from worldnexus.modules.analysis.stages.base import StageContext, StageOutput, StageResult
+from worldnexus.modules.events import event_digests
 from worldnexus.modules.events.processing import process_event
 from worldnexus.modules.events.service import record_canonical_event
 from worldnexus.modules.sources.models import Source
@@ -74,7 +76,8 @@ async def engine(database_url: str) -> AsyncIterator[AsyncEngine]:
     yield engine
     async with engine.begin() as connection:
         tables = (
-            "analysis_claim_history, analysis_claim_evidence, analysis_claim,"
+            "analysis_event_correlation,"
+            " analysis_claim_history, analysis_claim_evidence, analysis_claim,"
             " analysis_event_summary, analysis_event_link,"
             " analysis_evidence_passage, analysis_extracted_entity, analysis_classification,"
             " analysis_record_content, analysis_stage_run, analysis_processing_job,"
@@ -1050,3 +1053,220 @@ async def test_primary_sources_speculation_and_retired_claims(
         e=events["fixture-seismic"],
     )
     assert "No current record" in reason
+
+
+# --- event correlation (ADR-0028) -----------------------------------------------------
+
+
+async def _correlation_event(
+    world: World,
+    slug: str,
+    external_id: str,
+    *,
+    title: str,
+    description: str,
+    category: str,
+    subcategory: str,
+    km_north: float = 0.0,
+    hours: float = 0.0,
+) -> uuid.UUID:
+    """A SYNTHETIC record and its event of any category, ``km_north`` of the base point and
+    ``hours`` after the base time."""
+    await world.record(slug, external_id, {"title": title, "description": description})
+    async with world.sessions() as session:
+        stored = await record_canonical_event(
+            session,
+            report(
+                external_id,
+                source=slug,
+                title=title,
+                category=category,
+                subcategory=subcategory,
+                precision="exact",
+                lat=offset_lat(km_north),
+                occurred_at=OCCURRED + timedelta(hours=hours),
+                place_name=None,
+            ),
+        )
+        await process_event(session, stored.id, now=FIXTURE_NOW)
+        await session.commit()
+        return stored.id
+
+
+async def _unexpire(world: World) -> None:
+    """The pipeline ran on the fixture clock (January 2026) but the API reads at the real
+    time, when those results would be past their expiry: move expiry forward."""
+    async with world.sessions() as session:
+        await session.execute(
+            text(
+                "UPDATE analysis_event_correlation SET expires_at = now() + interval '1 day'"
+                " WHERE is_active"
+            )
+        )
+        await session.commit()
+
+
+async def _correlations(world: World) -> list[Any]:
+    return await world.rows(
+        "SELECT from_event_id, to_event_id, relation_type, label, is_active, explanation,"
+        " evidence, inactive_reason, expires_at, confidence"
+        " FROM analysis_event_correlation ORDER BY label, from_event_id"
+    )
+
+
+async def test_correlation_stage_links_a_hazard_to_nearby_infrastructure_only(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    quake = await _correlation_event(
+        world,
+        "fixture-seismic",
+        "fixture-c-1",
+        title="FIXTURE: M 6.0 earthquake near Fixtureville",
+        description="FIXTURE: A magnitude 6.0 earthquake struck near Fixtureville.",
+        category="natural-disaster",
+        subcategory="earthquake",
+    )
+    outage = await _correlation_event(
+        world,
+        "fixture-grid",
+        "fixture-c-2",
+        title="FIXTURE: Power cut in Fixtureville",
+        description=(
+            "FIXTURE: Power was cut to 9,000 homes in north Fixtureville due to the"
+            " earthquake, the grid operator said."
+        ),
+        category="energy",
+        subcategory="power-outage",
+        km_north=20,
+        hours=1,
+    )
+    far = await _correlation_event(
+        world,
+        "fixture-grid",
+        "fixture-c-3",
+        title="FIXTURE: Power cut in Distant Fixture",
+        description="FIXTURE: A blackout hit Distant Fixture on Tuesday.",
+        category="energy",
+        subcategory="power-outage",
+        km_north=2000,
+        hours=1,
+    )
+    market = await _correlation_event(
+        world,
+        "fixture-markets",
+        "fixture-c-4",
+        title="FIXTURE: Fixture index falls",
+        description="FIXTURE: The Fixture exchange index fell 1%.",
+        category="finance",
+        subcategory="market-movement",
+        hours=1,
+    )
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=Clock())
+
+    rows = await _correlations(world)
+    assert len(rows) == 1, rows  # the distant blackout and the market report: nothing
+    driver, exposed, relation, label, active, explanation, evidence, *_ = rows[0]
+    assert (driver, exposed) == (quake, outage)
+    assert (relation, label, active) == ("infrastructure_disruption", "directly_documented", True)
+    assert "due to the earthquake" in evidence["attribution_excerpt"]
+    assert evidence["proximity"] == "point" and 19 < evidence["distance_km"] < 21
+    assert "A source attributes it" in explanation
+
+    await _unexpire(world)
+    async with api_client(create_app(settings)) as client:
+        graph = (await client.get(f"/api/v1/analysis/events/{quake}/correlations")).json()["data"]
+        assert graph["event_id"] == str(quake)
+        assert [(n["event_id"], n["depth"]) for n in graph["nodes"]] == [
+            (str(quake), 0),
+            (str(outage), 1),
+        ]
+        (edge,) = graph["edges"]
+        assert edge["label"] == "directly_documented"
+        assert edge["evidence"]["attribution_excerpt"].startswith("FIXTURE: Power was cut")
+        assert edge["expired"] is False and edge["is_active"] is True
+        assert graph["truncated"] is False
+        lonely = await client.get(f"/api/v1/analysis/events/{market}/correlations")
+        assert lonely.json()["data"]["edges"] == []
+        assert str(far) not in {n["event_id"] for n in graph["nodes"]}
+        missing = await client.get(f"/api/v1/analysis/events/{uuid.uuid4()}/correlations")
+        assert missing.status_code == 404
+        assert missing.json()["code"] == "event_not_found"
+        too_deep = await client.get(f"/api/v1/analysis/events/{quake}/correlations?depth=3")
+        assert too_deep.status_code == 422
+
+
+async def test_correlations_expire_are_reevaluated_and_switched_off(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    storm = await _correlation_event(
+        world,
+        "fixture-weather",
+        "fixture-c-5",
+        title="FIXTURE: Severe thunderstorm over Fixtureville",
+        description="FIXTURE: A severe thunderstorm crossed Fixtureville.",
+        category="weather",
+        subcategory="severe-thunderstorm",
+    )
+    rail = await _correlation_event(
+        world,
+        "fixture-rail",
+        "fixture-c-6",
+        title="FIXTURE: Fixture line services suspended",
+        description="FIXTURE: Services on the Fixture line were suspended for the afternoon.",
+        category="infrastructure",
+        subcategory="transport-disruption",
+        km_north=30,
+        hours=2,
+    )
+    airport = await _correlation_event(
+        world,
+        "fixture-air",
+        "fixture-c-7",
+        title="FIXTURE: Fixtureville airport closes runway",
+        description="FIXTURE: One runway closed at Fixtureville airport.",
+        category="aviation",
+        subcategory="airport-disruption",
+        km_north=10,
+        hours=3,
+    )
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=Clock())
+    rows = await _correlations(world)
+    assert {(r[1], r[3]) for r in rows} == {
+        (rail, "potential_association"),
+        (airport, "potential_association"),
+    }
+    assert all("not a cause" in r[5] for r in rows)
+
+    # Both expire; the rail report is then retracted. Re-evaluation refreshes the airport
+    # correlation and switches off the rail one, keeping it with the reason.
+    later = FIXTURE_NOW + timedelta(days=8)
+    async with sessions() as session:
+        await session.execute(text("UPDATE events_event SET status = 'retracted' WHERE id = :e"),
+                              {"e": rail})  # fmt: skip
+        assert await reevaluate_expired(session, now=later) == 2
+        await session.commit()
+    state = {r[1]: r for r in await _correlations(world)}
+    assert state[airport][4] is True and state[airport][8] > later
+    assert state[rail][4] is False
+    assert "no longer supported" in state[rail][7]
+
+    await _unexpire(world)
+    async with api_client(create_app(settings)) as client:
+        url = f"/api/v1/analysis/events/{storm}/correlations"
+        current = (await client.get(url)).json()["data"]
+        assert [e["to_event_id"] for e in current["edges"]] == [str(airport)]
+        stale = (await client.get(f"{url}?include_stale=true")).json()["data"]
+        switched_off = [e for e in stale["edges"] if e["to_event_id"] == str(rail)]
+        assert switched_off and switched_off[0]["is_active"] is False
+
+    # Re-processing an event re-checks its stored correlations: a retracted storm report
+    # switches off everything it drove.
+    async with sessions() as session:
+        await session.execute(text("UPDATE events_event SET status = 'retracted' WHERE id = :e"),
+                              {"e": storm})  # fmt: skip
+        digests = await event_digests(session, [storm])
+        assert await correlate_events(session, list(digests.values()), now=later) == []
+        await session.commit()
+    assert not any(r[4] for r in await _correlations(world))
+    reasons = {r[7] for r in await _correlations(world)}
+    assert "an event was retracted" in reasons
