@@ -210,6 +210,13 @@ async def recent_runs(session: AsyncSession, slug: str, *, limit: int = 20) -> l
     return [_summary(run) for run in runs]
 
 
+async def ingestion_run_counts(
+    session: AsyncSession, *, since: datetime
+) -> dict[tuple[str, str], int]:
+    """Ingestion runs started since ``since``, as (provider slug, status) -> count."""
+    return await IngestionRunRepository(session).counts_since(since)
+
+
 def _summary(run: IngestionRun) -> RunSummary:
     return RunSummary(
         id=run.id,

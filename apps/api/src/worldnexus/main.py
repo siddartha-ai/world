@@ -14,6 +14,7 @@ from worldnexus.api import v1
 from worldnexus.api.body_limit import BodySizeLimitMiddleware
 from worldnexus.api.dependencies import AppResources
 from worldnexus.api.errors import register_exception_handlers
+from worldnexus.api.metrics import router as metrics_router
 from worldnexus.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
 from worldnexus.core.logging import configure_logging
 from worldnexus.core.redis import create_redis_client
@@ -86,4 +87,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     app.include_router(v1.router)
+    app.include_router(metrics_router)
     return app

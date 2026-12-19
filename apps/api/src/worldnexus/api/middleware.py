@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from worldnexus.api.dependencies import AppResources
 from worldnexus.api.errors import internal_error_response
+from worldnexus.api.metrics import METRICS_PATH, observe_request, observe_unhandled_error
 from worldnexus.api.usage import UNMATCHED, record_usage
 from worldnexus.core.request_context import reset_request_id, set_request_id
 
@@ -79,8 +80,9 @@ class RequestContextMiddleware:
 
         try:
             await self.app(scope, receive, send_with_request_id)
-        except Exception:
+        except Exception as exc:
             error_logger.exception("unhandled exception")
+            observe_unhandled_error(exc)
             if response_started:
                 raise  # nothing sensible can be sent any more; let the server close it
             response = internal_error_response(scope["path"])
@@ -88,6 +90,9 @@ class RequestContextMiddleware:
         finally:
             route = _route_template(scope, status_code)
             client = _client_label(scope)
+            elapsed = time.perf_counter() - started
+            if route is not None:
+                observe_request(scope["method"], route, status_code, elapsed)
             access_logger.info(
                 "request",
                 extra={
@@ -98,16 +103,17 @@ class RequestContextMiddleware:
                         "route": route,
                         "client": client,
                         "status": status_code,
-                        "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                        "duration_ms": round(elapsed * 1000, 2),
                     }
                 },
             )
             resources = getattr(getattr(scope.get("app"), "state", None), "resources", None)
-            # Health probes (orchestrators poll them every few seconds) are not usage.
+            # Health probes and metrics scrapes (polled every few seconds) are not usage.
             if (
                 isinstance(resources, AppResources)
                 and route is not None
                 and not route.startswith("/api/v1/health")
+                and route != METRICS_PATH
             ):
                 await record_usage(
                     resources.redis,

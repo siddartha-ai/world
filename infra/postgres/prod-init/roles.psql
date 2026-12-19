@@ -1,0 +1,37 @@
+-- Production roles and privileges (ADR-0037, WN-SEC-06). Idempotent.
+-- Not named *.sql on purpose: the image entrypoint would run it without variables.
+-- Run as a superuser with psql variables db, migrator_password, app_password:
+--   psql -v db=worldnexus -v migrator_password=... -v app_password=... -f roles.psql
+-- (010-roles.sh does this on a fresh volume.)
+
+-- Extensions that need superuser rights are created here, once; migrations
+-- then find them in place (CREATE EXTENSION IF NOT EXISTS is a no-op).
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+SELECT format('CREATE ROLE worldnexus_migrator LOGIN PASSWORD %L', :'migrator_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'worldnexus_migrator') \gexec
+SELECT format('CREATE ROLE worldnexus_app LOGIN PASSWORD %L', :'app_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'worldnexus_app') \gexec
+
+-- Re-running rotates both passwords to the given values.
+ALTER ROLE worldnexus_migrator WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    PASSWORD :'migrator_password';
+ALTER ROLE worldnexus_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS
+    PASSWORD :'app_password' CONNECTION LIMIT 200;
+
+-- The migrator owns the database and the public schema's objects.
+ALTER DATABASE :"db" OWNER TO worldnexus_migrator;
+ALTER SCHEMA public OWNER TO worldnexus_migrator;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON DATABASE :"db" FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE :"db" TO worldnexus_app;
+GRANT USAGE ON SCHEMA public TO worldnexus_app;
+
+-- Rows only: no DDL, no TRUNCATE, no ownership.
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO worldnexus_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO worldnexus_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE worldnexus_migrator IN SCHEMA public
+    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO worldnexus_app;
+ALTER DEFAULT PRIVILEGES FOR ROLE worldnexus_migrator IN SCHEMA public
+    GRANT USAGE, SELECT ON SEQUENCES TO worldnexus_app;

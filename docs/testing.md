@@ -18,6 +18,7 @@ and nobody reports a suite as passing without running it.
 | SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` | `make test-sdk` |
 | End to end | Playwright (Chromium) on the whole stack | `e2e/` | `make e2e` |
 | Live smoke (optional) | Pytest, one real request per provider | `apps/api/tests/live` | `make test-live` |
+| Read API benchmark (optional) | Synthetic events in a separate database | `apps/api/tests/perf/benchmark.py` | `uv run python -m tests.perf.benchmark` ([performance.md](deployment/performance.md)) |
 
 `make test` runs every suite except end to end and live. `make coverage` runs
 the backend and frontend suites with coverage reports (below).
@@ -124,3 +125,6 @@ branches.
   backend tests with fixture model responses only).
 - Continuous integration: the repository has no CI workflow yet, so suites run
   locally (`make test`, `make e2e`).
+- The production stack (`docker-compose.prod.yml`) has no automated test; it
+  was verified by hand from a clean checkout (steps in
+  [deployment/vps.md](deployment/vps.md)).

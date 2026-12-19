@@ -151,3 +151,9 @@ data).
   applied when the volume is created. Change it back, or reset with
   `docker compose down -v`.
 - **Port already in use**: set a different port in `.env`.
+
+## Production
+
+This guide covers local development only. Deploying to a server (production
+images, HTTPS, database roles, backups, monitoring) is described in
+[docs/deployment](deployment/README.md).

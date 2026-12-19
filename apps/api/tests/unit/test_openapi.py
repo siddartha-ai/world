@@ -47,6 +47,7 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/news",
         "/api/v1/stream/events",
         "/api/v1/admin/usage",
+        "/api/v1/admin/workers",
         "/api/v1/countries/activity",
         "/api/v1/analysis/impact-graph/seeds",
         "/api/v1/analysis/impact-graph/node",

@@ -39,6 +39,7 @@ from worldnexus.modules.events.models import (
     EventSource,
     EventSourceRole,
     EventStatus,
+    LocationPrecision,
     LocationStatus,
     SeverityLevel,
 )
@@ -95,6 +96,23 @@ class SummaryRow:
     derived_country_code: str | None
     derived_country_method: str | None
     origin_record_id: uuid.UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class PointRow:
+    """One drawable event: only the columns a globe marker needs (no ORM entities)."""
+
+    event_id: uuid.UUID
+    title: str
+    category_slug: str
+    subcategory_slug: str | None
+    severity: SeverityLevel
+    occurred_at: datetime
+    lat: float
+    lon: float
+    precision: LocationPrecision
+    place_name: str | None
+    source_slug: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -304,20 +322,48 @@ class EventReadRepository:
             ),
         ]
 
-    async def points(self, query: EventQuery, *, limit: int) -> tuple[list[SummaryRow], int]:
-        """The newest ``limit`` drawable events, and how many match in total."""
+    async def points(
+        self, query: EventQuery, *, limit: int, record_sources: Subquery
+    ) -> tuple[list[PointRow], int]:
+        """The newest ``limit`` drawable events, and how many match in total.
+
+        Selects plain columns rather than entities: building thousands of ORM
+        objects cost more than the SQL itself (docs/deployment/performance.md).
+        """
         conditions = [*self.conditions(query), *self._point_conditions()]
         total = await self.session.scalar(
             select(func.count()).select_from(Event).where(*conditions)
         )
+        origin_source = (
+            select(record_sources.c.source_slug)
+            .join(EventSource, EventSource.source_record_id == record_sources.c.record_id)
+            .where(EventSource.event_id == Event.id, EventSource.role == EventSourceRole.ORIGIN)
+            .limit(1)
+            .scalar_subquery()
+        )
         statement = (
-            self._summary_select()
+            select(
+                Event.id,
+                Event.title,
+                _Category.slug,
+                _Subcategory.slug,
+                Event.severity_level,
+                Event.occurred_at,
+                _lat(_Primary),
+                _lon(_Primary),
+                _Primary.precision,
+                _Primary.place_name,
+                origin_source,
+            )
+            .join(_Category, _Category.id == Event.category_id)
+            .outerjoin(_Subcategory, _Subcategory.id == Event.subcategory_id)
+            .join(_Primary, and_(_Primary.event_id == Event.id, _Primary.is_primary))
             .where(*conditions)
             .order_by(Event.occurred_at.desc(), Event.id.desc())
             .limit(limit)
         )
         rows = await self.session.execute(statement)
-        return [self._row(r) for r in rows], int(total or 0)
+        return [PointRow(*row) for row in rows], int(total or 0)
 
     async def detail(self, event_id: uuid.UUID) -> DetailRows | None:
         statement = (
