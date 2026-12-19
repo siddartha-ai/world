@@ -17,6 +17,7 @@
 | Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 2 requests) |
 | Polling interval | 15 minutes (GDELT publishes a new export every 15 minutes) |
 | Raw payload retention | Indefinite for now (one export row per record, ingested rows only); a retention policy is a Phase 2 roadmap item |
+| Source type (ADR-0027) | `aggregator`: GDELT codes events from other outlets' news coverage; its records are secondary reporting |
 | Reviewed by / date | WorldNexus maintainers (Claude, for the project owner), 2026-12-18 |
 
 ## Why the Event Database and not the DOC 2.0 article API

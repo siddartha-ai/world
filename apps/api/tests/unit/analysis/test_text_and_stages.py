@@ -48,6 +48,7 @@ def snapshot(
         source_name="Fixture feed",
         source_license="fixture",
         source_attribution="fixture",
+        source_type="unknown",
         external_id="fixture-1",
         source_url="https://example.org/fixture/1",
         published_at=T0,

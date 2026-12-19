@@ -89,6 +89,8 @@ Sentence kinds:
   `rate_limited`); answers are `Cache-Control: no-store`.
 - Every answer is recorded in `analysis_analyst_answer` with the passages
   retrieved and cited.
+- A cited source that belongs to an event has an **Evidence** button that
+  opens the event's claims and evidence ([evidence-verification.md](evidence-verification.md)).
 
 ## Configuration
 
@@ -101,7 +103,8 @@ Sentence kinds:
 ## Known limits
 
 - A citation check proves a cited passage exists, not that it supports the
-  sentence; claim-level verification is planned with the evidence engine.
+  sentence. The evidence engine assesses stored claims (counts, magnitudes,
+  summaries), not the sentences of an analyst answer.
 - Full-text search is English-stemmed and keyword-based; paraphrases and
   non-English records match less well.
 - Only records the pipeline has processed into evidence passages can be found.

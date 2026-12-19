@@ -55,6 +55,30 @@ class EvidenceStance(StrEnum):
     CONTEXT = "context"
 
 
+class ClaimBasis(StrEnum):
+    """Where a claim comes from (ADR-0027)."""
+
+    SOURCE_REPORTED = "source_reported"  # a statement the sources make (e.g. a death toll)
+    RULE_DERIVED = "rule_derived"  # a WorldNexus template sentence built from stored fields
+    AI_INFERENCE = "ai_inference"  # written by a language model from cited passages
+
+
+class EvidenceLabel(StrEnum):
+    """Who speaks in a cited record. Never "verified" (ADR-0027); a model-written claim is
+    labelled by its basis (``ai_inference``), not through its evidence."""
+
+    PRIMARY_SOURCE = "primary_source"
+    SECONDARY_REPORTING = "secondary_reporting"
+    OFFICIAL_STATEMENT = "official_statement"
+    UNVERIFIED_REPORT = "unverified_report"
+
+
+class EvidenceQuality(StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
 # Shared CHECK: machine output (a model or a rule set) must say what produced it and
 # which prompt or template version.
 _AI_IS_ATTRIBUTED = "producer = 'human' OR (model_name IS NOT NULL AND prompt_version IS NOT NULL)"
@@ -117,6 +141,22 @@ class Claim(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     model_name: Mapped[str | None] = mapped_column(String(200))
     prompt_version: Mapped[str | None] = mapped_column(String(100))
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    # --- verification (ADR-0027) ---
+    basis: Mapped[ClaimBasis] = mapped_column(
+        text_enum(ClaimBasis, "basis"),
+        nullable=False,
+        server_default=ClaimBasis.RULE_DERIVED.value,
+    )
+    # Set for source-reported claims: e.g. "deaths=12"; unique per event while current.
+    claim_key: Mapped[str | None] = mapped_column(String(120))
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    supporting_reports: Mapped[int | None] = mapped_column(Integer)
+    contradicting_reports: Mapped[int | None] = mapped_column(Integer)
+    independent_supporting: Mapped[int | None] = mapped_column(Integer)
+    independent_contradicting: Mapped[int | None] = mapped_column(Integer)
+    confidence_rationale: Mapped[str | None] = mapped_column(Text)
+    assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_version: Mapped[str | None] = mapped_column(String(32))
 
     summary: Mapped[EventSummary | None] = relationship(back_populates="claims")
     evidence: Mapped[list["ClaimEvidence"]] = relationship(
@@ -126,7 +166,29 @@ class Claim(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         Index("ix_analysis_claim_event_id_status", "event_id", "status"),
         Index("ix_analysis_claim_summary_id", "summary_id"),
+        Index(
+            "uq_analysis_claim_current_key",
+            "event_id",
+            "claim_key",
+            unique=True,
+            postgresql_where=text("is_current AND claim_key IS NOT NULL"),
+        ),
         CheckConstraint(non_blank("statement"), name="statement_not_blank"),
+        CheckConstraint(
+            "(basis = 'source_reported') = (claim_key IS NOT NULL)", name="key_for_source_claims"
+        ),
+        CheckConstraint("basis <> 'ai_inference' OR producer = 'ai'", name="ai_basis_is_ai"),
+        CheckConstraint(
+            "supporting_reports >= 0 AND contradicting_reports >= 0"
+            " AND independent_supporting >= 0 AND independent_contradicting >= 0",
+            name="counts_non_negative",
+        ),
+        # Never more independent origins than reports.
+        CheckConstraint(
+            "independent_supporting <= supporting_reports"
+            " AND independent_contradicting <= contradicting_reports",
+            name="independent_at_most_reports",
+        ),
         CheckConstraint("char_length(statement) <= 2000", name="statement_length"),
         CheckConstraint(unit_interval("confidence"), name="confidence_range"),
         CheckConstraint(_AI_IS_ATTRIBUTED, name="ai_is_attributed"),
@@ -152,6 +214,18 @@ class ClaimEvidence(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         text_enum(EvidenceStance, "stance"), nullable=False
     )
     excerpt: Mapped[str | None] = mapped_column(Text)
+    # --- verification (ADR-0027); null until the claim is assessed ---
+    label: Mapped[EvidenceLabel | None] = mapped_column(text_enum(EvidenceLabel, "label"))
+    # Records with the same origin are one source, however many copies (ADR-0027).
+    origin_key: Mapped[str | None] = mapped_column(String(300))
+    origin_note: Mapped[str | None] = mapped_column(String(500))
+    modality: Mapped[str | None] = mapped_column(String(16))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retrieved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    quality: Mapped[EvidenceQuality | None] = mapped_column(text_enum(EvidenceQuality, "quality"))
+    quality_flags: Mapped[list[str]] = mapped_column(
+        ARRAY(String(40)), nullable=False, server_default=text("'{}'::varchar[]")
+    )
 
     claim: Mapped[Claim] = relationship(back_populates="evidence")
 
@@ -161,6 +235,42 @@ class ClaimEvidence(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
             "excerpt IS NULL OR (btrim(excerpt) <> '' AND char_length(excerpt) <= 2000)",
             name="excerpt_text",
         ),
+        CheckConstraint(
+            "modality IS NULL OR modality IN ('asserted', 'reported', 'speculative')",
+            name="modality_known",
+        ),
+    )
+
+
+class ClaimHistory(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """Provenance history: one row each time a claim's assessment changes (ADR-0027)."""
+
+    __tablename__ = "analysis_claim_history"
+
+    claim_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_claim.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[ClaimStatus] = mapped_column(text_enum(ClaimStatus, "status"), nullable=False)
+    is_current: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    confidence: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    supporting_reports: Mapped[int] = mapped_column(Integer, nullable=False)
+    contradicting_reports: Mapped[int] = mapped_column(Integer, nullable=False)
+    independent_supporting: Mapped[int] = mapped_column(Integer, nullable=False)
+    independent_contradicting: Mapped[int] = mapped_column(Integer, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    source_record_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False
+    )
+    verification_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_processing_job.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        Index("ix_analysis_claim_history_claim_id_created_at", "claim_id", "created_at"),
+        Index("ix_analysis_claim_history_job_id", "job_id"),
+        CheckConstraint(non_blank("reason"), name="reason_not_blank"),
+        CheckConstraint(unit_interval("confidence"), name="confidence_range"),
     )
 
 

@@ -142,7 +142,7 @@ their routes, services and tasks still arrive with their phase:
 | `weather` | Observations, forecasts, weather alerts | 4 |
 | `markets` | Instruments, indicators, time series | 5 |
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
-| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md))** | 7 |
+| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md); evidence and source verification with independent origins, labels and claim history, ADR-0027, [evidence-verification.md](evidence-verification.md))** | 7 |
 | `identity` | Users, API keys, roles (only once there is something to protect) | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
