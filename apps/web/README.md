@@ -34,6 +34,15 @@ renders an honest placeholder; to ship one, add its lazy page to
 status to `available`. Global filters (`?range=` and `?country=`) are read
 with `useGlobalFilters()` from `@/features/shell`.
 
+## Globe and events
+
+`@/features/globe` holds `GlobeView`, a data-free wrapper around globe.gl, and
+the clustering helpers; `@/features/events` holds the events API hooks,
+category styles and the event detail drawer; `@/features/overview` is the
+Global Overview page that connects them. See
+[docs/frontend/globe.md](../../docs/frontend/globe.md) for performance and
+accessibility decisions.
+
 ## API client
 
 The browser calls `/api/v1` on its own origin; the Vite dev server proxies it
