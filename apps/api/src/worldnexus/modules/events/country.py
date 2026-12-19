@@ -57,14 +57,17 @@ async def country_events(
     end: datetime,
     categories: Sequence[str] | None = None,
     limit: int = 10,
+    offset: int = 0,
 ) -> list[EventDigest]:
-    """The country's events, newest occurrence first, optionally in ``categories``."""
+    """The country's events, newest occurrence first, optionally in ``categories``; skip
+    the first ``offset`` (for paging)."""
     ids = await CountryRepository(session).event_ids(
         _code(code),
         start,
         end,
         categories=None if categories is None else sorted(set(categories)),
         limit=min(limit, MAX_COUNTRY_EVENTS),
+        offset=max(0, offset),
     )
     found = await event_digests(session, ids)
     return [found[i] for i in ids if i in found]

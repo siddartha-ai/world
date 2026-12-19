@@ -1069,10 +1069,12 @@ async def _correlation_event(
     subcategory: str,
     km_north: float = 0.0,
     hours: float = 0.0,
+    country_code: str | None = None,
 ) -> uuid.UUID:
     """A SYNTHETIC record and its event of any category, ``km_north`` of the base point and
     ``hours`` after the base time."""
     await world.record(slug, external_id, {"title": title, "description": description})
+    extra: dict[str, Any] = {"country_code": country_code} if country_code else {}  # Any: JSON
     async with world.sessions() as session:
         stored = await record_canonical_event(
             session,
@@ -1086,6 +1088,7 @@ async def _correlation_event(
                 lat=offset_lat(km_north),
                 occurred_at=OCCURRED + timedelta(hours=hours),
                 place_name=None,
+                **extra,
             ),
         )
         await process_event(session, stored.id, now=FIXTURE_NOW)
@@ -1270,3 +1273,104 @@ async def test_correlations_expire_are_reevaluated_and_switched_off(
     assert not any(r[4] for r in await _correlations(world))
     reasons = {r[7] for r in await _correlations(world)}
     assert "an event was retracted" in reasons
+
+
+# --- Global Impact Graph (ADR-0031) ---------------------------------------------------
+
+
+async def test_impact_graph_expands_events_countries_entities_and_industries(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    quake = await _correlation_event(
+        world,
+        "fixture-seismic",
+        "fixture-ig-1",
+        title="FIXTURE: M 6.0 earthquake near Fixtureville",
+        description="FIXTURE: A magnitude 6.0 earthquake struck near Fixtureville.",
+        category="natural-disaster",
+        subcategory="earthquake",
+        country_code="UA",
+    )
+    outage = await _correlation_event(
+        world,
+        "fixture-grid",
+        "fixture-ig-2",
+        title="FIXTURE: Power cut in Fixtureville",
+        description=(
+            "FIXTURE: Power was cut to 9,000 homes in north Fixtureville due to the"
+            " earthquake, said Fixture Power Ltd. Electricity to two factories stopped."
+        ),
+        category="energy",
+        subcategory="power-outage",
+        km_north=20,
+        hours=1,
+        country_code="UA",
+    )
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None, clock=Clock())
+    await _unexpire(world)
+
+    base = "/api/v1/analysis/impact-graph"
+    async with api_client(create_app(settings)) as client:
+        seeds = (await client.get(f"{base}/seeds?days=365")).json()["data"]
+        assert {s["node"]["id"] for s in seeds} == {f"event:{quake}", f"event:{outage}"}
+        assert all(s["correlations"] == 1 for s in seeds)
+
+        grown = (await client.get(f"{base}/node", params={"id": f"event:{outage}"})).json()["data"]
+        assert grown["center"]["id"] == f"event:{outage}"
+        assert grown["center"]["event"]["category"] == "energy"
+        nodes = {n["id"]: n for n in grown["nodes"]}
+        edges = {(e["source"], e["target"], e["relation"]): e for e in grown["edges"]}
+        # The correlation: the quake drives the outage, directly documented by a quote.
+        documented = edges[(f"event:{quake}", f"event:{outage}", "infrastructure_disruption")]
+        assert documented["evidence_class"] == "direct"
+        assert documented["label"] == "directly_documented"
+        assert "due to the earthquake" in (documented["quote"] or "")
+        assert documented["sources"] and documented["sources"][0]["source_name"]
+        # The country the event is recorded in.
+        country = next(n for n in grown["nodes"] if n["kind"] == "country")
+        located = edges[(f"event:{outage}", country["id"], "located_in")]
+        assert located["evidence_class"] == "direct"
+        # The company and the industry its report names, each quoted from the record.
+        company = next(n for n in nodes.values() if "fixture power ltd" in n["id"])
+        assert company["kind"] == "entity"
+        mention = edges[(f"event:{outage}", company["id"], "mentions")]
+        assert "Fixture Power Ltd" in (mention["quote"] or "")
+        assert 0 < mention["confidence"] <= 1
+        assert "industry:energy" in nodes
+        # The relationship stage's link between the two reports is inferred, never direct.
+        links = [e for e in grown["edges"] if e["id"].startswith("link:")]
+        assert links and all(e["evidence_class"] == "inferred" for e in links)
+        assert grown["total_neighbors"] == len(grown["nodes"])
+        assert grown["next_cursor"] is None
+
+        # Expanding the company finds the events that name it, with the quote again.
+        hub = await client.get(f"{base}/node", params={"id": company["id"], "days": 365})
+        hub_data = hub.json()["data"]
+        assert [n["id"] for n in hub_data["nodes"]] == [f"event:{outage}"]
+        assert hub_data["edges"][0]["target"] == company["id"]
+
+        # A country pages through its events.
+        first = await client.get(
+            f"{base}/node", params={"id": country["id"], "days": 365, "limit": 1}
+        )
+        page = first.json()["data"]
+        assert page["total_neighbors"] == 2 and len(page["nodes"]) == 1
+        assert page["next_cursor"] == "1"
+        second = await client.get(
+            f"{base}/node",
+            params={"id": country["id"], "days": 365, "limit": 1, "cursor": page["next_cursor"]},
+        )
+        rest = second.json()["data"]
+        assert rest["next_cursor"] is None
+        assert {page["nodes"][0]["id"], rest["nodes"][0]["id"]} == {
+            f"event:{quake}",
+            f"event:{outage}",
+        }
+
+        missing = await client.get(f"{base}/node", params={"id": f"event:{uuid.uuid4()}"})
+        assert missing.status_code == 404 and missing.json()["code"] == "impact_node_not_found"
+        for bad in ("planet:mars", "event:nope", "country:ZZZ", "entity:person:someone"):
+            invalid = await client.get(f"{base}/node", params={"id": bad})
+            assert invalid.status_code == 422, bad
+        unknown = await client.get(f"{base}/node", params={"id": "country:XX"})
+        assert unknown.status_code == 404

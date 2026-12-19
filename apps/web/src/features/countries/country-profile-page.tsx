@@ -281,6 +281,9 @@ function EventRow({ event }: { event: ProfileEvent }) {
       <div className="flex flex-wrap gap-2">
         <EvidenceDrawer eventId={event.event_id} />
         <CorrelationsDrawer eventId={event.event_id} />
+        <Button size="sm" variant="ghost" asChild>
+          <Link to={`/impact-graph?node=event:${event.event_id}`}>Impact graph</Link>
+        </Button>
       </div>
     </li>
   );

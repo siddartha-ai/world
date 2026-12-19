@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -337,3 +337,70 @@ class CountryActivityOut(BaseModel):
     last_seen_at: datetime
     lat: float | None = Field(description="Mean of the events' precise points, if any")
     lon: float | None
+
+
+# --- Global Impact Graph (ADR-0031) --------------------------------------------------
+
+ImpactNodeKind = Literal["event", "entity", "country", "industry"]
+EvidenceClass = Literal["direct", "inferred", "hypothetical"]
+
+
+class ImpactEventFacts(BaseModel):
+    event_id: uuid.UUID
+    category: str
+    subcategory: str | None
+    severity_level: str
+    status: str
+    occurred_at: datetime
+    last_seen_at: datetime
+    place_name: str | None
+    country_codes: list[str]
+
+
+class ImpactNode(BaseModel):
+    id: str = Field(
+        description="event:<uuid>, country:<alpha-2>, industry:<name> or "
+        "entity:<organization|company|location>:<name> (names lower-cased)"
+    )
+    kind: ImpactNodeKind
+    label: str
+    entity_type: str | None = Field(default=None, description="For entity nodes")
+    country_code: str | None = None
+    event: ImpactEventFacts | None = None
+
+
+class ImpactEdge(BaseModel):
+    id: str
+    source: str = Field(description="Node id; for correlations the driver event")
+    target: str
+    relation: str = Field(
+        description="located_in, mentions, a correlation relation type "
+        "(infrastructure_disruption, ...) or a relationship-stage link type (shared_actor, ...)"
+    )
+    evidence_class: EvidenceClass = Field(
+        description="direct: a source states it; inferred: rules derived it from shared "
+        "time, place, names or categories; hypothetical: a weak signal to check. "
+        "Never a claim that one event caused another unless a quoted source says so."
+    )
+    label: str | None = Field(default=None, description="Correlation label, if a correlation")
+    confidence: float | None
+    explanation: str
+    quote: str | None = Field(default=None, description="Source text the edge rests on")
+    sources: list[SourceAttribution]
+    evaluated_at: datetime | None = None
+
+
+class ImpactExpansion(BaseModel):
+    """One node's neighbourhood: the node, its neighbours and the edges to them."""
+
+    center: ImpactNode
+    nodes: list[ImpactNode] = Field(description="Neighbours (the center is not repeated)")
+    edges: list[ImpactEdge]
+    total_neighbors: int = Field(description="Neighbours available for this node")
+    next_cursor: str | None = Field(description="Pass as cursor for the next page, if any")
+    generated_at: datetime
+
+
+class ImpactSeed(BaseModel):
+    node: ImpactNode
+    correlations: int
