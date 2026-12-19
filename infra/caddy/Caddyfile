@@ -1,0 +1,74 @@
+# Reverse proxy and static file server for a WorldNexus deployment (ADR-0037).
+#
+# DOMAIN    the public host name, e.g. worldnexus.example.org. Caddy obtains and
+#           renews a Let's Encrypt certificate for it automatically (ports 80
+#           and 443 must reach this container). "localhost" uses Caddy's own
+#           local CA instead, for trying the stack on one machine.
+#
+# Only /api/* reaches the backend. /metrics and the internal health port are
+# never routed from the internet.
+{
+	# No admin API: configuration changes mean a redeploy.
+	admin off
+	# Local CA ("localhost") only: never touch the container's trust store.
+	skip_install_trust
+	servers {
+		# Clients see the original IP in the API's logs and rate limits (WN-SEC-09).
+		trusted_proxies static private_ranges
+	}
+}
+
+# Container health check only; not published (compose maps 80 and 443).
+:8081 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		# The bundle loads nothing from other origins: fonts, map data and
+		# the API are all same-origin. Globe textures are generated (data:/blob:).
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# Operational endpoints stay on the internal network (Prometheus scrapes
+	# api:8000/metrics directly).
+	@internal path /metrics /metrics/*
+	handle @internal {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			# Server-sent events (/api/v1/stream/events) are flushed as they come.
+			flush_interval -1
+			health_uri /api/v1/health
+			health_interval 15s
+		}
+	}
+
+	handle {
+		root * /srv
+		# Hashed asset names change on every build: cache them forever.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# The SPA shell must always be revalidated so a deploy is picked up.
+		@shell not path /assets/*
+		header @shell Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 
 from worldnexus.api.access import enforce_access
 from worldnexus.api.responses import PROBLEM_RESPONSES
-from worldnexus.api.v1 import health, usage
+from worldnexus.api.v1 import health, usage, workers
 from worldnexus.modules.analysis import (
     analyst_router,
     correlation_router,
@@ -33,6 +33,7 @@ limited = APIRouter(dependencies=[Depends(enforce_access)])
 limited.include_router(sources_router.router)
 limited.include_router(analysis_router.router)
 limited.include_router(usage.router)
+limited.include_router(workers.router)
 limited.include_router(analyst_router.router)
 limited.include_router(evidence_router.router)
 limited.include_router(correlation_router.router)

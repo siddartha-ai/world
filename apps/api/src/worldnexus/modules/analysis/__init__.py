@@ -13,6 +13,7 @@ from worldnexus.modules.analysis.engine import (
     run_pipeline,
 )
 from worldnexus.modules.analysis.entity_rules import INDUSTRY_NAMES
+from worldnexus.modules.analysis.service import pipeline_health
 
 __all__ = [
     "INDUSTRY_NAMES",
@@ -22,5 +23,6 @@ __all__ = [
     "PipelineReport",
     "enqueue_all_records",
     "enqueue_changed_records",
+    "pipeline_health",
     "run_pipeline",
 ]

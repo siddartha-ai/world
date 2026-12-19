@@ -12,6 +12,7 @@ from datetime import datetime
 
 from sqlalchemy import Select, Subquery, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from worldnexus.modules.sources.models import RecordStatus, Source, SourceRecord
 
@@ -69,6 +70,18 @@ class ProvenanceRepository:
             select(SourceRecord, Source)
             .join(Source, Source.id == SourceRecord.source_id)
             .where(SourceRecord.id.in_(record_ids))
+            # Provenance never reads the raw payload, which can be large: leave it unloaded.
+            .options(
+                load_only(
+                    SourceRecord.id,
+                    SourceRecord.external_id,
+                    SourceRecord.source_url,
+                    SourceRecord.published_at,
+                    SourceRecord.source_updated_at,
+                    SourceRecord.fetched_at,
+                    raiseload=True,
+                )
+            )
         )
         return [(row[0], row[1]) for row in await self.session.execute(statement)]
 

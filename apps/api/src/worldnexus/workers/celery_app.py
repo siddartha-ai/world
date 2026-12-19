@@ -11,7 +11,8 @@ in ``TASK_MODULES``. Beat polls each **enabled** event provider every
 ``poll_interval_seconds`` (its metadata, or ``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``).
 Providers are polled only here, in the background, never from API requests.
 Beat also runs the intelligence processing pipeline every
-``ANALYSIS_PIPELINE_INTERVAL_SECONDS`` on the ``analysis`` queue (ADR-0024).
+``ANALYSIS_PIPELINE_INTERVAL_SECONDS`` on the ``analysis`` queue (ADR-0024), and a
+heartbeat task through every queue each minute (workers/heartbeat.py, ADR-0037).
 """
 
 from typing import Any, Final
@@ -24,9 +25,15 @@ from worldnexus.core.logging import configure_logging
 from worldnexus.core.settings import Settings, get_settings
 from worldnexus.modules.events import event_providers
 from worldnexus.modules.sources import load_provider_config
+from worldnexus.workers.heartbeat import (
+    HEARTBEAT_INTERVAL_SECONDS,
+    HEARTBEAT_TASK,
+    MONITORED_QUEUES,
+)
 
 TASK_MODULES: Final = (
     "worldnexus.workers.tasks",
+    "worldnexus.workers.heartbeat",
     "worldnexus.modules.events.tasks",
     "worldnexus.modules.analysis.tasks",
 )
@@ -68,6 +75,14 @@ def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "task": ANALYSIS_TASK,
             "schedule": every,
             "options": {"queue": ANALYSIS_QUEUE, "expires": every},
+        }
+    # Background task monitoring (ADR-0037): a heartbeat through every queue.
+    for queue in MONITORED_QUEUES:
+        schedule[f"heartbeat:{queue}"] = {
+            "task": HEARTBEAT_TASK,
+            "schedule": HEARTBEAT_INTERVAL_SECONDS,
+            "args": (queue,),
+            "options": {"queue": queue, "expires": HEARTBEAT_INTERVAL_SECONDS},
         }
     return schedule
 

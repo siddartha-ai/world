@@ -110,13 +110,17 @@ version, one deployable image, several process roles.
 | `analysis-worker` | `celery -A worldnexus.workers.celery_app worker -Q analysis` | Intelligence processing pipeline and later AI jobs, isolated from ingestion **(implemented, ADR-0024)** |
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
 | `mcp` | `worldnexus-mcp` (separate package `apps/mcp`, stdio) | Optional read-only MCP server for AI assistants; a client of the public API with no database access, started by the assistant (compose profile `tools`) **(implemented, ADR-0035, [mcp.md](../api/mcp.md))** |
-| `web` | Vite dev server (dev) / static files behind a web server (prod) | Browser application **(dev server implemented in docker-compose.yml)** |
+| `web` | Vite dev server (dev) / static files served by Caddy (prod) | Browser application **(implemented: dev server in docker-compose.yml; production image with Caddy as HTTPS reverse proxy, ADR-0037)** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
 
-Production deployment topology is deliberately undecided until Phase 8. The
-design keeps it open: the backend is stateless apart from Postgres and Redis,
-so it can run on a single VM or on a container platform.
+Production deployment **(implemented, [ADR-0037](../decisions/0037-production-deployment-and-observability.md),
+[docs/deployment](../deployment/README.md))**: `docker-compose.prod.yml` runs
+the same processes from two production images on one host, with Caddy in
+front (HTTPS, security headers, only `/api/*` proxied), a one-shot `migrate`
+job as the schema owner, and the API and workers as a role without DDL rights.
+The backend is stateless apart from Postgres and Redis, so the same images run
+on container platforms with managed databases.
 
 ---
 
@@ -466,8 +470,14 @@ Details: [ADR-0011](../decisions/0011-configuration-and-secrets.md).
   logs implemented in `core/logging.py` and `api/middleware.py`; task IDs arrive
   with Celery.)**
 - Per-source ingestion metrics: last success, records fetched, failures, latency.
-- OpenTelemetry instrumentation is planned for Phase 8; the logging format is
-  chosen now so adding it later is not a rewrite.
+- **(Implemented, ADR-0037.)** Prometheus metrics at `GET /metrics` (internal,
+  token-protected in production): request rate and latency per route,
+  unhandled errors, provider status and last success, ingestion runs by
+  outcome, analysis jobs by status, the connection pool and worker heartbeat
+  age per queue. Worker health also at `GET /api/v1/admin/workers`. Reference:
+  [observability.md](../deployment/observability.md).
+- OpenTelemetry tracing remains optional for later; the logging format and
+  middleware make adding it an addition, not a rewrite.
 
 ### 7.4 Time and location conventions
 
@@ -556,4 +566,4 @@ architecture decision records and their status.
 | 3 | Which news sources have licenses compatible with storing and displaying excerpts | Phase 3 start |
 | 4 | Market data source: free sources are limited and often restrict redistribution | Phase 5 start |
 | 5 | AI model provider(s) and whether a local-model option is required | Phase 7 start |
-| 6 | Production hosting target | Phase 8 start |
+| 6 | Production hosting target | Decided: single-host Compose or any container platform with the same images (ADR-0037) |

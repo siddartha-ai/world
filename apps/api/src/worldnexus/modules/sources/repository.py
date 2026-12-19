@@ -55,6 +55,17 @@ class RunCounts:
 class IngestionRunRepository(Repository[IngestionRun]):
     model = IngestionRun
 
+    async def counts_since(self, since: datetime) -> dict[tuple[str, str], int]:
+        """Runs started at or after ``since``: (source slug, status) -> count."""
+        query = (
+            select(Source.slug, IngestionRun.status, func.count())
+            .join(Source, Source.id == IngestionRun.source_id)
+            .where(IngestionRun.started_at >= since)
+            .group_by(Source.slug, IngestionRun.status)
+        )
+        rows = await self.session.execute(query)
+        return {(slug, status.value): int(count) for slug, status, count in rows}
+
     async def finished_windows(
         self, start: datetime, end: datetime
     ) -> Sequence[tuple[uuid.UUID, datetime, datetime]]:

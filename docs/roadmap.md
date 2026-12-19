@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe, the Global Overview dashboard and the event explorer done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe, the Global Overview dashboard and the event explorer, the public API, MCP server, SDKs, security audit, test strategy and production deployment done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -59,6 +59,7 @@ Backend (`apps/api`)
 - ✅ MCP server pulled forward at the project owner's request: `apps/mcp` (`worldnexus-mcp`), a read-only stdio server on the official MCP SDK with eight tools (event search and details, country intelligence, earthquakes, weather, related events, source evidence, global statistics) that call the public API with `GET` only; typed, bounded arguments, structured results with source attribution, untrusted-content notices, timeouts, size limits and retries, protocol tests in process and over stdio, client configuration examples ([ADR-0035](decisions/0035-mcp-server.md), [mcp.md](api/mcp.md))
 - ✅ CLI and SDKs pulled forward at the project owner's request: `sdks/python` (`worldnexus-sdk`, typed Pydantic models checked against the OpenAPI document, plus the `worldnexus` CLI with `status`, `events search/get`, `countries list`, `earthquakes`, `sources` and `config`) and `sdks/typescript` (`worldnexus-sdk`, types generated from the OpenAPI document, no runtime dependencies); authentication, pagination with iterators, retries with backoff and `Retry-After`, one error hierarchy, unit tests, examples, semantic versioning, packages ready but not published, and a developer quick start ([ADR-0036](decisions/0036-cli-and-sdks.md), [sdks.md](api/sdks.md))
 - ✅ Security audit at the project owner's request: Bandit, Semgrep, pip-audit, pnpm audit, Gitleaks and Trivy plus a manual review of 18 areas; fixed a regex denial of service on feed text, a rate-limit bypass with made-up API keys, unlimited request bodies, missing `nosniff`/`no-referrer` headers and one unchecked link, each with a regression test; `make audit`; open production items recorded ([audit-2026-12.md](security/audit-2026-12.md), SECURITY.md)
+- ✅ Performance, observability and deployment pulled forward at the project owner's request: a 200,000-event synthetic benchmark with query plans, trigram search indexes (migration 0013), faster globe point and provenance queries, separate framework chunks in the web build; Prometheus metrics (API latency, errors, providers, ingestion, analysis jobs, connection pool, worker heartbeats), `GET /api/v1/admin/workers`, production settings checks and `python -m worldnexus.configcheck`; production images (non-root, health checks), `docker-compose.prod.yml` with Caddy (automatic HTTPS), separate migrator and app database roles, Redis password, trusted proxy; backup, restore and rollback procedures; VPS and managed-hosting guides, tested from a clean checkout ([ADR-0037](decisions/0037-production-deployment-and-observability.md), [docs/deployment](deployment/README.md))
 - ✅ Test asserting `.env.example` matches `Settings` fields
 - ✅ Initial domain schema pulled forward at the project owner's request: 15 tables for `identity`, `geo`, `sources`, `events`, `analysis` with repositories and tests; no routes, services or data ([ADR-0017](decisions/0017-initial-domain-schema.md), [database.md](architecture/database.md))
 - ✅ Canonical event format pulled forward at the project owner's request: Pydantic schema, validation rules, seeded taxonomy, evidence table, storage service and specification ([ADR-0018](decisions/0018-canonical-event-format.md), [canonical-events.md](architecture/canonical-events.md))
@@ -167,9 +168,9 @@ documented; analysis queue isolated from ingestion.
 ## Phase 8: Hardening and release
 
 - `identity` module: accounts, API keys, roles (if the feature set requires protection). *`identity_user` table exists (ADR-0017), without credentials; optional public API keys exist (ADR-0034).*
-- OpenTelemetry tracing and metrics; dashboards for source health
-- Performance work on globe rendering and spatial queries, guided by profiling
-- Production deployment target decided (ADR) and documented
+- OpenTelemetry tracing and metrics; dashboards for source health (*Prometheus metrics and suggested alerts exist, ADR-0037*)
+- Performance work on globe rendering and spatial queries, guided by profiling (*benchmark and first round done, ADR-0037*)
+- Production deployment target decided (ADR) and documented (*done: ADR-0037, docs/deployment*)
 - Security review; dependency and license audit; 1.0 release process
 
 **Exit criteria:** documented deployment; security review findings resolved;

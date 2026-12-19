@@ -38,6 +38,7 @@ from worldnexus.modules.events.connectors.gdelt_events import (
 from worldnexus.modules.events.connectors.open_meteo import OpenMeteoProvider
 from worldnexus.modules.events.connectors.usgs_earthquakes import UsgsEarthquakesProvider
 from worldnexus.modules.events.ingestion import LOCK_PREFIX, EventProvider
+from worldnexus.modules.sources import ingestion_run_counts
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
@@ -343,6 +344,25 @@ async def test_an_invalid_provider_response_fails_the_run_and_stores_nothing(
     assert content.decode() not in report.reason  # the body is never echoed into logs
     assert await pipeline.rows("SELECT count(*) FROM events_event") == [(0,)]
     assert await pipeline.rows("SELECT status FROM sources_ingestion_run") == [("failed",)]
+
+
+async def test_run_counts_by_provider_and_status_feed_the_metrics(
+    pipeline: Pipeline, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PROVIDER_USGS_EARTHQUAKES_MAX_RETRIES", "0")
+    await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+    await pipeline.run(UsgsEarthquakesProvider, json_response({}, status=503))
+    await pipeline.run(GdeltEventsProvider, gdelt_files)
+
+    async with pipeline.sessions() as session:
+        counts = await ingestion_run_counts(session, since=T0 - timedelta(days=1))
+        later = await ingestion_run_counts(session, since=datetime.now(UTC) + timedelta(days=1))
+    assert counts == {
+        ("usgs-earthquakes", "succeeded"): 1,
+        ("usgs-earthquakes", "failed"): 1,
+        ("gdelt-events", "succeeded"): 1,
+    }
+    assert later == {}
 
 
 async def test_spent_request_budget_fails_the_run_without_calling_the_provider(

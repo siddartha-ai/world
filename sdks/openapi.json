@@ -625,6 +625,22 @@
         "title": "ApiResponse[WeatherPage]",
         "type": "object"
       },
+      "ApiResponse_WorkersOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WorkersOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[WorkersOut]",
+        "type": "object"
+      },
       "ApiResponse_list_CategoryOut__": {
         "properties": {
           "data": {
@@ -3762,6 +3778,29 @@
         "title": "ImpactSeed",
         "type": "object"
       },
+      "IngestionRunCount": {
+        "properties": {
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "status",
+          "runs"
+        ],
+        "title": "IngestionRunCount",
+        "type": "object"
+      },
       "JobDetail": {
         "properties": {
           "attempts": {
@@ -5100,6 +5139,50 @@
           "health"
         ],
         "title": "ProviderStatus",
+        "type": "object"
+      },
+      "QueueHealth": {
+        "properties": {
+          "age_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Seconds"
+          },
+          "last_heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Heartbeat At"
+          },
+          "queue": {
+            "title": "Queue",
+            "type": "string"
+          },
+          "status": {
+            "description": "ok | stale | missing (no heartbeat in the last day)",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "queue",
+          "status",
+          "last_heartbeat_at",
+          "age_seconds"
+        ],
+        "title": "QueueHealth",
         "type": "object"
       },
       "RateWindow": {
@@ -6718,6 +6801,36 @@
         ],
         "title": "WeatherPage",
         "type": "object"
+      },
+      "WorkersOut": {
+        "properties": {
+          "ingestion_runs_last_24h": {
+            "items": {
+              "$ref": "#/components/schemas/IngestionRunCount"
+            },
+            "title": "Ingestion Runs Last 24H",
+            "type": "array"
+          },
+          "queues": {
+            "items": {
+              "$ref": "#/components/schemas/QueueHealth"
+            },
+            "title": "Queues",
+            "type": "array"
+          },
+          "status": {
+            "description": "ok when every queue has a fresh heartbeat, else degraded",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "queues",
+          "ingestion_runs_last_24h"
+        ],
+        "title": "WorkersOut",
+        "type": "object"
       }
     }
   },
@@ -7229,6 +7342,76 @@
           }
         },
         "summary": "Public API usage per day",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/workers": {
+      "get": {
+        "description": "Heartbeat age per Celery queue (beat sends a heartbeat through every queue each\nminute) and ingestion runs of the last 24 hours by provider and outcome.",
+        "operationId": "get_workers_api_v1_admin_workers_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_WorkersOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Background worker health",
         "tags": [
           "admin"
         ]

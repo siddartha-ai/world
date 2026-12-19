@@ -1,0 +1,203 @@
+# Production deployment of WorldNexus on one host (ADR-0037).
+#
+#   cp .env.production.example .env.production   # stack secrets, domain (compose only)
+#   cp .env.app.example .env.app                   # application settings (backend containers)
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# The two files are kept apart on purpose: .env.production holds the database
+# superuser and migrator passwords, which must never reach the API or workers.
+#
+# Guide: docs/deployment/README.md. Only Caddy publishes ports (80, 443); the
+# API, workers, PostgreSQL and Redis are reachable on internal networks only.
+
+name: worldnexus-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+x-backend: &backend
+  <<: *hardening
+  image: ${IMAGE_REGISTRY:-worldnexus}/api:${WORLDNEXUS_VERSION:-local}
+  build:
+    context: ./apps/api
+    dockerfile: ../../infra/docker/api.prod.Dockerfile
+  restart: unless-stopped
+  logging: *logging
+  networks: [backend]
+  # Provider switches (PROVIDERS_*, PROVIDER_<SLUG>_*), model settings and the
+  # optional tokens come from .env.app. The values below always win.
+  env_file:
+    - path: .env.app
+      required: false
+  environment: &backend-env
+    ENVIRONMENT: production
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DATABASE_URL: postgresql+psycopg://worldnexus_app:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
+    REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  # Reverse proxy, HTTPS and the static web app.
+  caddy:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-worldnexus}/web:${WORLDNEXUS_VERSION:-local}
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.prod.Dockerfile
+      additional_contexts:
+        caddy: ./infra/caddy
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:80:80"
+      - "${HTTP_BIND:-0.0.0.0}:443:443"
+      - "${HTTP_BIND:-0.0.0.0}:443:443/udp"
+    # Lets the unprivileged caddy user bind 80/443 without file capabilities.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    volumes:
+      - caddy-data:/data # certificates and ACME account: back up or they are re-issued
+      - caddy-config:/config
+    networks: [edge]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    networks: [edge, backend]
+    environment:
+      <<: *backend-env
+      # Trust X-Forwarded-* only from Caddy's network (WN-SEC-09).
+      FORWARDED_ALLOW_IPS: ${EDGE_SUBNET:-172.30.80.0/24}
+      WEB_CONCURRENCY: ${API_WORKERS:-1}
+
+  # Ingestion and default queues (ADR-0020).
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "worker", "--queues", "ingest,default", "--concurrency", "${WORKER_CONCURRENCY:-2}", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A worldnexus.workers.celery_app inspect ping --destination celery@$$HOSTNAME --timeout 10 > /dev/null"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+
+  # The intelligence pipeline on its own queue (ADR-0024).
+  analysis-worker:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "worker", "--queues", "analysis", "--concurrency", "1", "--loglevel", "INFO", "--without-mingle", "--without-gossip"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A worldnexus.workers.celery_app inspect ping --destination celery@$$HOSTNAME --timeout 10 > /dev/null"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+
+  # Exactly one beat may run.
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "worldnexus.workers.celery_app", "beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO"]
+    healthcheck:
+      disable: true
+
+  # One-shot: validate configuration, reach the services, apply migrations.
+  # Runs as the schema owner; the API and workers never get DDL rights (WN-SEC-06).
+  migrate:
+    <<: *hardening
+    image: ${IMAGE_REGISTRY:-worldnexus}/api:${WORLDNEXUS_VERSION:-local}
+    restart: "no"
+    logging: *logging
+    networks: [backend]
+    env_file:
+      - path: .env.app
+        required: false
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql+psycopg://worldnexus_migrator:${MIGRATOR_DB_PASSWORD:?set MIGRATOR_DB_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}
+    command: ["sh", "-c", "python -m worldnexus.configcheck --connect && alembic upgrade head"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: ${POSTGIS_IMAGE:-imresamu/postgis:18-3.6-trixie}
+    restart: unless-stopped
+    logging: *logging
+    shm_size: 256m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-worldnexus}
+      # The superuser: only for first-time setup, backups and restores.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?set MIGRATOR_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    command: ["postgres", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-100}", "-c", "log_min_duration_statement=${POSTGRES_SLOW_QUERY_MS:-500}"]
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./infra/postgres/prod-init:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - PGPASSWORD="$${POSTGRES_PASSWORD}" psql -h 127.0.0.1 -U postgres -d "$${POSTGRES_DB}" -tAc "SELECT 1" > /dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:8.12-alpine
+    restart: unless-stopped
+    logging: *logging
+    # requirepass (WN-SEC-08). The shell expands the password inside the
+    # container, so `docker inspect` shows only the variable name.
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --maxmemory ${REDIS_MAXMEMORY:-512mb} --maxmemory-policy noeviction"]
+    volumes:
+      - redis-data:/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.30.80.0/24}
+  backend: {}
+
+volumes:
+  db-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

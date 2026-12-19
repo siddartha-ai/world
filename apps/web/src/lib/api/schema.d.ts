@@ -122,6 +122,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/workers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Background worker health
+         * @description Heartbeat age per Celery queue (beat sends a heartbeat through every queue each
+         *     minute) and ingestion runs of the last 24 hours by provider and outcome.
+         */
+        get: operations["get_workers_api_v1_admin_workers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analysis/ask": {
         parameters: {
             query?: never;
@@ -1004,6 +1025,11 @@ export interface components {
         /** ApiResponse[WeatherPage] */
         ApiResponse_WeatherPage_: {
             data: components["schemas"]["WeatherPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[WorkersOut] */
+        ApiResponse_WorkersOut_: {
+            data: components["schemas"]["WorkersOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[CategoryOut]] */
@@ -2203,6 +2229,15 @@ export interface components {
             correlations: number;
             node: components["schemas"]["ImpactNode"];
         };
+        /** IngestionRunCount */
+        IngestionRunCount: {
+            /** Provider */
+            provider: string;
+            /** Runs */
+            runs: number;
+            /** Status */
+            status: string;
+        };
         /** JobDetail */
         JobDetail: {
             /** Attempts */
@@ -2770,6 +2805,20 @@ export interface components {
              * Format: uri
              */
             terms_url: string;
+        };
+        /** QueueHealth */
+        QueueHealth: {
+            /** Age Seconds */
+            age_seconds: number | null;
+            /** Last Heartbeat At */
+            last_heartbeat_at: string | null;
+            /** Queue */
+            queue: string;
+            /**
+             * Status
+             * @description ok | stale | missing (no heartbeat in the last day)
+             */
+            status: string;
         };
         /**
          * RateWindow
@@ -3459,6 +3508,18 @@ export interface components {
              */
             sources: components["schemas"]["SourceOut"][];
         };
+        /** WorkersOut */
+        WorkersOut: {
+            /** Ingestion Runs Last 24H */
+            ingestion_runs_last_24h: components["schemas"]["IngestionRunCount"][];
+            /** Queues */
+            queues: components["schemas"]["QueueHealth"][];
+            /**
+             * Status
+             * @description ok when every queue has a fresh heartbeat, else degraded
+             */
+            status: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3670,6 +3731,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_list_DayUsageOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_workers_api_v1_admin_workers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_WorkersOut_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

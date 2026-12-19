@@ -13,6 +13,28 @@ export default defineConfig({
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Framework code changes far less often than the app: separate chunks
+        // stay cached across deploys. Lazy-only libraries (globe.gl, three,
+        // React Flow) are deliberately not listed, so they stay out of the
+        // first load (docs/deployment/performance.md).
+        codeSplitting: {
+          groups: [
+            {
+              name: "react",
+              test: /node_modules[\\/]\.pnpm[\\/](react|react-dom|scheduler|react-router)@/,
+            },
+            {
+              name: "vendor",
+              test: /node_modules[\\/]\.pnpm[\\/](@tanstack\+query-core|@tanstack\+react-query|@radix-ui|@floating-ui|tailwind-merge|lucide-react|openapi-fetch)/,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     // Listen on all interfaces so the dev server is reachable from the
     // Docker host; compose publishes the port on 127.0.0.1 only.

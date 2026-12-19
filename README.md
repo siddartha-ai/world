@@ -77,8 +77,8 @@ apps/api/      Python backend (FastAPI + Celery), package `worldnexus`
 apps/web/      React + TypeScript frontend
 e2e/           Playwright end-to-end tests
 docs/          Architecture, ADRs, roadmap, data-source notes
-infra/         Dockerfiles and database init scripts
-scripts/       Developer scripts
+infra/         Dockerfiles, Caddyfile and database init scripts
+scripts/       Operator scripts (backup, restore)
 ```
 
 Full structure and rationale: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
@@ -119,10 +119,18 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 Full installation guide, ports and troubleshooting:
 [docs/development.md](docs/development.md).
 
+### Deploying
+
+`docker-compose.prod.yml` runs WorldNexus on one server with automatic HTTPS
+(Caddy), non-root containers, separate database roles and Prometheus metrics.
+Guides for a VPS and for managed hosting, plus backups, restore and rollback:
+[docs/deployment](docs/deployment/README.md).
+
 ## Documentation
 
 - [Local development](docs/development.md)
 - [Testing strategy](docs/testing.md)
+- [Deployment and operations](docs/deployment/README.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Architecture decision records](docs/decisions/README.md)
 - [Frontend design system](docs/frontend/design-system.md)
