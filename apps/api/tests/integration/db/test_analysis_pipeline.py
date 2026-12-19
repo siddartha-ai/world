@@ -761,6 +761,45 @@ async def test_analyst_model_answers_must_cite_retrieved_passages(
     assert insufficient.sentences[-1].kind == "notice"
 
 
+async def test_analyst_falls_back_to_quoted_passages_when_the_model_times_out(
+    sessions: async_sessionmaker[AsyncSession], settings: Settings, world: World
+) -> None:
+    await world.report("fixture-seismic", "fixture-a-timeout")
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=None)
+
+    def too_slow(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ReadTimeout("no answer in time", request=request)
+
+    slow = AnthropicProvider(
+        model="fixture-model",
+        base_url="https://llm.example.invalid/v1",
+        headers={"x-api-key": "fixture"},
+        timeout_seconds=5,
+        max_output_tokens=500,
+        transport=httpx2.MockTransport(too_slow),
+    )
+    with_model = settings.model_copy(update={"analysis_llm_analyst": True})
+    async with sessions() as session:
+        answer = await answer_question(
+            session,
+            "What happened with the earthquake?",
+            settings=with_model,
+            llm=slow,
+            now=FIXTURE_NOW,
+        )
+        await session.commit()
+
+    assert answer.mode == "search"
+    assert answer.model is None
+    assert answer.fallback_reason is not None
+    assert answer.fallback_reason.startswith("LLMUnavailableError")
+    assert "timed out" in answer.fallback_reason
+    assert answer.citations and all(s.citations for s in answer.sentences)
+    assert any("could not be used" in note for note in answer.limitations)
+    [(mode, reason)] = await world.rows("SELECT mode, fallback_reason FROM analysis_analyst_answer")
+    assert mode == "search" and "timed out" in reason
+
+
 async def test_analyst_reports_grouped_incidents_and_explains_stored_relationships(
     sessions: async_sessionmaker[AsyncSession], settings: Settings, world: World
 ) -> None:

@@ -34,6 +34,7 @@ dev = [
     "ruff>=0.17.8,<0.18",
     "mypy>=2.5.0,<3",
     "celery-types>=0.26.0,<0.27",  # type stubs for Celery (mypy strict)
+    "pytest-cov>=7.1.0,<8",  # coverage reports (make coverage)
 ]
 
 [build-system]
@@ -76,6 +77,21 @@ python_version = "3.13"
 plugins = ["pydantic.mypy"]
 mypy_path = "src"
 files = ["src", "tests", "alembic"]
+
+[tool.coverage.run]
+source = ["worldnexus"]
+branch = true
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload"]
+
+[tool.coverage.html]
+directory = "coverage/html"
+
+[tool.coverage.xml]
+output = "coverage/coverage.xml"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -169,6 +169,76 @@ services:
       retries: 5
       start_period: 15s
 
+  # End-to-end tests (e2e/README.md), profile "e2e": `make e2e` seeds a separate
+  # <POSTGRES_DB>_e2e database from recorded real data, then starts a second api and
+  # web on it and runs Playwright. The development database is never touched.
+  api-e2e:
+    <<: *backend
+    profiles: ["e2e"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-worldnexus}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-worldnexus}_e2e
+      REDIS_URL: redis://redis:6379/1
+      ENVIRONMENT: development
+      LOG_LEVEL: WARNING
+      # One browser makes every request: the journeys test pages, not rate limits
+      # (those have their own integration tests).
+      PUBLIC_API_RATE_LIMIT_PER_MINUTE: "0"
+      ANALYST_RATE_LIMIT_PER_MINUTE: "0"
+    command: ["uvicorn", "worldnexus.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=2)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  web-e2e:
+    profiles: ["e2e"]
+    image: worldnexus-web:dev
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+    restart: "no"
+    environment:
+      API_PROXY_TARGET: http://api-e2e:8000
+      # Playwright reaches the dev server by its service name.
+      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: web-e2e
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+    depends_on:
+      api-e2e:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:5173/"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  e2e:
+    profiles: ["e2e"]
+    # Microsoft's Playwright image: Chromium and its system libraries, same version as e2e/package.json.
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    working_dir: /e2e
+    environment:
+      E2E_BASE_URL: http://web-e2e:5173
+      CI: "1"
+      # Keep pnpm's package store out of the bind-mounted e2e/ folder.
+      npm_config_store_dir: /tmp/pnpm-store
+    volumes:
+      - ./e2e:/e2e
+      - /e2e/node_modules
+    command: ["sh", "-c", "npm install --global --silent pnpm@10.28.0 && pnpm install --frozen-lockfile && pnpm exec playwright test"]
+    depends_on:
+      web-e2e:
+        condition: service_healthy
+
 volumes:
   db-data:
   redis-data:
