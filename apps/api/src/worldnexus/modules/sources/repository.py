@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, func, literal_column, select, tuple_
+from sqlalchemy import Boolean, func, literal_column, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +25,9 @@ class SourceRepository(Repository[Source]):
 
     async def get_by_slug(self, slug: str) -> Source | None:
         return await self.session.scalar(select(Source).where(Source.slug == slug))
+
+    async def list_by_ids(self, ids: Sequence[uuid.UUID]) -> Sequence[Source]:
+        return (await self.session.scalars(select(Source).where(Source.id.in_(ids)))).all()
 
     async def list_enabled(self) -> Sequence[Source]:
         statement = select(Source).where(Source.is_enabled.is_(True)).order_by(Source.slug)
@@ -51,6 +54,37 @@ class RunCounts:
 
 class IngestionRunRepository(Repository[IngestionRun]):
     model = IngestionRun
+
+    async def finished_windows(
+        self, start: datetime, end: datetime
+    ) -> Sequence[tuple[uuid.UUID, datetime, datetime]]:
+        """(source id, window start, window end) of succeeded or partial runs whose fetch
+        window overlaps [start, end), in window order."""
+        query = (
+            select(IngestionRun.source_id, IngestionRun.window_start, IngestionRun.window_end)
+            .where(
+                IngestionRun.status.in_((RunStatus.SUCCEEDED, RunStatus.PARTIAL)),
+                IngestionRun.window_start.is_not(None),
+                IngestionRun.window_end.is_not(None),
+                IngestionRun.window_start < end,
+                IngestionRun.window_end > start,
+            )
+            .order_by(IngestionRun.source_id, IngestionRun.window_start)
+        )
+        rows = await self.session.execute(query)
+        return [(r[0], r[1], r[2]) for r in rows if r[1] is not None and r[2] is not None]
+
+    async def sources_with_unwindowed_runs(self) -> Sequence[uuid.UUID]:
+        """Sources with a finished run that recorded no fetch window."""
+        query = (
+            select(IngestionRun.source_id)
+            .where(
+                IngestionRun.status.in_((RunStatus.SUCCEEDED, RunStatus.PARTIAL)),
+                or_(IngestionRun.window_start.is_(None), IngestionRun.window_end.is_(None)),
+            )
+            .distinct()
+        )
+        return list((await self.session.scalars(query)).all())
 
     async def start(
         self,
