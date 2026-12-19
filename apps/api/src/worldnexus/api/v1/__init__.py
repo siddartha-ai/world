@@ -15,6 +15,7 @@ from worldnexus.modules.analysis import (
     impact_router,
 )
 from worldnexus.modules.analysis import router as analysis_router
+from worldnexus.modules.events import router as events_router
 from worldnexus.modules.geo import router as geo_router
 from worldnexus.modules.scenarios import router as scenarios_router
 from worldnexus.modules.sources import router as sources_router
@@ -32,3 +33,4 @@ router.include_router(country_router.router)
 router.include_router(impact_router.router)
 router.include_router(scenarios_router.router)
 router.include_router(geo_router.router)
+router.include_router(events_router.router)

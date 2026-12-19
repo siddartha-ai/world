@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline and AI-assisted extraction done) |
+| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe done) |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -89,8 +89,8 @@ Goal: real global events, from one public source, on a 3D globe.
 - `events` module: canonical event model, spatial and time indexes, upsert by `(source_id, external_id)`. *Tables, indexes, record upsert and spatial repository queries exist (ADR-0017). The canonical event format (Pydantic schema, validation rules, ten-category taxonomy, evidence and confidence) and its storage service exist ([ADR-0018](decisions/0018-canonical-event-format.md), [spec](architecture/canonical-events.md)); updating and retracting events from changed records and de-duplication exist (ADR-0020); routes remain.*
 - ✅ First connectors: USGS earthquake GeoJSON feeds, GDELT 2.0 events and Open-Meteo forecasts, reviewed in [data-sources](data-sources/README.md) (ADR-0020). Real recorded fixtures for USGS and Open-Meteo still to capture (`make record-fixtures`)
 - Raw payload retention policy (quarantine for invalid records exists, ADR-0020)
-- API: list events by bbox/time/category (GeoJSON), event detail with attribution
-- Frontend: `features/globe` with globe.gl (lazy-loaded), `features/events` list + detail panel, time filter, accessible table view
+- ✅ API: list events by bbox/time/category/severity/country/source with search and cursor pagination, GeoJSON points for the globe, event detail with source records and attribution ([ADR-0029](decisions/0029-globe-rendering-and-events-read-api.md))
+- Frontend: ✅ `features/globe` with globe.gl (lazy-loaded, clustering by zoom, [performance notes](frontend/globe.md)), ✅ event detail drawer, time/category/region/severity filters, accessible list view on the Global Overview. Event explorer page still to come
 - Import-contract check for module boundaries enabled in CI
 - Coverage floor set for service and parser code
 

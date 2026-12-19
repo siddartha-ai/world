@@ -279,6 +279,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List events
+         * @description Events matching every given filter (values of one filter are alternatives),
+         *     sorted by occurrence time, with cursor pagination. Retracted events are
+         *     never listed. Each item names its source and attribution.
+         */
+        get: operations["list_events_api_v1_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List event categories
+         * @description The event taxonomy: top-level categories and their subcategories.
+         */
+        get: operations["list_categories_api_v1_events_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Event points for the globe
+         * @description The newest matching events that have a usable primary point, as a GeoJSON
+         *     FeatureCollection (coordinates `[lon, lat]`). `total` and `truncated` say
+         *     whether more events matched than were returned. Events whose point
+         *     enrichment flagged as suspect (for example 0,0) are left out.
+         */
+        get: operations["event_points_api_v1_events_points_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one event
+         * @description An event with its locations, evidence and every source record that reports
+         *     it, each with the source's license and attribution.
+         */
+        get: operations["get_event_api_v1_events__event_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -534,9 +620,19 @@ export interface components {
             data: components["schemas"]["EventCorrelationGraph"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[EventDetail] */
+        ApiResponse_EventDetail_: {
+            data: components["schemas"]["EventDetail"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[EventEvidence] */
         ApiResponse_EventEvidence_: {
             data: components["schemas"]["EventEvidence"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[EventPage] */
+        ApiResponse_EventPage_: {
+            data: components["schemas"]["EventPage"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[ImpactExpansion] */
@@ -562,6 +658,11 @@ export interface components {
         /** ApiResponse[PipelineHealth] */
         ApiResponse_PipelineHealth_: {
             data: components["schemas"]["PipelineHealth"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[PointCollection] */
+        ApiResponse_PointCollection_: {
+            data: components["schemas"]["PointCollection"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[ProviderStatus] */
@@ -597,6 +698,12 @@ export interface components {
         /** ApiResponse[ScenarioRun] */
         ApiResponse_ScenarioRun_: {
             data: components["schemas"]["ScenarioRun"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[CategoryOut]] */
+        ApiResponse_list_CategoryOut__: {
+            /** Data */
+            data: components["schemas"]["CategoryOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[CountryActivityOut]] */
@@ -695,6 +802,27 @@ export interface components {
             category: string;
             /** Events */
             events: number;
+        };
+        /**
+         * CategoryOut
+         * @description A taxonomy category; subcategories are listed under their parent.
+         */
+        CategoryOut: {
+            /** Description */
+            description: string | null;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Subcategories */
+            subcategories: components["schemas"]["CategoryRef"][];
+        };
+        /** CategoryRef */
+        CategoryRef: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /** Citation */
         Citation: {
@@ -797,6 +925,24 @@ export interface components {
             status: string;
             /** Supporting Reports */
             supporting_reports: number | null;
+        };
+        /** ConfidenceOut */
+        ConfidenceOut: {
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /** Level */
+            level: string;
+            /** Method */
+            method: string;
+            /** Model Name */
+            model_name: string | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Score */
+            score: string;
         };
         /** CorrelationEdgeOut */
         CorrelationEdgeOut: {
@@ -947,6 +1093,12 @@ export interface components {
             name: string;
         };
         /**
+         * CountryMethod
+         * @description How enrichment found a country (strongest first).
+         * @enum {string}
+         */
+        CountryMethod: "source" | "entity" | "place_name" | "actor_code" | "actor_name" | "text";
+        /**
          * CountryOut
          * @description An ISO 3166-1 country.
          */
@@ -1026,6 +1178,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** CountryRefOut */
+        CountryRefOut: {
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2
+             */
+            code: string;
+            /** @description How the country is known: `source` when the provider states it, otherwise the enrichment rule that derived it (ADR-0021) */
+            method: components["schemas"]["CountryMethod"];
+            /** Name */
+            name: string | null;
+        };
         /** DependencyCheck */
         DependencyCheck: {
             /**
@@ -1063,6 +1227,64 @@ export interface components {
             truncated: boolean;
         };
         /**
+         * EventDetail
+         * @description One event with everything stored about it.
+         */
+        EventDetail: {
+            category: components["schemas"]["CategoryRef"];
+            confidence: components["schemas"]["ConfidenceOut"] | null;
+            country: components["schemas"]["CountryRefOut"] | null;
+            /**
+             * Description
+             * @description The full description
+             */
+            description: string | null;
+            /** Evidence */
+            evidence: components["schemas"]["EventEvidenceOut"][];
+            /**
+             * First Seen At
+             * Format: date-time
+             */
+            first_seen_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Last Updated At
+             * Format: date-time
+             */
+            last_updated_at: string;
+            /** @description The primary point, where the globe draws it */
+            location: components["schemas"]["PointOut"] | null;
+            /** Locations */
+            locations: components["schemas"]["LocationOut"][];
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Occurred Until */
+            occurred_until: string | null;
+            severity: components["schemas"]["SeverityOut"];
+            /** @description The source of the record that created the event */
+            source: components["schemas"]["SourceOut"] | null;
+            /** Source Records */
+            source_records: components["schemas"]["SourceRecordOut"][];
+            /**
+             * Source Url
+             * @description The original record's page at the source
+             */
+            source_url: string | null;
+            status: components["schemas"]["EventStatus"];
+            subcategory: components["schemas"]["CategoryRef"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
          * EventEvidence
          * @description Every current claim about an event, with the records behind it (ADR-0027).
          */
@@ -1087,6 +1309,80 @@ export interface components {
              */
             reports: number;
         };
+        /** EventEvidenceOut */
+        EventEvidenceOut: {
+            kind: components["schemas"]["EvidenceKind"];
+            /** Publisher */
+            publisher: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Title */
+            title: string | null;
+            /** Uri */
+            uri: string;
+        };
+        /** EventPage */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        /**
+         * EventSourceRole
+         * @enum {string}
+         */
+        EventSourceRole: "origin" | "corroborating" | "update";
+        /**
+         * EventStatus
+         * @enum {string}
+         */
+        EventStatus: "active" | "resolved" | "retracted";
+        /**
+         * EventSummary
+         * @description An event as listed: enough to show, filter and link to it.
+         */
+        EventSummary: {
+            category: components["schemas"]["CategoryRef"];
+            country: components["schemas"]["CountryRefOut"] | null;
+            /**
+             * Description
+             * @description At most 280 characters; see the detail endpoint
+             */
+            description: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Last Updated At
+             * Format: date-time
+             */
+            last_updated_at: string;
+            /** @description The primary point, where the globe draws it */
+            location: components["schemas"]["PointOut"] | null;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Occurred Until */
+            occurred_until: string | null;
+            severity: components["schemas"]["SeverityOut"];
+            /** @description The source of the record that created the event */
+            source: components["schemas"]["SourceOut"] | null;
+            /**
+             * Source Url
+             * @description The original record's page at the source
+             */
+            source_url: string | null;
+            status: components["schemas"]["EventStatus"];
+            subcategory: components["schemas"]["CategoryRef"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * EvidenceKind
+         * @enum {string}
+         */
+        EvidenceKind: "web_page" | "bulletin" | "document" | "image" | "dataset";
         /** EvidenceOut */
         EvidenceOut: {
             /** Excerpt */
@@ -1445,6 +1741,33 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** LocationOut */
+        LocationOut: {
+            /** Country Code */
+            country_code: string | null;
+            /** Elevation M */
+            elevation_m: string | null;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Place Name */
+            place_name: string | null;
+            precision: components["schemas"]["LocationPrecision"];
+            role: components["schemas"]["LocationRole"];
+        };
+        /**
+         * LocationPrecision
+         * @enum {string}
+         */
+        LocationPrecision: "exact" | "city" | "region" | "country";
+        /**
+         * LocationRole
+         * @enum {string}
+         */
+        LocationRole: "primary" | "origin" | "affected" | "mentioned";
         /** MetricSpec */
         MetricSpec: {
             /** Description */
@@ -1488,6 +1811,16 @@ export interface components {
             source_names: string[];
             /** Source Record Ids */
             source_record_ids: string[];
+        };
+        /** PageInfo */
+        PageInfo: {
+            /** Limit */
+            limit: number;
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` to get the next page; null on the last page
+             */
+            next_cursor: string | null;
         };
         /** ParameterInput */
         ParameterInput: {
@@ -1585,6 +1918,98 @@ export interface components {
              * @description ok | degraded (failures in the last hour) | stalled | idle
              */
             status: string;
+        };
+        /**
+         * PointCollection
+         * @description GeoJSON FeatureCollection of event primary points, newest first.
+         */
+        PointCollection: {
+            /** Features */
+            features: components["schemas"]["PointFeature"][];
+            /**
+             * Sources
+             * @description Sources of the returned events, for attribution
+             */
+            sources: components["schemas"]["SourceOut"][];
+            /**
+             * Total
+             * @description Events matching the filters that have a usable point
+             */
+            total: number;
+            /**
+             * Truncated
+             * @description True when `total` exceeds the returned features
+             */
+            truncated: boolean;
+            /**
+             * Type
+             * @default FeatureCollection
+             * @constant
+             */
+            type: "FeatureCollection";
+        };
+        /** PointFeature */
+        PointFeature: {
+            geometry: components["schemas"]["PointGeometry"];
+            /** Id */
+            id: string;
+            properties: components["schemas"]["PointProperties"];
+            /**
+             * Type
+             * @default Feature
+             * @constant
+             */
+            type: "Feature";
+        };
+        /** PointGeometry */
+        PointGeometry: {
+            /**
+             * Coordinates
+             * @description [lon, lat], WGS 84 (RFC 7946)
+             */
+            coordinates: [
+                number,
+                number
+            ];
+            /**
+             * Type
+             * @default Point
+             * @constant
+             */
+            type: "Point";
+        };
+        /** PointOut */
+        PointOut: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Place Name */
+            place_name: string | null;
+            precision: components["schemas"]["LocationPrecision"];
+        };
+        /** PointProperties */
+        PointProperties: {
+            /**
+             * Category
+             * @description Top-level category slug
+             */
+            category: string;
+            /** Id */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            precision: components["schemas"]["LocationPrecision"];
+            severity: components["schemas"]["SeverityLevel"];
+            /** Subcategory */
+            subcategory: string | null;
+            /** Title */
+            title: string;
         };
         /**
          * ProblemDetails
@@ -2061,6 +2486,29 @@ export interface components {
             /** Swing */
             swing: number;
         };
+        /**
+         * SeverityLevel
+         * @description Canonical severity, after the OASIS CAP 1.2 severity scale.
+         *
+         *     When ``severity_normalized`` is known, the level must match its band
+         *     (see ``SEVERITY_BANDS``); the database enforces the same rule.
+         * @enum {string}
+         */
+        SeverityLevel: "unknown" | "minor" | "moderate" | "severe" | "extreme";
+        /** SeverityOut */
+        SeverityOut: {
+            level: components["schemas"]["SeverityLevel"];
+            /**
+             * Native
+             * @description The source's own measure, e.g. a magnitude
+             */
+            native: string | null;
+            /**
+             * Unit
+             * @description Unit of `native`, e.g. 'Mw'
+             */
+            unit: string | null;
+        };
         /** SourceAttribution */
         SourceAttribution: {
             /**
@@ -2083,6 +2531,45 @@ export interface components {
              * Source Url
              * @description Link to the original record, http(s) only
              */
+            source_url: string | null;
+        };
+        /**
+         * SourceOut
+         * @description Who published the data, and on what terms. Show `attribution` with the data.
+         */
+        SourceOut: {
+            /** Attribution */
+            attribution: string;
+            /** Homepage Url */
+            homepage_url: string | null;
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Terms Url */
+            terms_url: string | null;
+        };
+        /**
+         * SourceRecordOut
+         * @description A stored source record that reports the event (its original, unmodified data).
+         */
+        SourceRecordOut: {
+            /** External Id */
+            external_id: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            /** Published At */
+            published_at: string | null;
+            role: components["schemas"]["EventSourceRole"];
+            source: components["schemas"]["SourceOut"];
+            /** Source Updated At */
+            source_updated_at: string | null;
+            /** Source Url */
             source_url: string | null;
         };
         /** StageHealth */
@@ -2589,6 +3076,167 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_CountryProfile_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_events_api_v1_events_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                /** @description By occurrence time */
+                sort?: "newest" | "oldest";
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventPage_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_categories_api_v1_events_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_CategoryOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    event_points_api_v1_events_points_get: {
+        parameters: {
+            query?: {
+                /** @description Words in the title or description */
+                q?: string | null;
+                /** @description Category or subcategory slug; repeat for several (any matches) */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Source slug */
+                source?: string[] | null;
+                /** @description Occurred at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Occurred before (ISO 8601 with offset) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
+                bbox?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PointCollection_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_event_api_v1_events__event_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_EventDetail_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

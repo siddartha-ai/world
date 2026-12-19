@@ -241,6 +241,22 @@
         "title": "ApiResponse[EventCorrelationGraph]",
         "type": "object"
       },
+      "ApiResponse_EventDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventDetail"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventDetail]",
+        "type": "object"
+      },
       "ApiResponse_EventEvidence_": {
         "properties": {
           "data": {
@@ -255,6 +271,22 @@
           "meta"
         ],
         "title": "ApiResponse[EventEvidence]",
+        "type": "object"
+      },
+      "ApiResponse_EventPage_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventPage]",
         "type": "object"
       },
       "ApiResponse_ImpactExpansion_": {
@@ -335,6 +367,22 @@
           "meta"
         ],
         "title": "ApiResponse[PipelineHealth]",
+        "type": "object"
+      },
+      "ApiResponse_PointCollection_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PointCollection"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[PointCollection]",
         "type": "object"
       },
       "ApiResponse_ProviderStatus_": {
@@ -447,6 +495,26 @@
           "meta"
         ],
         "title": "ApiResponse[ScenarioRun]",
+        "type": "object"
+      },
+      "ApiResponse_list_CategoryOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[CategoryOut]]",
         "type": "object"
       },
       "ApiResponse_list_CountryActivityOut__": {
@@ -699,6 +767,63 @@
           "events"
         ],
         "title": "CategoryCount",
+        "type": "object"
+      },
+      "CategoryOut": {
+        "description": "A taxonomy category; subcategories are listed under their parent.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subcategories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRef"
+            },
+            "title": "Subcategories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "subcategories"
+        ],
+        "title": "CategoryOut",
+        "type": "object"
+      },
+      "CategoryRef": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "CategoryRef",
         "type": "object"
       },
       "Citation": {
@@ -1010,6 +1135,59 @@
           "history"
         ],
         "title": "ClaimOut",
+        "type": "object"
+      },
+      "ConfidenceOut": {
+        "properties": {
+          "assessed_at": {
+            "format": "date-time",
+            "title": "Assessed At",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "level",
+          "method",
+          "rationale",
+          "model_name",
+          "assessed_at"
+        ],
+        "title": "ConfidenceOut",
         "type": "object"
       },
       "CorrelationEdgeOut": {
@@ -1368,6 +1546,19 @@
         "title": "CountryActivityOut",
         "type": "object"
       },
+      "CountryMethod": {
+        "description": "How enrichment found a country (strongest first).",
+        "enum": [
+          "source",
+          "entity",
+          "place_name",
+          "actor_code",
+          "actor_name",
+          "text"
+        ],
+        "title": "CountryMethod",
+        "type": "string"
+      },
       "CountryOut": {
         "description": "An ISO 3166-1 country.",
         "properties": {
@@ -1547,6 +1738,37 @@
         "title": "CountryRef",
         "type": "object"
       },
+      "CountryRefOut": {
+        "properties": {
+          "code": {
+            "description": "ISO 3166-1 alpha-2",
+            "title": "Code",
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/CountryMethod",
+            "description": "How the country is known: `source` when the provider states it, otherwise the enrichment rule that derived it (ADR-0021)"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "method"
+        ],
+        "title": "CountryRefOut",
+        "type": "object"
+      },
       "DependencyCheck": {
         "properties": {
           "latency_ms": {
@@ -1620,6 +1842,181 @@
         "title": "EventCorrelationGraph",
         "type": "object"
       },
+      "EventDetail": {
+        "description": "One event with everything stored about it.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfidenceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The full description",
+            "title": "Description"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EventEvidenceOut"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "last_updated_at": {
+            "format": "date-time",
+            "title": "Last Updated At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The primary point, where the globe draws it"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LocationOut"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "occurred_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Until"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityOut"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source of the record that created the event"
+          },
+          "source_records": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRecordOut"
+            },
+            "title": "Source Records",
+            "type": "array"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The original record's page at the source",
+            "title": "Source Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "subcategory",
+          "status",
+          "occurred_at",
+          "occurred_until",
+          "last_updated_at",
+          "severity",
+          "country",
+          "location",
+          "source",
+          "source_url",
+          "first_seen_at",
+          "last_seen_at",
+          "confidence",
+          "locations",
+          "evidence",
+          "source_records"
+        ],
+        "title": "EventDetail",
+        "type": "object"
+      },
       "EventEvidence": {
         "description": "Every current claim about an event, with the records behind it (ADR-0027).",
         "properties": {
@@ -1670,6 +2067,237 @@
         ],
         "title": "EventEvidence",
         "type": "object"
+      },
+      "EventEvidenceOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "uri": {
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "uri",
+          "title",
+          "publisher",
+          "retrieved_at"
+        ],
+        "title": "EventEvidenceOut",
+        "type": "object"
+      },
+      "EventPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "EventPage",
+        "type": "object"
+      },
+      "EventSourceRole": {
+        "enum": [
+          "origin",
+          "corroborating",
+          "update"
+        ],
+        "title": "EventSourceRole",
+        "type": "string"
+      },
+      "EventStatus": {
+        "enum": [
+          "active",
+          "resolved",
+          "retracted"
+        ],
+        "title": "EventStatus",
+        "type": "string"
+      },
+      "EventSummary": {
+        "description": "An event as listed: enough to show, filter and link to it.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/CategoryRef"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountryRefOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "At most 280 characters; see the detail endpoint",
+            "title": "Description"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_updated_at": {
+            "format": "date-time",
+            "title": "Last Updated At",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The primary point, where the globe draws it"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "occurred_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred Until"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityOut"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source of the record that created the event"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The original record's page at the source",
+            "title": "Source Url"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatus"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "category",
+          "subcategory",
+          "status",
+          "occurred_at",
+          "occurred_until",
+          "last_updated_at",
+          "severity",
+          "country",
+          "location",
+          "source",
+          "source_url"
+        ],
+        "title": "EventSummary",
+        "type": "object"
+      },
+      "EvidenceKind": {
+        "enum": [
+          "web_page",
+          "bulletin",
+          "document",
+          "image",
+          "dataset"
+        ],
+        "title": "EvidenceKind",
+        "type": "string"
       },
       "EvidenceOut": {
         "properties": {
@@ -2604,6 +3232,93 @@
         "title": "Liveness",
         "type": "object"
       },
+      "LocationOut": {
+        "properties": {
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "elevation_m": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elevation M"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/LocationPrecision"
+          },
+          "role": {
+            "$ref": "#/components/schemas/LocationRole"
+          }
+        },
+        "required": [
+          "lat",
+          "lon",
+          "precision",
+          "place_name",
+          "role",
+          "is_primary",
+          "elevation_m",
+          "country_code"
+        ],
+        "title": "LocationOut",
+        "type": "object"
+      },
+      "LocationPrecision": {
+        "enum": [
+          "exact",
+          "city",
+          "region",
+          "country"
+        ],
+        "title": "LocationPrecision",
+        "type": "string"
+      },
+      "LocationRole": {
+        "enum": [
+          "primary",
+          "origin",
+          "affected",
+          "mentioned"
+        ],
+        "title": "LocationRole",
+        "type": "string"
+      },
       "MetricSpec": {
         "properties": {
           "description": {
@@ -2711,6 +3426,32 @@
           "source_names"
         ],
         "title": "OriginOut",
+        "type": "object"
+      },
+      "PageInfo": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` to get the next page; null on the last page",
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit"
+        ],
+        "title": "PageInfo",
         "type": "object"
       },
       "ParameterInput": {
@@ -2938,6 +3679,203 @@
           "checked_at"
         ],
         "title": "PipelineHealth",
+        "type": "object"
+      },
+      "PointCollection": {
+        "description": "GeoJSON FeatureCollection of event primary points, newest first.",
+        "properties": {
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/PointFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "sources": {
+            "description": "Sources of the returned events, for attribution",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "total": {
+            "description": "Events matching the filters that have a usable point",
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "description": "True when `total` exceeds the returned features",
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "FeatureCollection",
+            "default": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "features",
+          "total",
+          "truncated",
+          "sources"
+        ],
+        "title": "PointCollection",
+        "type": "object"
+      },
+      "PointFeature": {
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/PointGeometry"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/PointProperties"
+          },
+          "type": {
+            "const": "Feature",
+            "default": "Feature",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "PointFeature",
+        "type": "object"
+      },
+      "PointGeometry": {
+        "properties": {
+          "coordinates": {
+            "description": "[lon, lat], WGS 84 (RFC 7946)",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Coordinates",
+            "type": "array"
+          },
+          "type": {
+            "const": "Point",
+            "default": "Point",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "coordinates"
+        ],
+        "title": "PointGeometry",
+        "type": "object"
+      },
+      "PointOut": {
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/LocationPrecision"
+          }
+        },
+        "required": [
+          "lat",
+          "lon",
+          "precision",
+          "place_name"
+        ],
+        "title": "PointOut",
+        "type": "object"
+      },
+      "PointProperties": {
+        "properties": {
+          "category": {
+            "description": "Top-level category slug",
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/LocationPrecision"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityLevel"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "subcategory",
+          "severity",
+          "occurred_at",
+          "place_name",
+          "precision"
+        ],
+        "title": "PointProperties",
         "type": "object"
       },
       "ProblemDetails": {
@@ -4068,6 +5006,56 @@
         "title": "SensitivityRow",
         "type": "object"
       },
+      "SeverityLevel": {
+        "description": "Canonical severity, after the OASIS CAP 1.2 severity scale.\n\nWhen ``severity_normalized`` is known, the level must match its band\n(see ``SEVERITY_BANDS``); the database enforces the same rule.",
+        "enum": [
+          "unknown",
+          "minor",
+          "moderate",
+          "severe",
+          "extreme"
+        ],
+        "title": "SeverityLevel",
+        "type": "string"
+      },
+      "SeverityOut": {
+        "properties": {
+          "level": {
+            "$ref": "#/components/schemas/SeverityLevel"
+          },
+          "native": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The source's own measure, e.g. a magnitude",
+            "title": "Native"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unit of `native`, e.g. 'Mw'",
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "level",
+          "native",
+          "unit"
+        ],
+        "title": "SeverityOut",
+        "type": "object"
+      },
       "SourceAttribution": {
         "properties": {
           "attribution": {
@@ -4122,6 +5110,125 @@
           "fetched_at"
         ],
         "title": "SourceAttribution",
+        "type": "object"
+      },
+      "SourceOut": {
+        "description": "Who published the data, and on what terms. Show `attribution` with the data.",
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "homepage_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homepage Url"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "terms_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Url"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "license",
+          "attribution",
+          "homepage_url",
+          "terms_url"
+        ],
+        "title": "SourceOut",
+        "type": "object"
+      },
+      "SourceRecordOut": {
+        "description": "A stored source record that reports the event (its original, unmodified data).",
+        "properties": {
+          "external_id": {
+            "title": "External Id",
+            "type": "string"
+          },
+          "fetched_at": {
+            "format": "date-time",
+            "title": "Fetched At",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "role": {
+            "$ref": "#/components/schemas/EventSourceRole"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          },
+          "source_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Updated At"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "role",
+          "external_id",
+          "source_url",
+          "published_at",
+          "source_updated_at",
+          "fetched_at",
+          "source"
+        ],
+        "title": "SourceRecordOut",
         "type": "object"
       },
       "StageHealth": {
@@ -5075,6 +6182,553 @@
         "summary": "Country intelligence profile",
         "tags": [
           "countries"
+        ]
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "description": "Events matching every given filter (values of one filter are alternatives),\nsorted by occurrence time, with cursor pagination. Retracted events are\nnever listed. Each item names its source and attribution.",
+        "operationId": "list_events_api_v1_events_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "By occurrence time",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "description": "By occurrence time",
+              "enum": [
+                "newest",
+                "oldest"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventPage_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List events",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/categories": {
+      "get": {
+        "description": "The event taxonomy: top-level categories and their subcategories.",
+        "operationId": "list_categories_api_v1_events_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_CategoryOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List event categories",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/points": {
+      "get": {
+        "description": "The newest matching events that have a usable primary point, as a GeoJSON\nFeatureCollection (coordinates `[lon, lat]`). `total` and `truncated` say\nwhether more events matched than were returned. Events whose point\nenrichment flagged as suspect (for example 0,0) are left out.",
+        "operationId": "event_points_api_v1_events_points_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 2000,
+              "maximum": 10000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PointCollection_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Event points for the globe",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}": {
+      "get": {
+        "description": "An event with its locations, evidence and every source record that reports\nit, each with the source's license and attribution.",
+        "operationId": "get_event_api_v1_events__event_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Get one event",
+        "tags": [
+          "events"
         ]
       }
     },

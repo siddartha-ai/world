@@ -9,9 +9,13 @@ import {
   CountryProfilePage,
   DevelopersPage,
   ImpactGraphPage,
+<<<<<<< HEAD
   SavedScenarioPage,
   ScenarioBuilderPage,
   ScenarioLabPage,
+=======
+  OverviewPage,
+>>>>>>> origin/main
 } from "./pages";
 
 /*
@@ -23,6 +27,7 @@ import {
  */
 
 const PAGES: Partial<Record<string, ReactNode>> = {
+  overview: <OverviewPage />,
   developers: <DevelopersPage />,
   "ai-intelligence": <AnalystPage />,
   countries: <CountriesPage />,

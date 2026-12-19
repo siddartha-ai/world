@@ -136,7 +136,7 @@ their routes, services and tasks still arrive with their phase:
 | Module | Owns | Phase |
 |---|---|---|
 | `sources` | Source registry: name, URL, license, terms, polling schedule, health | 2 |
-| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021)**, timelines, spatial queries | 2 |
+| `events` | Canonical `Event` model, de-duplication **(implemented: enrichment, deterministic deduplication and grouping, ADR-0021; read API with search, filters, cursor pages and GeoJSON points, ADR-0029)**, timelines, spatial queries | 2 |
 | `news` | Articles, publishers, article ↔ event links | 3 |
 | `geo` | Places, admin boundaries, gazetteer, reverse geocoding, map layers | 3 |
 | `weather` | Observations, forecasts, weather alerts | 4 |
@@ -416,10 +416,14 @@ goes through hooks that wrap the generated client.
 
 - The globe component is isolated in `features/globe` and receives plain,
   typed data (points, arcs, polygons); it does not fetch data itself.
-- Large datasets are requested by viewport (bounding box) and zoom level, and
-  aggregated server-side (clustering or hex-binning) above a threshold.
-- The globe is lazy-loaded so the rest of the UI is usable before WebGL starts.
-- An accessible, non-WebGL list/table view of the same data is always available.
+  **(implemented: `GlobeView`, fed by the Global Overview; ADR-0029)**
+- Large datasets are requested by viewport (bounding box) and filters, capped
+  with an explicit `truncated` flag, and clustered by zoom in the browser.
+  Server-side aggregation is deferred until a source exceeds the cap
+  (ADR-0029). **(implemented: `GET /api/v1/events/points`, `features/globe/clustering.ts`)**
+- The globe is lazy-loaded so the rest of the UI is usable before WebGL starts. **(implemented)**
+- An accessible, non-WebGL list/table view of the same data is always available. **(implemented: the overview's List view)**
+- Performance decisions: [docs/frontend/globe.md](../frontend/globe.md).
 
 ---
 
