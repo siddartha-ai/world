@@ -4,17 +4,19 @@ import uuid
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Response
+from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime
 
 from worldnexus.api.dependencies import DbSessionDep
 from worldnexus.api.responses import ApiResponse, envelope
 from worldnexus.core.errors import AppError
-from worldnexus.modules.events import read_service
+from worldnexus.modules.events import read_service, replay
 from worldnexus.modules.events.models import SeverityLevel
 from worldnexus.modules.events.read_schemas import (
     CategoryOut,
     EventDetail,
     EventPage,
+    EventTimeline,
     PointCollection,
     SortOrder,
 )
@@ -159,6 +161,67 @@ async def event_points(
     response.headers["Cache-Control"] = _SHORT_CACHE
     filters = _filters(q, category, country, severity, source, start, end, bbox)
     return envelope(await read_service.event_points(session, filters, limit=limit))
+
+
+@router.get("/timeline", summary="Event counts over time")
+async def event_timeline(
+    session: DbSessionDep,
+    response: Response,
+    start: Annotated[AwareDatetime, Query(description="Period start (ISO 8601 with offset)")],
+    end: Annotated[AwareDatetime, Query(description="Period end, exclusive")],
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    bbox: Bbox = None,
+    bucket_seconds: Annotated[
+        int | None,
+        Query(ge=3600, le=31 * 86400, description="Bucket size; omit to pick one (about 240)"),
+    ] = None,
+) -> ApiResponse[EventTimeline]:
+    """Events per time bucket by **occurrence** time, by top-level category, for
+    [start, end). Every bucket in the period is listed, empty ones too, with
+    whether connected sources were polled for it (`coverage`), so a gap in
+    the data is not mistaken for a quiet period."""
+    response.headers["Cache-Control"] = _SHORT_CACHE
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    return envelope(await replay.event_timeline(session, filters, bucket_seconds=bucket_seconds))
+
+
+@router.get(
+    "/export",
+    summary="Export events as CSV",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {}}, "description": "CSV, header row first"}},
+)
+async def export_events(
+    session: DbSessionDep,
+    q: Text = None,
+    category: Categories = None,
+    country: Countries = None,
+    severity: Severities = None,
+    source: Sources = None,
+    start: Start = None,
+    end: End = None,
+    bbox: Bbox = None,
+) -> StreamingResponse:
+    """Matching events as CSV, oldest first, at most 10,000 rows, with occurrence
+    and publication times in separate columns and each row's source, license
+    and attribution. `X-Total-Count` gives all matches; `X-Export-Truncated`
+    says whether rows were left out."""
+    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    total = await replay.export_count(session, filters)
+    return StreamingResponse(
+        replay.export_csv(session, filters),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="worldnexus-events.csv"',
+            "Cache-Control": "no-store",
+            "X-Total-Count": str(total),
+            "X-Export-Truncated": "true" if total > replay.MAX_EXPORT_ROWS else "false",
+        },
+    )
 
 
 @router.get("/categories", summary="List event categories")

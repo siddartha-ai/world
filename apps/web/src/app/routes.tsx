@@ -10,6 +10,7 @@ import {
   DevelopersPage,
   ImpactGraphPage,
   OverviewPage,
+  ReplayPage,
   SavedScenarioPage,
   ScenarioBuilderPage,
   ScenarioLabPage,
@@ -30,6 +31,7 @@ const PAGES: Partial<Record<string, ReactNode>> = {
   countries: <CountriesPage />,
   "impact-graph": <ImpactGraphPage />,
   "scenario-lab": <ScenarioLabPage />,
+  replay: <ReplayPage />,
 };
 
 function sectionRoute(id: string): RouteObject {

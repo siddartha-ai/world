@@ -289,6 +289,22 @@
         "title": "ApiResponse[EventPage]",
         "type": "object"
       },
+      "ApiResponse_EventTimeline_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EventTimeline"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[EventTimeline]",
+        "type": "object"
+      },
       "ApiResponse_ImpactExpansion_": {
         "properties": {
           "data": {
@@ -824,6 +840,24 @@
           "name"
         ],
         "title": "CategoryRef",
+        "type": "object"
+      },
+      "CategoryTotal": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "events"
+        ],
+        "title": "CategoryTotal",
         "type": "object"
       },
       "Citation": {
@@ -1769,6 +1803,26 @@
         "title": "CountryRefOut",
         "type": "object"
       },
+      "CoverageWindow": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "CoverageWindow",
+        "type": "object"
+      },
       "DependencyCheck": {
         "properties": {
           "latency_ms": {
@@ -1940,6 +1994,19 @@
               }
             ],
             "title": "Occurred Until"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
           },
           "severity": {
             "$ref": "#/components/schemas/SeverityOut"
@@ -2225,6 +2292,19 @@
             ],
             "title": "Occurred Until"
           },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the source published the record that created the event (not when the event occurred); null if the source gives no publication time",
+            "title": "Published At"
+          },
           "severity": {
             "$ref": "#/components/schemas/SeverityOut"
           },
@@ -2286,6 +2366,88 @@
           "source_url"
         ],
         "title": "EventSummary",
+        "type": "object"
+      },
+      "EventTimeline": {
+        "description": "Event counts per time bucket by occurrence time, with ingestion coverage.",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "by_category": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryTotal"
+            },
+            "title": "By Category",
+            "type": "array"
+          },
+          "earliest_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Earliest occurrence time of any event matching the filters (any period)",
+            "title": "Earliest Event At"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "latest_event_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Event At"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceCoverageOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "bucket_seconds",
+          "total",
+          "by_category",
+          "buckets",
+          "earliest_event_at",
+          "latest_event_at",
+          "sources"
+        ],
+        "title": "EventTimeline",
         "type": "object"
       },
       "EvidenceKind": {
@@ -5112,6 +5274,39 @@
         "title": "SourceAttribution",
         "type": "object"
       },
+      "SourceCoverageOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "windowless": {
+            "description": "Some runs recorded no window; coverage unknown",
+            "title": "Windowless",
+            "type": "boolean"
+          },
+          "windows": {
+            "description": "Merged fetch windows inside the period",
+            "items": {
+              "$ref": "#/components/schemas/CoverageWindow"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "windows",
+          "windowless"
+        ],
+        "title": "SourceCoverageOut",
+        "type": "object"
+      },
       "SourceOut": {
         "description": "Who published the data, and on what terms. Show `attribution` with the data.",
         "properties": {
@@ -5366,6 +5561,52 @@
         ],
         "title": "StageStatus",
         "type": "string"
+      },
+      "TimelineBucket": {
+        "properties": {
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Top-level category slug -> events",
+            "title": "By Category",
+            "type": "object"
+          },
+          "coverage": {
+            "description": "Whether connected sources were polled for this period: covered (all of it), partial, not_covered (no source was asked, so missing events may not have been fetched) or unknown (a source records no fetch windows)",
+            "enum": [
+              "covered",
+              "partial",
+              "not_covered",
+              "unknown"
+            ],
+            "title": "Coverage",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "total",
+          "by_category",
+          "coverage"
+        ],
+        "title": "TimelineBucket",
+        "type": "object"
       },
       "TimelineDay": {
         "properties": {
@@ -6469,6 +6710,208 @@
         ]
       }
     },
+    "/api/v1/events/export": {
+      "get": {
+        "description": "Matching events as CSV, oldest first, at most 10,000 rows, with occurrence\nand publication times in separate columns and each row's source, license\nand attribution. `X-Total-Count` gives all matches; `X-Export-Truncated`\nsays whether rows were left out.",
+        "operationId": "export_events_api_v1_events_export_get",
+        "parameters": [
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "Occurred at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (ISO 8601 with offset)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (ISO 8601 with offset)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "CSV, header row first"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Export events as CSV",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/events/points": {
       "get": {
         "description": "The newest matching events that have a usable primary point, as a GeoJSON\nFeatureCollection (coordinates `[lon, lat]`). `total` and `truncated` say\nwhether more events matched than were returned. Events whose point\nenrichment flagged as suspect (for example 0,0) are left out.",
@@ -6682,6 +7125,218 @@
           }
         },
         "summary": "Event points for the globe",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/timeline": {
+      "get": {
+        "description": "Events per time bucket by **occurrence** time, by top-level category, for\n[start, end). Every bucket in the period is listed, empty ones too, with\nwhether connected sources were polled for it (`coverage`), so a gap in\nthe data is not mistaken for a quiet period.",
+        "operationId": "event_timeline_api_v1_events_timeline_get",
+        "parameters": [
+          {
+            "description": "Period start (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": true,
+            "schema": {
+              "description": "Period start (ISO 8601 with offset)",
+              "format": "date-time",
+              "title": "Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Period end, exclusive",
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "description": "Period end, exclusive",
+              "format": "date-time",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words in the title or description",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the title or description",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Category or subcategory slug; repeat for several (any matches)",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several (any matches)",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code, stated by the source or derived by enrichment",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Source slug",
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 64,
+                    "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Source slug",
+              "title": "Source"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside",
+              "examples": [
+                "68,6,98,36"
+              ],
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "Bucket size; omit to pick one (about 240)",
+            "in": "query",
+            "name": "bucket_seconds",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2678400,
+                  "minimum": 3600,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Bucket size; omit to pick one (about 240)",
+              "title": "Bucket Seconds"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EventTimeline_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Event counts over time",
         "tags": [
           "events"
         ]

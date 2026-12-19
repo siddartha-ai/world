@@ -159,8 +159,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Historical Replay",
     icon: History,
     group: "analysis",
-    status: "coming-soon",
-    summary: "Replay how events unfolded over a chosen period.",
+    status: "available",
+    summary:
+      "Replay recorded events over a chosen period on a timeline and the globe, with source coverage gaps marked.",
   },
   {
     id: "developers",
