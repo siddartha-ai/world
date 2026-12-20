@@ -15,16 +15,31 @@ changes and what reviewers look for. By participating you agree to follow the
 
 ## Ways to contribute
 
-- Report bugs and propose features through GitHub issues (templates provided).
-- Improve documentation.
+- Report bugs and propose features through GitHub issues (forms provided).
+- Improve documentation: unclear steps, missing explanations, typos.
 - Propose and document a new public data source (see below).
-- Pick up issues labelled `good first issue` or `help wanted`.
+- Pick up issues labelled `good first issue` or `help wanted`; the current
+  list of starter tasks is in [docs/community](docs/community/README.md#good-first-issues).
+- Answer questions in Discussions.
 
-## Development setup
+Questions are welcome. See [docs/community](docs/community/README.md) for
+where to ask.
 
-See [README.md → Getting started](README.md#getting-started). Never commit
-your `.env` file; add any new configuration variable to `.env.example` with a
-safe placeholder value.
+## Your first contribution
+
+1. Get the project running: [docs/development.md](docs/development.md)
+   (Docker and `make` are all you need). If something fails, check
+   [troubleshooting](docs/troubleshooting.md).
+2. Pick an issue and comment that you are taking it.
+3. Create a branch, make the change, and add or update tests.
+4. Run the checks for what you touched: `make lint` and `make test`
+   (backend only: `make test-api`; frontend only: `make test-web`). If you
+   changed an API response, run `make api-client` and commit the result.
+5. Open a pull request using the template and paste the commands you ran and
+   their output.
+
+Never commit your `.env` file; add any new configuration variable to
+`.env.example` with a safe placeholder value ([configuration](docs/configuration.md)).
 
 ## Workflow
 
