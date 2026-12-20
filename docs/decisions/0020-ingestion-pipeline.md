@@ -99,7 +99,8 @@ asked; no `news` or `weather` module is created.
     The sandbox that built this could not reach `earthquake.usgs.gov` or
     `api.open-meteo.com` (network allowlist), so USGS and Open-Meteo tests use
     **labelled synthetic** fixtures following the documented formats. This is
-    an open exception to CLAUDE.md §2.2, closed by running
+    an open exception to CLAUDE.md §2.2 (*closed 2026-12-20: real USGS and
+    Open-Meteo responses were recorded for the v0.1.0 release*), closed by running
     `make record-fixtures` (`pytest tests/live --run-live --record-fixtures`),
     which saves real responses with a `capture.json` note; every capture is
     replayed by `tests/unit/connectors/test_recorded_contracts.py`. Live tests

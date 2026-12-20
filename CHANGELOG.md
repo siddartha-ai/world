@@ -61,9 +61,6 @@ verification: [readiness report](docs/releases/v0.1.0-readiness.md).
   "Soon" and show nothing yet.
 - Open-Meteo's free API is for non-commercial use only; a commercial
   deployment needs an Open-Meteo plan or the provider left off.
-- The USGS and Open-Meteo connectors were not tested against their live
-  endpoints before release; their contract tests use labelled synthetic
-  fixtures until real responses are recorded (see [docs/community](docs/community/README.md#good-first-issues)).
 - No user accounts: the admin API is protected by a single token.
 - No continuous integration workflow yet; suites run locally.
 - End-to-end journeys run in desktop Chromium only.

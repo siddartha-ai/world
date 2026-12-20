@@ -39,15 +39,20 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 class RecordingTransport(httpx2.AsyncBaseTransport):
-    """Passes requests to the network and keeps each response's bytes."""
+    """Passes requests to the network and keeps each response's bytes.
+
+    Sends through a plain client rather than a bare transport, so proxy
+    environment variables (HTTPS_PROXY, NO_PROXY) apply as they do for the
+    providers' own client.
+    """
 
     def __init__(self, secret_params: set[str]) -> None:
-        self._inner = httpx2.AsyncHTTPTransport()
+        self._inner = httpx2.AsyncClient(follow_redirects=False)
         self._secret_params = secret_params
         self.captures: list[dict[str, Any]] = []
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
-        response = await self._inner.handle_async_request(request)
+        response = await self._inner.send(request)
         body = await response.aread()
         self.captures.append(
             {
@@ -58,9 +63,13 @@ class RecordingTransport(httpx2.AsyncBaseTransport):
                 "body": body,
             }
         )
-        return httpx2.Response(
-            response.status_code, headers=response.headers, content=body, request=request
-        )
+        # The client already decoded the body, so drop the encoding headers.
+        headers = [
+            (name, value)
+            for name, value in response.headers.multi_items()
+            if name.lower() not in {"content-encoding", "content-length", "transfer-encoding"}
+        ]
+        return httpx2.Response(response.status_code, headers=headers, content=body, request=request)
 
     def _public_url(self, url: str) -> str:
         parts = urlsplit(url)
