@@ -8,6 +8,8 @@ Live world events, an AI analyst that shows its sources, a knowledge graph of
 how events connect, what-if scenarios and history replay, all self-hosted with
 one `make dev`.
 
+[![CI](https://github.com/siddartha-ai/world/actions/workflows/ci.yml/badge.svg)](https://github.com/siddartha-ai/world/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/siddartha-ai/world?include_prereleases)](https://github.com/siddartha-ai/world/releases)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](apps/api)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](apps/web)
@@ -39,9 +41,19 @@ let an AI make things up. WorldNexus is built the other way round:
 
 ## ✨ Features
 
-**🌐 Global Overview** (above): a WebGL globe of what is happening now, with
-category and severity filters, a clickable timeline, saved watchlists and a
-non-WebGL list view for accessibility.
+<table>
+<tr>
+<td width="50%" valign="middle">
+
+### 🌐 Global Overview
+A WebGL globe of what is happening now: drag to spin it, click a marker for
+the event and its source. Category and severity filters, a clickable
+timeline, saved watchlists and a non-WebGL list view for accessibility.
+
+</td>
+<td width="50%"><img src="docs/assets/readme/globe.gif" alt="The WorldNexus globe rotating, with event markers from the GDELT 2.0 Event Database"></td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -259,13 +271,17 @@ Deep dives: [canonical events](docs/architecture/canonical-events.md) ·
 [testing](docs/testing.md) ·
 [engineering instructions (CLAUDE.md)](CLAUDE.md)
 
+New here? Start at the [documentation index](docs/README.md), the
+[v0.1.0 release notes](docs/releases/v0.1.0.md) and the [changelog](CHANGELOG.md).
+
 ## 🤝 Contributing
 
 Contributions of every size are welcome: a new data source, a bug fix, a
 translation of the docs or a better screenshot. Start with
 [CONTRIBUTING.md](CONTRIBUTING.md), look for issues labelled
 [`good first issue`](https://github.com/siddartha-ai/world/labels/good%20first%20issue),
-and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a
+read the [community guide](docs/community/README.md) for where to ask
+questions, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a
 vulnerability, see [SECURITY.md](SECURITY.md) rather than opening a public
 issue.
 
