@@ -88,7 +88,8 @@ clients never call third-party sources directly. Details:
 | | |
 |---|---|
 | [Roadmap](roadmap.md) | What is done, what is next, what is not built yet |
-| [Changelog](../CHANGELOG.md) | Release notes |
+| [Changelog](../CHANGELOG.md) | What changed in each version |
+| [v0.1.0 release notes](releases/v0.1.0.md) and [readiness report](releases/v0.1.0-readiness.md) | The first release and how it was verified |
 | [Testing](testing.md) | Test suites, journeys, coverage |
 | [Security audit](security/audit-2026-12.md) and [SECURITY.md](../SECURITY.md) | Findings and how to report vulnerabilities |
 | [Contributing](../CONTRIBUTING.md) and [community](community/README.md) | How to help, where to ask, good first issues |

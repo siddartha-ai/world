@@ -1,0 +1,19 @@
+{
+  "provider": "open-meteo",
+  "captured_at": "2026-12-20T03:59:35.658544+00:00",
+  "note": "Recorded real responses (ADR-0010) by tests/live --record-fixtures.",
+  "env": {
+    "PROVIDER_OPEN_METEO_ENABLED": "true"
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=35.6895%2C28.6139%2C31.2304%2C23.8103%2C14.5995%2C-6.2088%2C-33.8688%2C30.0444%2C6.5244%2C-1.2921%2C51.5074%2C41.0082%2C40.7128%2C29.7604%2C19.4326%2C-23.5505%2C-34.6037&longitude=139.6917%2C77.2090%2C121.4737%2C90.4125%2C120.9842%2C106.8456%2C151.2093%2C31.2357%2C3.3792%2C36.8219%2C-0.1278%2C28.9784%2C-74.0060%2C-95.3698%2C-99.1332%2C-46.6333%2C-58.3816&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum%2Csnowfall_sum%2Cwind_gusts_10m_max&timezone=GMT&forecast_days=7",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "file": "001.body",
+      "bytes": 13570,
+      "sha256": "d93c107a5a73a369760afea90c198323fc0af99eba8fc97265ab251387b38fc9"
+    }
+  ]
+}
