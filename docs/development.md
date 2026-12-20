@@ -142,6 +142,8 @@ data).
 
 ## 5. Troubleshooting
 
+More problems and fixes: [troubleshooting.md](troubleshooting.md).
+
 - **`Missing .env`**: run `cp .env.example .env`.
 - **`db` never becomes healthy after an interrupted first start**: the very
   first start initializes the database. If it was interrupted, the volume can
