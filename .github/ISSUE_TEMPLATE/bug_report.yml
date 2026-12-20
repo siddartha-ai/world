@@ -1,0 +1,66 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Security vulnerabilities do not belong here**: see [SECURITY.md](https://github.com/siddartha-ai/world/blob/main/SECURITY.md).
+        Check [troubleshooting](https://github.com/siddartha-ai/world/blob/main/docs/troubleshooting.md) first; it may already have the answer.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Include the exact error message, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. make dev
+        2. open http://localhost:5173/live
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Web app (UI, globe)
+        - API
+        - Ingestion / data providers
+        - Intelligence pipeline / AI analyst
+        - MCP server, SDKs or CLI
+        - Local development (make, Docker)
+        - Production deployment
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: "`git rev-parse --short HEAD`, or the release tag"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "macOS 16 on Apple Silicon, Docker Desktop 4.x, Firefox 140"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: "`docker compose logs <service>` output helps. Remove secrets, tokens and personal data first."
+      render: text

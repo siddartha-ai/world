@@ -1,0 +1,19 @@
+{
+  "provider": "usgs-earthquakes",
+  "captured_at": "2026-12-20T03:59:36.071057+00:00",
+  "note": "Recorded real responses (ADR-0010) by tests/live --record-fixtures.",
+  "env": {
+    "PROVIDER_USGS_EARTHQUAKES_ENABLED": "true"
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson",
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "file": "001.body",
+      "bytes": 33689,
+      "sha256": "bf8c39dffb71ec49f58d328dbec78f0a4baa1ca2d1b240b5a5d23e7638b605bf"
+    }
+  ]
+}

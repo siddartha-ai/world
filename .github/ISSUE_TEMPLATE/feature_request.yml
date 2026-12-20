@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a new capability or an improvement
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [roadmap](https://github.com/siddartha-ai/world/blob/main/docs/roadmap.md) first: your idea may already be planned for a later phase.
+        Open-ended ideas are welcome in [Discussions](https://github.com/siddartha-ai/world/blob/main/docs/community/README.md) before an issue.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Who needs this and why? Describe the problem, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data sources involved
+      description: Name, license and terms link for any new data. WorldNexus only uses sources whose terms allow storing and showing the data.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to work on this myself
