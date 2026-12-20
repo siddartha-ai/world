@@ -172,7 +172,7 @@ documented; analysis queue isolated from ingestion.
 - OpenTelemetry tracing and metrics; dashboards for source health (*Prometheus metrics and suggested alerts exist, ADR-0037*)
 - Performance work on globe rendering and spatial queries, guided by profiling (*benchmark and first round done, ADR-0037*)
 - Production deployment target decided (ADR) and documented (*done: ADR-0037, docs/deployment*)
-- Security review; dependency and license audit; 1.0 release process
+- Security review; dependency and license audit; 1.0 release process (*first security audit done (docs/security/audit-2026-12.md); dependency and licence audit and the v0.1.0 release process done (docs/releases/v0.1.0-readiness.md)*)
 
 **Exit criteria:** documented deployment; security review findings resolved;
 first tagged release.

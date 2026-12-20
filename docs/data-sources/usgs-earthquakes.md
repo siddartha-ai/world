@@ -43,6 +43,6 @@
   ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)).
 - Automatic solutions are revised (magnitude, location) and later reviewed; each
   revision changes the record's content hash and updates the event in place.
-- **Fixtures:** the sandbox that built the connector could not reach
-  `earthquake.usgs.gov`, so its tests use a labelled synthetic feed. Record real
-  responses with `make record-fixtures` (see `apps/api/tests/fixtures/usgs-earthquakes/README.md`).
+- **Fixtures:** real responses recorded on 2026-12-20 are replayed by the
+  contract tests; a labelled synthetic feed covers hand-written edge cases.
+  Record newer ones with `make record-fixtures` (see `apps/api/tests/fixtures/usgs-earthquakes/README.md`).

@@ -50,6 +50,6 @@ subscriptions or advertising must buy an Open-Meteo plan before enabling it.
 - Codes 96 and 99 are only produced by models with an explicit hail forecast.
 - Default places are 17 large cities across all inhabited continents (configuration,
   listed in the connector); set `PROVIDER_OPEN_METEO_LOCATIONS` to choose your own.
-- **Fixtures:** the sandbox that built the connector could not reach
-  `api.open-meteo.com`, so its tests use a labelled synthetic response. Record real
-  responses with `make record-fixtures` (see `apps/api/tests/fixtures/open-meteo/README.md`).
+- **Fixtures:** real responses recorded on 2026-12-20 are replayed by the
+  contract tests; a labelled synthetic response covers hand-written edge cases.
+  Record newer ones with `make record-fixtures` (see `apps/api/tests/fixtures/open-meteo/README.md`).

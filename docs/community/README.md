@@ -64,20 +64,12 @@ effort. If you stop, say so; it is completely fine.
 Real gaps in the project today, each small enough for a first contribution.
 Maintainers open them as issues with the `good first issue` label.
 
-1. **Record real USGS earthquake fixtures.** The USGS connector's contract
-   tests use a labelled synthetic feed because the machine that built it could
-   not reach `earthquake.usgs.gov`. Run `make record-fixtures` on a networked
-   machine, check the capture notes, and replace the synthetic file
-   ([usgs-earthquakes.md](../data-sources/usgs-earthquakes.md),
-   `apps/api/tests/fixtures/usgs-earthquakes/README.md`). Area: pipeline.
-2. **Record real Open-Meteo fixtures.** The same for
-   [open-meteo.md](../data-sources/open-meteo.md). Area: pipeline.
-3. **Run the end-to-end journeys in Firefox.** `e2e/playwright.config.ts` has
+1. **Run the end-to-end journeys in Firefox.** `e2e/playwright.config.ts` has
    only a Chromium project; add Firefox and fix anything browser-specific
    ([testing.md](../testing.md), "Not covered yet"). Area: web.
-4. **Phone-sized end-to-end checks.** Add a mobile viewport project for the
+2. **Phone-sized end-to-end checks.** Add a mobile viewport project for the
    dashboard and explorer journeys. Area: web, accessibility.
-5. **Faster frontend tests.** Vitest reports that creating a jsdom environment
+3. **Faster frontend tests.** Vitest reports that creating a jsdom environment
    per file takes about 40% of the run; try `pool: "vmThreads"` in
    `apps/web/vite.config.ts` and keep every test passing. Area: web.
 

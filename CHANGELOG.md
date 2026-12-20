@@ -8,8 +8,12 @@ note.
 
 ## [Unreleased]
 
-No release has been tagged yet. Everything below is on `main` and will make
-up the first release.
+Nothing yet.
+
+## [0.1.0] - 2026-12-20
+
+The first release. Release notes: [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md);
+verification: [readiness report](docs/releases/v0.1.0-readiness.md).
 
 ### Added
 
@@ -57,8 +61,10 @@ up the first release.
   "Soon" and show nothing yet.
 - Open-Meteo's free API is for non-commercial use only; a commercial
   deployment needs an Open-Meteo plan or the provider left off.
-- The USGS and Open-Meteo contract tests use labelled synthetic fixtures until
-  real responses are recorded (see [docs/community](docs/community/README.md#good-first-issues)).
 - No user accounts: the admin API is protected by a single token.
 - No continuous integration workflow yet; suites run locally.
 - End-to-end journeys run in desktop Chromium only.
+- No prebuilt container images and no published SDK packages yet.
+
+[Unreleased]: https://github.com/siddartha-ai/world/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/siddartha-ai/world/releases/tag/v0.1.0
