@@ -1,5 +1,13 @@
 # Fixture: Open-Meteo forecast (`open-meteo`)
 
+## `recorded/20261220T0359*Z/`: recorded real responses
+
+Captured from `api.open-meteo.com` on 2026-12-20 with
+`pytest tests/live --run-live --record-fixtures` (see each `capture.json`:
+URL, time, size, SHA-256). They are replayed by
+`tests/unit/connectors/test_recorded_contracts.py`. Record newer ones the same
+way (`make record-fixtures`) when the source's format changes.
+
 ## `synthetic-forecast.json`: SYNTHETIC, not a recorded response
 
 The sandbox that built this connector could not reach `api.open-meteo.com`
@@ -10,9 +18,8 @@ value is invented and labelled: places are named `FIXTURE`, coordinates are in t
 weather codes were chosen to cover each branch. It is not a forecast. It exists only to
 exercise the parser, the normalizer and the pipeline.
 
-This is an open exception to the CLAUDE.md rule that connector fixtures are
-recorded real responses (tracked in ADR-0020). Close it by recording real
-responses:
+Recorded real responses now exist (above), so this file is kept only for the
+hand-written edge cases the unit tests need. Record more with:
 
 ```bash
 make record-fixtures   # or: pytest tests/live --run-live --record-fixtures

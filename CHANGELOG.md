@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to WorldNexus are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/). Until 1.0, minor versions may
+change the API; breaking changes are listed under **Changed** with a migration
+note.
+
+## [Unreleased]
+
+Nothing yet.
+
+## [0.1.0] - 2026-12-20
+
+The first release. Release notes: [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md);
+verification: [readiness report](docs/releases/v0.1.0-readiness.md).
+
+### Added
+
+- **Global Overview**: a 3D globe of stored events with category, severity,
+  region and time filters, a clickable timeline, stat tiles, saved watchlists
+  (in the browser) and a list view that works without WebGL.
+- **Event explorer** (`/live`): search and filters over every stored event,
+  and event pages with locations, evidence, sources and related events.
+- **Ingestion** from three documented public sources, all off by default:
+  GDELT 2.0 Event Database, USGS earthquake feeds and Open-Meteo forecasts.
+  Provider framework with timeouts, retries, shared rate budgets, host
+  allowlists and health status.
+- **Enrichment and deduplication**: country resolution, location checks and
+  deterministic grouping of duplicate reports.
+- **Intelligence pipeline**: rule-based classification, entities,
+  relationships, evidence passages and cited summaries, with an optional
+  language model (Anthropic or any OpenAI-compatible server) whose output is
+  verified against the source text.
+- **AI analyst** (`/ai-intelligence`): answers questions only from stored
+  records, with quoted passages, citations and stated limitations; works
+  without a model.
+- **Evidence and source verification**, **event correlation** with labelled
+  relationships, **country profiles** (`/countries`), the **Global Impact
+  Graph** (`/impact-graph`), the **Scenario Lab** of deterministic, labelled
+  hypothetical models (`/scenario-lab`) and **historical replay** with source
+  coverage gaps and CSV export (`/replay`).
+- **Public REST API** under `/api/v1` with earthquake, weather and news feeds,
+  a server-sent event stream, optional API keys, rate limits and usage counts.
+- **Read-only MCP server** for AI assistants (`apps/mcp`).
+- **Python and TypeScript SDKs** and the `worldnexus` CLI (`sdks/`), not yet
+  published to PyPI or npm.
+- **Production deployment**: non-root images, `docker-compose.prod.yml` with
+  Caddy (automatic HTTPS), separate database roles, Prometheus metrics,
+  backup, restore and rollback procedures, VPS and managed-hosting guides.
+- **Quality**: strict typing (mypy, TypeScript), backend, frontend, MCP and SDK
+  test suites, nine Playwright journeys, a security audit with fixes, and a
+  read-API benchmark.
+- **Community**: issue forms, labels, contribution, community,
+  configuration and troubleshooting guides.
+
+### Known limitations
+
+- Only three data sources. The finance, cyber, maritime, geopolitics,
+  climate, infrastructure and technology sections in the sidebar are marked
+  "Soon" and show nothing yet.
+- Open-Meteo's free API is for non-commercial use only; a commercial
+  deployment needs an Open-Meteo plan or the provider left off.
+- No user accounts: the admin API is protected by a single token.
+- No continuous integration workflow yet; suites run locally.
+- End-to-end journeys run in desktop Chromium only.
+- No prebuilt container images and no published SDK packages yet.
+
+[Unreleased]: https://github.com/siddartha-ai/world/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/siddartha-ai/world/releases/tag/v0.1.0
