@@ -10,7 +10,7 @@ provider never blanks the page.
 |---|---|---|
 | Top bar (shell) | Search, country, time range, notifications | `useGlobalFilters()` (`?range`, `?country`) |
 | Toolbar | Region preset, globe/list toggle; category chips below `xl` | URL (`?region`, `?view`, `?cat`) |
-| Left rail (`xl`) | Intelligence categories with counts; saved watchlists | `GET /api/v1/events/stats` `by_category`; `localStorage` |
+| Left rail (`xl`) | Intelligence categories with counts; plugin layers (only when a plugin contributes one; choosing one sets `?cat` and `?sev`, [plugins](../plugins/README.md)); saved watchlists | `GET /api/v1/events/stats` `by_category`; `GET /api/v1/plugins/layers`; `localStorage` |
 | Centre | Four headline counts, the globe (or list), the timeline | `/events/stats`, `/events/points` |
 | Right rail | Latest events, earthquake updates, weather highlights, intelligence briefings, data sources | `/events` ×3, `/providers` |
 | Status bar | Counts, legend, attribution, last update, refresh | `/events/points` |
