@@ -123,8 +123,10 @@ branches.
 - Browsers other than Chromium, and phone layouts, end to end.
 - End-to-end runs with a language model configured (model mode is covered by
   backend tests with fixture model responses only).
-- Continuous integration: the repository has no CI workflow yet, so suites run
-  locally (`make test`, `make e2e`).
+- End-to-end journeys in CI: the GitHub Actions workflow
+  ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs `make lint`
+  and `make test` on every pull request and push to `main`; `make e2e` still
+  runs locally only.
 - The production stack (`docker-compose.prod.yml`) has no automated test; it
   was verified by hand from a clean checkout (steps in
   [deployment/vps.md](deployment/vps.md)).

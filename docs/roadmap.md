@@ -78,7 +78,7 @@ Platform
 - ✅ Dev Dockerfiles for api and web in `infra/docker/`; compose services `api`, `web` with health checks ([ADR-0015](decisions/0015-local-dev-environment.md))
 - ✅ `Makefile`: `dev`, `test`, `lint`, `format`, `migrate`, `down`; install guide in `docs/development.md`
 - ✅ Compose services `worker`, `beat`
-- GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build
+- ✅ GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build (`.github/workflows/ci.yml` runs `make lint` and `make test` in docker compose; Playwright in CI still to do)
 - Secret scanning and dependency audit in CI
 - ✅ Playwright configured, pulled forward and extended at the project owner's request: nine critical user journeys (dashboard, real data, globe marker, event details, country filter, search, source evidence, intelligence summary, country intelligence) on a separate database seeded from the recorded GDELT export through the real pipeline (`make e2e`); resilience tests for provider, Redis and database outages, invalid responses, duplicates, missing locations, LLM timeouts and empty feeds (a database or Redis outage is now a 503 with `Retry-After`); coverage reports (`make coverage`) ([testing.md](testing.md))
 - ✅ Routing library decision: React Router ([ADR-0023](decisions/0023-routing-server-state-and-app-shell.md))
