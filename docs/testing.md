@@ -16,6 +16,7 @@ and nobody reports a suite as passing without running it.
 | Frontend unit and component | Vitest, React Testing Library, jsdom | `apps/web/src/**/*.test.ts(x)`, `apps/web/tests` | `make test-web` |
 | MCP server | Pytest, in process and over stdio | `apps/mcp/tests` | `make test-mcp` |
 | SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` | `make test-sdk` |
+| Plugins | Pytest + `worldnexus.plugins.testing` | `plugins/<plugin>/tests` | `make test-plugins` |
 | End to end | Playwright (Chromium) on the whole stack | `e2e/` | `make e2e` |
 | Live smoke (optional) | Pytest, one real request per provider | `apps/api/tests/live` | `make test-live` |
 | Read API benchmark (optional) | Synthetic events in a separate database | `apps/api/tests/perf/benchmark.py` | `uv run python -m tests.perf.benchmark` ([performance.md](deployment/performance.md)) |

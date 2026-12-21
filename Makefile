@@ -7,11 +7,15 @@ API_RUN := $(COMPOSE) run --rm --no-deps api
 WEB_RUN := $(COMPOSE) run --rm --no-deps web
 MCP_RUN := $(COMPOSE) run --rm --no-deps --user root mcp
 SDK_PY_RUN := $(COMPOSE) run --rm --no-deps sdk-python
+# Plugins run in the api image (they need the server), with ./plugins mounted (ADR-0038).
+PLUGIN ?= multilingual-hazards
+PLUGINS_RUN := $(COMPOSE) run --rm --no-deps --user root -v "$(CURDIR)/plugins:/plugins" \
+	-w /plugins/$(PLUGIN) -e PYTHONPATH=src api
 SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
-	lint-sdk format format-api format-web format-mcp format-sdk audit coverage e2e openapi api-client check-env ingest analyze apikey test-live record-fixtures
+	lint-sdk format format-api format-web format-mcp format-sdk test-plugins lint-plugins format-plugins audit coverage e2e openapi api-client check-env ingest analyze apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -40,7 +44,7 @@ migrate: check-env ## Apply database migrations (alembic upgrade head)
 	$(COMPOSE) up --detach --wait db
 	$(API_RUN) alembic upgrade head
 
-test: test-api test-web test-mcp test-sdk ## Run backend (unit + integration), frontend, MCP server and SDK tests
+test: test-api test-web test-mcp test-sdk test-plugins ## Run backend (unit + integration), frontend, MCP server, SDK and plugin tests
 
 test-api: migrate
 	$(COMPOSE) up --detach --wait redis
@@ -56,6 +60,9 @@ test-sdk: check-env
 	$(SDK_PY_RUN) pytest
 	$(SDK_TS_RUN) pnpm test
 
+test-plugins: check-env ## Tests of a plugin in plugins/ (PLUGIN=multilingual-hazards)
+	$(PLUGINS_RUN) pytest
+
 coverage: migrate ## Tests with coverage reports in apps/api/coverage/ and apps/web/coverage/
 	$(COMPOSE) up --detach --wait redis
 	$(API_RUN) pytest --cov --cov-report=term --cov-report=xml --cov-report=html
@@ -67,7 +74,7 @@ e2e: migrate ## Playwright journeys on a separate database seeded from recorded 
 	$(COMPOSE) --profile e2e run --rm e2e; status=$$?; \
 	$(COMPOSE) --profile e2e rm --stop --force api-e2e web-e2e >/dev/null; exit $$status
 
-lint: lint-api lint-web lint-mcp lint-sdk ## Lint, format-check and type-check backend, frontend, MCP server and SDKs
+lint: lint-api lint-web lint-mcp lint-sdk lint-plugins ## Lint, format-check and type-check backend, frontend, MCP server, SDKs and plugins
 
 lint-api: check-env
 	$(API_RUN) sh -c "ruff check . && ruff format --check . && mypy"
@@ -82,7 +89,10 @@ lint-sdk: check-env
 	$(SDK_PY_RUN) sh -c "ruff check . && ruff format --check . && mypy"
 	$(SDK_TS_RUN) sh -c "pnpm format:check && pnpm typecheck"
 
-format: format-api format-web format-mcp format-sdk ## Auto-format Python (Ruff) and TypeScript (Prettier) code
+lint-plugins: check-env
+	$(PLUGINS_RUN) sh -c "ruff check . && ruff format --check . && mypy"
+
+format: format-api format-web format-mcp format-sdk format-plugins ## Auto-format Python (Ruff) and TypeScript (Prettier) code
 
 format-api: check-env
 	$(API_RUN) sh -c "ruff check --fix . && ruff format ."
@@ -96,6 +106,9 @@ format-mcp: check-env
 format-sdk: check-env
 	$(SDK_PY_RUN) sh -c "ruff check --fix . && ruff format ."
 	$(SDK_TS_RUN) pnpm format
+
+format-plugins: check-env
+	$(PLUGINS_RUN) sh -c "ruff check --fix . && ruff format ."
 
 # Pinned scanner versions for `make audit` (docs/security/audit-2026-12.md).
 BANDIT := uvx --from bandit==1.9.4 bandit

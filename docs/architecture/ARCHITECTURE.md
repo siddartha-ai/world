@@ -159,6 +159,10 @@ Cross-cutting, non-domain code lives outside `modules/`:
   dependencies) and the versioned routers (`api/v1/`) that include module routers
 - `db/`: engine and session factories, declarative base, naming conventions
 - `workers/`: Celery application factory and beat schedule registration **(implemented, ADR-0020)**
+- `plugins/`: the plugin API and host: manifests, compatibility, permissions,
+  opt-in loading, guarded classifiers and a testing kit. Imports nothing from
+  `modules/`; the `sources` registry and the `analysis` classification stage
+  use it **(implemented, [ADR-0038](../decisions/0038-plugin-system.md), [plugins](../plugins/README.md))**
 
 ### 4.2 Module internal layout
 

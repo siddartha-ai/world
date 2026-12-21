@@ -62,6 +62,12 @@ class Settings(BaseSettings):
         description="Comma-separated browser origins allowed to call the API. Empty: no CORS.",
     )
 
+    # Plugins (ADR-0038). Installed plugins stay off until their id is listed here.
+    plugins_enabled: Annotated[list[str], NoDecode] = Field(
+        default_factory=list,
+        description="Comma-separated ids of installed plugins to load. Empty: none.",
+    )
+
     # External data providers (ADR-0019). Defaults for every provider; each
     # provider reads its own PROVIDER_<SLUG>_* variables on top of these.
     providers_default_timeout_seconds: float = Field(default=10.0, gt=0, le=300)
@@ -178,6 +184,13 @@ class Settings(BaseSettings):
     @classmethod
     def _upper_log_level(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
+
+    @field_validator("plugins_enabled", mode="before")
+    @classmethod
+    def _split_plugins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip().lower() for item in value.split(",") if item.strip()]
+        return value
 
     @field_validator("cors_allow_origins", mode="before")
     @classmethod

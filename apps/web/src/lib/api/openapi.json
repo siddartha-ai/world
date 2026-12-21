@@ -465,6 +465,22 @@
         "title": "ApiResponse[PipelineHealth]",
         "type": "object"
       },
+      "ApiResponse_PluginsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PluginsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[PluginsOut]",
+        "type": "object"
+      },
       "ApiResponse_PointCollection_": {
         "properties": {
           "data": {
@@ -739,6 +755,26 @@
           "meta"
         ],
         "title": "ApiResponse[list[ImpactSeed]]",
+        "type": "object"
+      },
+      "ApiResponse_list_LayerOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/LayerOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[list[LayerOut]]",
         "type": "object"
       },
       "ApiResponse_list_ProviderStatus__": {
@@ -4074,6 +4110,51 @@
         "title": "JobStatus",
         "type": "string"
       },
+      "LayerOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique across plugins: <plugin>/<layer>",
+            "title": "Id",
+            "type": "string"
+          },
+          "plugin": {
+            "title": "Plugin",
+            "type": "string"
+          },
+          "severities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Severities",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "id",
+          "title",
+          "description",
+          "categories",
+          "severities"
+        ],
+        "title": "LayerOut",
+        "type": "object"
+      },
       "Liveness": {
         "properties": {
           "environment": {
@@ -4606,6 +4687,173 @@
           "checked_at"
         ],
         "title": "PipelineHealth",
+        "type": "object"
+      },
+      "PluginOut": {
+        "properties": {
+          "api_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Version"
+          },
+          "classifiers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classifiers",
+            "type": "array"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "homepage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homepage"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "layers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Layers",
+            "type": "array"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "network_hosts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Network Hosts",
+            "type": "array"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "providers": {
+            "description": "Provider slugs it contributes",
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a plugin is not active, when known",
+            "title": "Reason"
+          },
+          "state": {
+            "description": "active | disabled | failed | missing",
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "reason",
+          "name",
+          "version",
+          "description",
+          "license",
+          "homepage",
+          "api_version",
+          "permissions",
+          "network_hosts",
+          "providers",
+          "classifiers",
+          "layers"
+        ],
+        "title": "PluginOut",
+        "type": "object"
+      },
+      "PluginsOut": {
+        "properties": {
+          "plugin_api_version": {
+            "description": "The plugin API this server implements",
+            "title": "Plugin Api Version",
+            "type": "string"
+          },
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/PluginOut"
+            },
+            "title": "Plugins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plugin_api_version",
+          "plugins"
+        ],
+        "title": "PluginsOut",
         "type": "object"
       },
       "PointCollection": {
@@ -10192,6 +10440,114 @@
         "summary": "List news-reported events",
         "tags": [
           "feeds"
+        ]
+      }
+    },
+    "/api/v1/plugins": {
+      "get": {
+        "description": "Every installed plugin and every id in ``PLUGINS_ENABLED``, with its state.",
+        "operationId": "list_plugins_api_v1_plugins_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PluginsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Installed plugins",
+        "tags": [
+          "plugins"
+        ]
+      }
+    },
+    "/api/v1/plugins/layers": {
+      "get": {
+        "description": "Declarative event filters contributed by plugins. A layer naming a category\noutside the taxonomy is left out (and logged).",
+        "operationId": "list_layers_api_v1_plugins_layers_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_list_LayerOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Map layers from active plugins",
+        "tags": [
+          "plugins"
         ]
       }
     },

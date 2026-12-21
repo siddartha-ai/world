@@ -645,6 +645,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Installed plugins
+         * @description Every installed plugin and every id in ``PLUGINS_ENABLED``, with its state.
+         */
+        get: operations["list_plugins_api_v1_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plugins/layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Map layers from active plugins
+         * @description Declarative event filters contributed by plugins. A layer naming a category
+         *     outside the taxonomy is left out (and logged).
+         */
+        get: operations["list_layers_api_v1_plugins_layers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers": {
         parameters: {
             query?: never;
@@ -977,6 +1018,11 @@ export interface components {
             data: components["schemas"]["PipelineHealth"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[PluginsOut] */
+        ApiResponse_PluginsOut_: {
+            data: components["schemas"]["PluginsOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[PointCollection] */
         ApiResponse_PointCollection_: {
             data: components["schemas"]["PointCollection"];
@@ -1060,6 +1106,12 @@ export interface components {
         ApiResponse_list_ImpactSeed__: {
             /** Data */
             data: components["schemas"]["ImpactSeed"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[LayerOut]] */
+        ApiResponse_list_LayerOut__: {
+            /** Data */
+            data: components["schemas"]["LayerOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[ProviderStatus]] */
@@ -2351,6 +2403,24 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "succeeded" | "failed" | "dead" | "superseded";
+        /** LayerOut */
+        LayerOut: {
+            /** Categories */
+            categories: string[];
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * @description Unique across plugins: <plugin>/<layer>
+             */
+            id: string;
+            /** Plugin */
+            plugin: string;
+            /** Severities */
+            severities: string[];
+            /** Title */
+            title: string;
+        };
         /** Liveness */
         Liveness: {
             /** Environment */
@@ -2566,6 +2636,56 @@ export interface components {
              * @description ok | degraded (failures in the last hour) | stalled | idle
              */
             status: string;
+        };
+        /** PluginOut */
+        PluginOut: {
+            /** Api Version */
+            api_version: string | null;
+            /** Classifiers */
+            classifiers: string[];
+            /** Description */
+            description: string | null;
+            /** Homepage */
+            homepage: string | null;
+            /** Id */
+            id: string;
+            /** Layers */
+            layers: string[];
+            /** License */
+            license: string | null;
+            /** Name */
+            name: string | null;
+            /** Network Hosts */
+            network_hosts: string[];
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Providers
+             * @description Provider slugs it contributes
+             */
+            providers: string[];
+            /**
+             * Reason
+             * @description Why a plugin is not active, when known
+             */
+            reason: string | null;
+            /**
+             * State
+             * @description active | disabled | failed | missing
+             */
+            state: string;
+            /** Version */
+            version: string | null;
+        };
+        /** PluginsOut */
+        PluginsOut: {
+            /**
+             * Plugin Api Version
+             * @description The plugin API this server implements
+             */
+            plugin_api_version: string;
+            /** Plugins */
+            plugins: components["schemas"]["PluginOut"][];
         };
         /**
          * PointCollection
@@ -4703,6 +4823,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_NewsPage_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_plugins_api_v1_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PluginsOut_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_layers_api_v1_plugins_layers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_LayerOut__"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

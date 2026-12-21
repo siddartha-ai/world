@@ -1,0 +1,60 @@
+[project]
+name = "worldnexus-plugin-multilingual-hazards"
+version = "0.1.0"
+description = "Example WorldNexus plugin: natural-hazard category suggestions for Spanish, Portuguese, French, German, Italian and Indonesian text, plus a severe-hazards map layer."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.13"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+# Installed next to the WorldNexus server, which provides worldnexus.plugins (plugin API 1.x).
+dependencies = ["worldnexus>=0.1,<1"]
+
+[project.entry-points."worldnexus.plugins"]
+multilingual-hazards = "worldnexus_plugin_multilingual_hazards:PLUGIN"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0,<10",
+    "ruff>=0.17.8,<0.18",
+    "mypy>=2.5.0,<3",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.11.32"
+
+[tool.uv.sources]
+# Development: the server from this repository. A published plugin depends on the released server.
+worldnexus = { path = "../../apps/api", editable = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "C4", "DTZ", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "-ra"]

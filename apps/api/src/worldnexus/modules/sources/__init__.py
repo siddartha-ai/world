@@ -85,6 +85,7 @@ from worldnexus.modules.sources.providers.registry import (
     ProviderRegistry,
     UnknownProviderError,
     get_provider_registry,
+    register_plugin_providers,
 )
 from worldnexus.modules.sources.service import (
     ProviderHealthUnavailableError,
@@ -169,6 +170,7 @@ __all__ = [
     "record_snapshots",
     "record_sources",
     "record_versions_changed_since",
+    "register_plugin_providers",
     "resolve_valid_record_ids",
     "source_summaries",
     "sources_of_types",

@@ -23,6 +23,8 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/health",
         "/api/v1/health/ready",
         "/api/v1/providers",
+        "/api/v1/plugins",
+        "/api/v1/plugins/layers",
         "/api/v1/providers/{slug}",
         "/api/v1/admin/pipeline",
         "/api/v1/admin/pipeline/jobs",

@@ -104,6 +104,7 @@ function setup(path: string, pointsHandler: MockHandler, extra: Record<string, M
     "/api/v1/events/points": pointsHandler,
     "/api/v1/events/stats": stats(),
     "/api/v1/events": emptyPage,
+    "/api/v1/plugins/layers": () => envelope([]),
     ...extra,
   });
   const view = renderRoutes([{ path: "/", element: <OverviewPage /> }], path);
@@ -159,6 +160,42 @@ describe("OverviewPage", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("applies a plugin layer's filters and clears them on a second press", async () => {
+    const layer = {
+      plugin: "fixture-plugin",
+      id: "fixture-plugin/severe",
+      title: "FIXTURE severe hazards",
+      description: "FIXTURE layer",
+      categories: ["natural-disaster"],
+      severities: ["severe", "extreme"],
+    };
+    const { pointRequests, router } = setup("/?view=list", points([]), {
+      "/api/v1/plugins/layers": () => envelope([layer]),
+    });
+    const button = await screen.findByRole("button", { name: /FIXTURE severe hazards/ });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(pointRequests().at(-1)?.searchParams.getAll("severity")).toEqual([
+        "severe",
+        "extreme",
+      ]);
+    });
+    expect(pointRequests().at(-1)?.searchParams.getAll("category")).toEqual(["natural-disaster"]);
+    expect(router.state.location.search).toContain("cat=natural-disaster");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button);
+    await waitFor(() => {
+      expect(router.state.location.search).not.toContain("cat=");
+    });
+  });
+
+  it("shows no plugin layers section when no plugin contributes one", async () => {
+    setup("/?view=list", points([]));
+    await screen.findByText("0 events");
+    expect(screen.queryByRole("heading", { name: "Plugin layers" })).not.toBeInTheDocument();
   });
 
   it("opens an event's details when it is selected", async () => {

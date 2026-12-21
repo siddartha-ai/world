@@ -8,7 +8,20 @@ note.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Plugins**: community data providers, classifiers and map layers, loaded
+  only when listed in `PLUGINS_ENABLED`, with manifests, plugin API version
+  checks, declared permissions, per-plugin settings, error isolation,
+  `GET /api/v1/plugins`, a testing kit, an example plugin
+  (`plugins/multilingual-hazards`) and a contributor guide
+  ([docs/plugins](docs/plugins/README.md), ADR-0038). Plugin map layers appear
+  on the Global Overview.
+
+### Changed
+
+- The analysis classification stage is now version `k3` (it records plugin
+  suggestions), so stored records are analysed again once after upgrading.
 
 ## [0.1.0] - 2026-12-20
 

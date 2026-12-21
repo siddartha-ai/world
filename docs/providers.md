@@ -246,6 +246,11 @@ example-alerts = "worldnexus.modules.events.connectors.example_alerts:ExampleAle
 Then run `uv sync` (or rebuild the dev image) so the entry point is
 installed. The provider appears in `GET /api/v1/providers`.
 
+A provider maintained outside this repository ships as a
+[plugin](plugins/README.md) instead: the same class, contributed through the
+`worldnexus.plugins` entry point with a manifest and permissions, and loaded
+only when an operator enables it ([contributor guide](plugins/contributor-guide.md#4-adding-a-data-provider)).
+
 ## 5. Configuration
 
 Providers are **disabled until enabled**. Add your provider's variables to
