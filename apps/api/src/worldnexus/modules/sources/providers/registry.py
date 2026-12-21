@@ -19,6 +19,7 @@ from typing import Any, Final
 
 from worldnexus.modules.sources.providers.base import BaseProvider
 from worldnexus.modules.sources.providers.metadata import ProviderMetadata
+from worldnexus.plugins import PluginHost, get_plugin_host
 
 ENTRY_POINT_GROUP: Final = "worldnexus.providers"
 
@@ -94,9 +95,33 @@ class ProviderRegistry:
         return len(self._providers)
 
 
+def register_plugin_providers(registry: ProviderRegistry, host: PluginHost) -> None:
+    """Add active plugins' providers (ADR-0038), all or nothing per plugin.
+
+    A plugin whose provider fails the registry's checks is rejected as a whole,
+    so it never runs half-registered.
+    """
+    by_plugin: dict[str, list[ProviderClass]] = {}
+    for contribution in host.providers():
+        by_plugin.setdefault(contribution.plugin_id, []).append(contribution.provider)  # type: ignore[arg-type]
+    for plugin_id, providers in by_plugin.items():
+        trial = ProviderRegistry()
+        for existing in registry:
+            trial.register(existing)
+        try:
+            for provider in providers:
+                trial.register(provider)
+        except ProviderRegistrationError as exc:
+            host.reject(plugin_id, f"provider rejected: {exc}")
+            continue
+        for provider in providers:
+            registry.register(provider)
+
+
 @lru_cache
 def get_provider_registry() -> ProviderRegistry:
-    """The process-wide registry, filled from entry points once."""
+    """The process-wide registry: built-in entry points, then enabled plugins' providers."""
     registry = ProviderRegistry()
     registry.load_entry_points()
+    register_plugin_providers(registry, get_plugin_host())
     return registry

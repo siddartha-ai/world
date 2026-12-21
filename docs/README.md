@@ -63,6 +63,7 @@ clients never call third-party sources directly. Details:
 | [Public REST API](api/public-api.md) | Endpoints, rate limits, API keys, event stream, versioning. Interactive docs at `/api/v1/docs` on a running instance |
 | [SDKs and CLI](api/sdks.md) | Python and TypeScript SDKs, the `worldnexus` command |
 | [MCP server](api/mcp.md) | Read-only access for AI assistants |
+| [Plugins](plugins/README.md) and [writing one](plugins/contributor-guide.md) | Community providers, classifiers and map layers |
 
 ## How it works
 

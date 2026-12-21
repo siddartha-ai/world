@@ -44,11 +44,13 @@ from worldnexus.modules.analysis.models import JobStatus
 from worldnexus.modules.analysis.repository import JobRepository
 from worldnexus.modules.analysis.service import retry_job
 from worldnexus.modules.analysis.stages.base import StageContext, StageOutput, StageResult
+from worldnexus.modules.analysis.stages.classification import ClassificationStage
 from worldnexus.modules.events import event_digests
 from worldnexus.modules.events.processing import process_event
 from worldnexus.modules.events.service import record_canonical_event
 from worldnexus.modules.sources.models import Source
 from worldnexus.modules.sources.repository import RecordUpsert, SourceRecordRepository
+from worldnexus.plugins import CategorySuggestion, ClassifierInput, GuardedClassifier
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
@@ -333,6 +335,60 @@ class _Exploding:
         type(self).calls += 1
         msg = "FIXTURE: simulated storage outage"
         raise RuntimeError(msg)
+
+
+class _FloodWords:
+    """FIXTURE plugin classifier: suggests a flood for one Indonesian word."""
+
+    name = "flood-words"
+    version = "1"
+
+    def classify(self, item: ClassifierInput) -> CategorySuggestion | None:
+        if "banjir" not in item.text.lower():
+            return None
+        return CategorySuggestion(
+            category="natural-disaster", subcategory="flood", confidence=0.8, rationale="banjir"
+        )
+
+
+async def test_plugin_classifier_fills_an_empty_classification_in_the_pipeline(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-feed",
+        "fixture-banjir",
+        {"title": "FIXTURE: Banjir melanda desa", "description": "FIXTURE: Warga mengungsi."},
+    )
+    guard = GuardedClassifier("fixture-plugin", "1.0.0", _FloodWords())
+    stages = tuple(
+        ClassificationStage(classifiers=lambda: (guard,)) if s.name == "classification" else s
+        for s in STAGES
+    )
+    async with sessions() as session:
+        from worldnexus.modules.analysis.engine import enqueue_changed_records
+
+        await enqueue_changed_records(session, settings=settings, now=FIXTURE_NOW)
+        [job_id] = await JobRepository(session).claim(
+            limit=1, now=FIXTURE_NOW, worker="t", stale_after=timedelta(minutes=30)
+        )
+        await session.commit()
+    outcome = await process_job(
+        sessions, job_id, settings=settings, llm=None, clock=Clock(), stages=stages
+    )
+    assert outcome.status is JobStatus.SUCCEEDED
+    [(category, subcategory, method, uncertain, confidence, version, details)] = await world.rows(
+        "SELECT category, subcategory, method, uncertain, confidence, classifier_version, details"
+        " FROM analysis_classification"
+    )
+    assert (category, subcategory, method, uncertain) == (
+        "natural-disaster",
+        "flood",
+        "plugin",
+        True,
+    )
+    assert str(confidence) == "0.6000"
+    assert version == "plugin:fixture-plugin@1.0.0/flood-words@1"
+    assert details["plugin_suggestions"][0]["valid"] is True
 
 
 async def test_failures_are_recorded_retried_with_backoff_and_resumed(

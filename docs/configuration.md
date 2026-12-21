@@ -48,6 +48,18 @@ Each provider also accepts `PROVIDER_<SLUG>_TIMEOUT_SECONDS`, `_MAX_RETRIES`,
 background services: `docker compose up -d worker beat`. To fetch right away:
 `make ingest SOURCE=gdelt-events`.
 
+## Plugins
+
+Plugins add providers, classifiers and map layers ([plugins](plugins/README.md)).
+An installed plugin stays off until listed:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PLUGINS_ENABLED` | empty | Comma-separated ids of installed plugins to load |
+| `PLUGIN_<ID>_*` | per plugin | The plugin's own settings, documented in its README |
+
+Check the result on `GET /api/v1/plugins`.
+
 ## Optional language model
 
 The intelligence pipeline and the AI analyst work without any model. To add
