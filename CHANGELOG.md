@@ -17,11 +17,25 @@ note.
   (`plugins/multilingual-hazards`) and a contributor guide
   ([docs/plugins](docs/plugins/README.md), ADR-0038). Plugin map layers appear
   on the Global Overview.
+- **Multilingual intelligence** (ADR-0039,
+  [multilingual.md](docs/architecture/multilingual.md)): optional GDELT
+  Translingual events with their source language
+  (`PROVIDER_GDELT_EVENTS_TRANSLINGUAL`); language identification for stored
+  text; country names matched in Spanish, French, German, Portuguese, Italian
+  and Indonesian; optional English machine translations
+  (`ANALYSIS_LLM_TRANSLATE`) stored apart from the original in
+  `analysis_translation` (migration 0014) and labelled in the evidence panel;
+  `records` in `GET /api/v1/analysis/events/{id}/evidence` and
+  `original_language` in `GET /api/v1/events/{id}`;
+  `make analyze ARGS=evaluate-multilingual`.
 
 ### Changed
 
 - The analysis classification stage is now version `k3` (it records plugin
-  suggestions), so stored records are analysed again once after upgrading.
+  suggestions), normalization `n2` (BCP 47 language tags, `und` when unknown)
+  and the entity rules `r3`, and a `translation` stage (`z1`) was added, so
+  stored records are analysed again once after upgrading. Run
+  `make migrate` for migration 0014.
 
 ## [0.1.0] - 2026-12-20
 

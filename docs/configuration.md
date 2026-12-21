@@ -39,7 +39,7 @@ Every data provider is **off** until enabled. Read the source's terms in
 
 | Variable | Source | Notes |
 |---|---|---|
-| `PROVIDER_GDELT_EVENTS_ENABLED=true` | GDELT 2.0 Event Database | Every 15 minutes, no key |
+| `PROVIDER_GDELT_EVENTS_ENABLED=true` | GDELT 2.0 Event Database | Every 15 minutes, no key; `PROVIDER_GDELT_EVENTS_TRANSLINGUAL=true` adds events coded from non-English news (65 languages) |
 | `PROVIDER_USGS_EARTHQUAKES_ENABLED=true` | USGS earthquake feeds | Every 5 minutes, no key; `PROVIDER_USGS_EARTHQUAKES_FEED` picks the feed |
 | `PROVIDER_OPEN_METEO_ENABLED=true` | Open-Meteo forecasts | Hourly, no key, **non-commercial use only**; `PROVIDER_OPEN_METEO_LOCATIONS` picks places |
 
@@ -71,7 +71,7 @@ one:
 | `ANALYSIS_LLM_MODEL` | The provider's model name |
 | `ANALYSIS_LLM_API_KEY` | The key, if the provider needs one (backend only, never logged) |
 | `ANALYSIS_LLM_BASE_URL` | Required for `openai-compatible` |
-| `ANALYSIS_LLM_ANALYST`, `ANALYSIS_LLM_SUMMARIES`, `ANALYSIS_LLM_EXTRACTION` | Turn on each use separately; each one costs tokens |
+| `ANALYSIS_LLM_ANALYST`, `ANALYSIS_LLM_SUMMARIES`, `ANALYSIS_LLM_EXTRACTION`, `ANALYSIS_LLM_TRANSLATE` | Turn on each use separately; each one costs tokens |
 
 Model answers must cite stored passages, or WorldNexus shows the passages
 instead ([ai-analyst.md](architecture/ai-analyst.md)).

@@ -67,7 +67,9 @@ and retry dead jobs with `make analyze ARGS="retry --dead"`. It needs no
 language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`
 (`ANALYSIS_LLM_EXTRACTION=true` for categories, entities and statements).
 `make analyze ARGS=evaluate` scores extraction on the synthetic evaluation set
-([extraction-evaluation.md](architecture/extraction-evaluation.md)).
+([extraction-evaluation.md](architecture/extraction-evaluation.md)), and
+`make analyze ARGS=evaluate-multilingual` scores language identification and
+country names in other languages ([multilingual.md](architecture/multilingual.md)).
 The AI Intelligence page (`/ai-intelligence`) answers questions from those
 stored passages; without a model it quotes the best matches, and with
 `ANALYSIS_LLM_ANALYST=true` the configured model writes cited answers
@@ -113,7 +115,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
 | `make api-client` | Regenerate the web app's typed API client (`apps/web/src/lib/api/openapi.json` and `schema.d.ts`) and the SDKs' snapshot and TypeScript types (`sdks/openapi.json`, `sdks/typescript/src/schema.ts`) from the backend. Run it after changing an API route or schema |
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=correlations`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=evaluate-multilingual`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`; [public-api.md](api/public-api.md)) |
 | `make test-mcp` / `make lint-mcp` / `make format-mcp` | Test, lint or format the MCP server in `apps/mcp` ([mcp.md](api/mcp.md)); test and lint are part of `make test` and `make lint` |
 | `make audit` | Optional security scans with pinned versions: Bandit, pip-audit, pnpm audit, Gitleaks. Needs internet ([audit-2026-12.md](security/audit-2026-12.md)) |

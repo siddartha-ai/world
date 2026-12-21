@@ -137,7 +137,7 @@ ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or
 	$(COMPOSE) up --detach --wait redis
 	$(API_RUN) python -m worldnexus.ingest $(if $(ARGS),$(ARGS),run $(or $(SOURCE),--all))
 
-analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead", ARGS=evaluate)
+analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead", ARGS=evaluate, ARGS=evaluate-multilingual)
 	$(API_RUN) python -m worldnexus.analyze $(if $(ARGS),$(ARGS),run)
 
 apikey: migrate ## Manage public API keys: make apikey ARGS="create my-app" (or ARGS=list, ARGS="revoke PREFIX")

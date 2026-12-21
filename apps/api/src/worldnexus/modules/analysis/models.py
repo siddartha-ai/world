@@ -443,6 +443,42 @@ class RecordContent(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     )
 
 
+class RecordTranslation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """A machine translation of one record's normalized text (ADR-0039).
+
+    Labelled and kept apart from the original, which it never replaces:
+    evidence and citations always quote ``analysis_record_content``. Rows that
+    failed a check are kept with ``passed`` false, with the checks in ``checks``.
+    """
+
+    __tablename__ = "analysis_translation"
+
+    content_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("analysis_record_content.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    source_language: Mapped[str] = mapped_column(String(35), nullable=False)
+    model_source_language: Mapped[str | None] = mapped_column(String(35))
+    target_language: Mapped[str] = mapped_column(String(35), nullable=False)
+    translated_text: Mapped[str] = mapped_column(Text, nullable=False)
+    method: Mapped[str] = mapped_column(String(32), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    prompt_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Any: TranslationChecks.as_dict() (numbers, length ratio, flags).
+    checks: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+
+    __table_args__ = (
+        UniqueConstraint("content_id", "target_language"),
+        CheckConstraint("method IN ('model')", name="method_known"),
+        CheckConstraint("jsonb_typeof(checks) = 'object'", name="checks_object"),
+        CheckConstraint("btrim(translated_text) <> ''", name="translated_text_not_blank"),
+    )
+
+
 class Classification(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     """The category of one record's content, as the classification stage found it."""
 

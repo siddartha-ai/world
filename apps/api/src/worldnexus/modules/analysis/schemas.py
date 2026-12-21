@@ -157,6 +157,34 @@ class OriginOut(BaseModel):
     source_names: list[str]
 
 
+class TranslationOut(BaseModel):
+    """A machine translation of a record's text (ADR-0039). Never evidence itself."""
+
+    label: Literal["machine_translation"] = "machine_translation"
+    source_language: str
+    target_language: str
+    text: str
+    method: str = Field(description="model")
+    model_name: str
+    prompt_version: str
+    passed_checks: bool = Field(
+        description="False when a number was dropped, the length is implausible or the text"
+        " came back unchanged"
+    )
+    checks: dict[str, Any]  # Any: TranslationChecks as JSON
+    created_at: datetime
+
+
+class RecordTextOut(BaseModel):
+    """The language of a cited record's stored text, and its translations (ADR-0039).
+    Excerpts above are always quoted from the original text, never a translation."""
+
+    source_record_id: uuid.UUID
+    language: str = Field(description="BCP 47 tag identified from the text; und when unknown")
+    language_name: str | None
+    translations: list[TranslationOut]
+
+
 class EventEvidence(BaseModel):
     """Every current claim about an event, with the records behind it (ADR-0027)."""
 
@@ -167,6 +195,11 @@ class EventEvidence(BaseModel):
     )
     reports: int = Field(description="Distinct source records cited as evidence")
     assessed_at: datetime | None
+    records: list[RecordTextOut] = Field(
+        default_factory=list,
+        description="Language of each cited record's original text, with any labelled"
+        " machine translations",
+    )
 
 
 # --- event correlation and knowledge graph (ADR-0028) ---------------------------------

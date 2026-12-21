@@ -22,6 +22,7 @@ import zipfile
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
 
+import pycountry
 from pydantic import BaseModel, ConfigDict, Field
 
 from worldnexus.modules.events.connectors._common import http_url_or_none, origin, record_key
@@ -48,13 +49,40 @@ SLUG: Final = "gdelt-events"
 BUCKET_HOST: Final = "storage.googleapis.com"
 BUCKET_PREFIX: Final = f"https://{BUCKET_HOST}/data.gdeltproject.org/gdeltv2/"
 LASTUPDATE_URL: Final = f"{BUCKET_PREFIX}lastupdate.txt"
+# GDELT Translingual: events coded from non-English news that GDELT machine-translated.
+TRANSLATION_LASTUPDATE_URL: Final = f"{BUCKET_PREFIX}lastupdate-translation.txt"
 INTERVAL: Final = timedelta(minutes=15)
 MAX_UNZIPPED_BYTES: Final = 64 * 1024 * 1024
 MAX_FIELD_LENGTH: Final = 4_096
 
 _LASTUPDATE_LINE: Final = re.compile(
     r"^(?P<size>\d+) (?P<md5>[0-9a-f]{32}) "
-    r"http://data\.gdeltproject\.org/gdeltv2/(?P<name>(?P<ts>\d{14})\.export\.CSV\.zip)$"
+    r"http://data\.gdeltproject\.org/gdeltv2/"
+    r"(?P<name>(?P<ts>\d{14})(?P<stream>\.translation)?\.(?P<kind>export|mentions)\.CSV\.zip)$"
+)
+
+# GDELT 2.0 Mentions table, in order. Only translingual runs read it, for the
+# source article's language (MentionDocTranslationInfo, e.g. "srclc:spa;eng:GT-SPA 1.0").
+MENTION_COLUMNS: Final = (
+    "GLOBALEVENTID",
+    "EventTimeDate",
+    "MentionTimeDate",
+    "MentionType",
+    "MentionSourceName",
+    "MentionIdentifier",
+    "SentenceID",
+    "Actor1CharOffset",
+    "Actor2CharOffset",
+    "ActionCharOffset",
+    "InRawText",
+    "Confidence",
+    "MentionDocLen",
+    "MentionDocTone",
+    "MentionDocTranslationInfo",
+    "Extras",
+)
+_TRANSLATION_INFO: Final = re.compile(
+    r"^srclc:(?P<lang>[a-z]{3});eng:(?P<engine>[A-Za-z0-9 .-]{1,40})$"
 )
 
 # GDELT 2.0 Event Database codebook, export file columns in order.
@@ -150,6 +178,24 @@ class GdeltEventsSettings(ProviderSettings):
     # PROVIDER_GDELT_EVENTS_MAX_FILES_PER_RUN: after a gap (worker down), how
     # many missed 15-minute files one run may fetch to catch up, newest first.
     max_files_per_run: int = Field(default=4, ge=1, le=96)
+    # PROVIDER_GDELT_EVENTS_TRANSLINGUAL: also read GDELT Translingual, events
+    # coded from news in 65 languages that GDELT machine-translated (ADR-0039).
+    translingual: bool = False
+
+
+def source_language(translation_info: str) -> tuple[str, str] | None:
+    """``("es", "GT-SPA 1.0")`` from GDELT's ``srclc:spa;eng:GT-SPA 1.0``; None if absent.
+
+    The ISO 639-3 code becomes a BCP 47 tag (the two-letter code where one exists).
+    """
+    match = _TRANSLATION_INFO.match(translation_info.strip())
+    if match is None:
+        return None
+    code = match["lang"]
+    language = pycountry.languages.get(alpha_3=code)
+    if language is None:
+        return None
+    return getattr(language, "alpha_2", code), match["engine"]
 
 
 class _Row(BaseModel):
@@ -180,6 +226,13 @@ class _Row(BaseModel):
     ActionGeo_FeatureID: str = Field(max_length=64)
     DATEADDED: str = Field(pattern=r"^\d{14}$")
     SOURCEURL: str = Field(max_length=MAX_FIELD_LENGTH)
+    # Present on translingual records only: the mention row's translation info.
+    MentionDocTranslationInfo: str = Field(default="", max_length=100)
+
+
+def _language_name(tag: str) -> str:
+    language = pycountry.languages.get(alpha_2=tag) or pycountry.languages.get(alpha_3=tag)
+    return str(getattr(language, "name", tag)) if language is not None else tag
 
 
 def _timestamp(value: str) -> datetime:
@@ -232,44 +285,72 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         return settings if isinstance(settings, GdeltEventsSettings) else GdeltEventsSettings()
 
     async def fetch(self, window: FetchWindow) -> list[RawRecord]:
-        latest_name, latest_ts, size, md5 = await self._latest_export()
-        files = self._files_to_fetch(latest_ts, window)
-        records: list[RawRecord] = []
-        for stamp in files:
-            name = f"{stamp:%Y%m%d%H%M%S}.export.CSV.zip"
-            is_latest = name == latest_name
-            try:
-                response = await self.http.request("GET", BUCKET_PREFIX + name)
-            except ProviderHTTPError as exc:
-                if exc.status_code == 404 and not is_latest:
-                    # GDELT occasionally skips an interval; an older file may not exist.
-                    self.logger.warning(
-                        "gdelt export file missing",
-                        extra={"fields": {"provider": self.slug, "file": name}},
-                    )
-                    continue
-                raise
-            if is_latest:
-                self._check_integrity(response.content, size, md5)
-            records.extend(self._records(name, response.content))
+        records = await self._fetch_stream(window, translingual=False)
+        if self.settings.translingual:
+            records.extend(await self._fetch_stream(window, translingual=True))
         return records
 
-    async def _latest_export(self) -> tuple[str, datetime, int, str]:
-        response = await self.http.request("GET", LASTUPDATE_URL)
+    async def _fetch_stream(self, window: FetchWindow, *, translingual: bool) -> list[RawRecord]:
+        latest = await self._latest_files(translingual=translingual)
+        latest_ts = latest["export"][1]
+        infix = ".translation" if translingual else ""
+        records: list[RawRecord] = []
+        for stamp in self._files_to_fetch(latest_ts, window):
+            name = f"{stamp:%Y%m%d%H%M%S}{infix}.export.CSV.zip"
+            content = await self._download(name, latest.get("export"))
+            if content is None:
+                continue
+            languages: dict[tuple[str, str], str] = {}
+            if translingual:
+                mentions_name = name.replace(".export.", ".mentions.")
+                mentions = await self._download(mentions_name, latest.get("mentions"))
+                if mentions is not None:
+                    languages = self._translation_info(mentions_name, mentions)
+            records.extend(self._records(name, content, languages, translingual=translingual))
+        return records
+
+    async def _download(
+        self, name: str, latest: tuple[str, datetime, int, str] | None
+    ) -> bytes | None:
+        """A file's bytes; None when an older file is missing (GDELT skips intervals)."""
+        is_latest = latest is not None and latest[0] == name
+        try:
+            response = await self.http.request("GET", BUCKET_PREFIX + name)
+        except ProviderHTTPError as exc:
+            if exc.status_code == 404 and not is_latest:
+                self.logger.warning(
+                    "gdelt file missing", extra={"fields": {"provider": self.slug, "file": name}}
+                )
+                return None
+            raise
+        if latest is not None and is_latest:
+            self._check_integrity(response.content, latest[2], latest[3])
+        return response.content
+
+    async def _latest_files(
+        self, *, translingual: bool
+    ) -> dict[str, tuple[str, datetime, int, str]]:
+        """The newest export (and mentions) file of a stream, as (name, time, size, MD5)."""
+        url = TRANSLATION_LASTUPDATE_URL if translingual else LASTUPDATE_URL
+        listing = url.rsplit("/", 1)[1]
+        response = await self.http.request("GET", url)
         try:
             text = response.content.decode("ascii")
         except UnicodeDecodeError as exc:
-            raise InvalidResponseError(self.slug, "lastupdate.txt is not ASCII text") from exc
+            raise InvalidResponseError(self.slug, f"{listing} is not ASCII text") from exc
+        found: dict[str, tuple[str, datetime, int, str]] = {}
         for line in text.splitlines():
             match = _LASTUPDATE_LINE.match(line.strip())
-            if match:
-                return (
+            if match and bool(match["stream"]) == translingual:
+                found[match["kind"]] = (
                     match["name"],
                     _timestamp(match["ts"]),
                     int(match["size"]),
                     match["md5"],
                 )
-        raise InvalidResponseError(self.slug, "lastupdate.txt lists no export file")
+        if "export" not in found:
+            raise InvalidResponseError(self.slug, f"{listing} lists no export file")
+        return found
 
     def _files_to_fetch(self, latest: datetime, window: FetchWindow) -> list[datetime]:
         """Export timestamps to read: the newest, plus missed ones since ``window.start``."""
@@ -289,8 +370,24 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
                 self.slug, "export file does not match the size and MD5 in lastupdate.txt"
             )
 
-    def _records(self, name: str, content: bytes) -> list[RawRecord]:
-        rows = self._rows(name, content)
+    def _translation_info(self, name: str, content: bytes) -> dict[tuple[str, str], str]:
+        """(event id, article URL) -> MentionDocTranslationInfo, from a mentions file."""
+        found: dict[tuple[str, str], str] = {}
+        for row in self._rows(name, content, MENTION_COLUMNS):
+            info = row["MentionDocTranslationInfo"]
+            if info:
+                found.setdefault((row["GLOBALEVENTID"], row["MentionIdentifier"]), info[:100])
+        return found
+
+    def _records(
+        self,
+        name: str,
+        content: bytes,
+        languages: dict[tuple[str, str], str] | None = None,
+        *,
+        translingual: bool = False,
+    ) -> list[RawRecord]:
+        rows = self._rows(name, content, COLUMNS)
         records: list[RawRecord] = []
         for row in rows:
             event_code = row["EventCode"]
@@ -301,6 +398,10 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             if not row["ActionGeo_Lat"] or not row["ActionGeo_Long"]:
                 continue
             added = row["DATEADDED"]
+            if translingual:
+                # The mention that is the event's own source article carries its language.
+                info = (languages or {}).get((row["GLOBALEVENTID"], row["SOURCEURL"]))
+                row = {**row, "MentionDocTranslationInfo": info or ""}
             records.append(
                 RawRecord(
                     external_id=row["GLOBALEVENTID"],
@@ -311,7 +412,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             )
         return records
 
-    def _rows(self, name: str, content: bytes) -> list[dict[str, str]]:
+    def _rows(self, name: str, content: bytes, columns: tuple[str, ...]) -> list[dict[str, str]]:
         try:
             archive = zipfile.ZipFile(io.BytesIO(content))
         except zipfile.BadZipFile as exc:
@@ -333,16 +434,16 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         rows: list[dict[str, str]] = []
         reader = csv.reader(io.StringIO(text), delimiter="\t", quoting=csv.QUOTE_NONE)
         for line_number, fields in enumerate(reader, start=1):
-            if len(fields) != len(COLUMNS):
+            if len(fields) != len(columns):
                 raise InvalidResponseError(
                     self.slug,
                     f"{expected} line {line_number} has {len(fields)} columns, "
-                    f"expected {len(COLUMNS)}",
+                    f"expected {len(columns)}",
                 )
             rows.append(
                 {
                     column: value[:MAX_FIELD_LENGTH]
-                    for column, value in zip(COLUMNS, fields, strict=True)
+                    for column, value in zip(columns, fields, strict=True)
                 }
             )
         return rows
@@ -363,6 +464,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         except ValueError as exc:
             raise NormalizationError(self.slug, "SQLDATE is not a calendar date") from exc
         actors = [name for name in (row.Actor1Name, row.Actor2Name) if name]
+        translated = source_language(row.MentionDocTranslationInfo)
         now = self.now()
         url = http_url_or_none(row.SOURCEURL)
         description = (
@@ -371,6 +473,12 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             + (f", actors: {' / '.join(actors)}" if actors else "")
             + f". Seen in {row.NumArticles} article(s) from {row.NumSources} source(s)."
             " The date is the day of the event as coded by GDELT."
+            + (
+                f" Coded from a {_language_name(translated[0])}-language article that GDELT"
+                f" machine-translated ({translated[1]}); the article itself is not translated here."
+                if translated
+                else ""
+            )
         )
         attributes: dict[str, Any] = {
             "cameo_event_code": row.EventCode,
@@ -392,6 +500,9 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             "action_geo_feature_id": row.ActionGeo_FeatureID or None,
             "occurred_at_precision": "day",
             "date_added": _timestamp(row.DATEADDED).isoformat(),
+            # Translingual records: the source article's language and GDELT's engine.
+            "source_language": translated[0] if translated else None,
+            "source_translation": f"GDELT {translated[1]}" if translated else None,
         }
         return CanonicalEvent.model_validate(
             {
@@ -425,4 +536,11 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         )
 
 
-__all__ = ["CAMEO_CATEGORIES", "COLUMNS", "GdeltEventsProvider", "GdeltEventsSettings"]
+__all__ = [
+    "CAMEO_CATEGORIES",
+    "COLUMNS",
+    "MENTION_COLUMNS",
+    "GdeltEventsProvider",
+    "GdeltEventsSettings",
+    "source_language",
+]
