@@ -31,6 +31,7 @@ from worldnexus.modules.analysis.models import (
     ProcessingJob,
     Producer,
     RecordContent,
+    RecordTranslation,
     StageRun,
     StageStatus,
     Statement,
@@ -333,6 +334,74 @@ class StageRunRepository(Repository[StageRun]):
             row[0]: (row[1], float(row[2] or 0))
             for row in (await self.session.execute(statement)).all()
         }
+
+
+class TranslationRepository:
+    """Machine translations of record content (ADR-0039). Originals are never touched."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def store(self, *, content_id: uuid.UUID, **values: Any) -> RecordTranslation:
+        """Store (or replace, on a retry) the translation of ``content_id``."""
+        await self.session.execute(
+            delete(RecordTranslation).where(
+                RecordTranslation.content_id == content_id,
+                RecordTranslation.target_language == values["target_language"],
+            )
+        )
+        row = RecordTranslation(content_id=content_id, **values)
+        self.session.add(row)
+        await self.session.flush()
+        return row
+
+    async def reusable(
+        self, *, normalized_hash: str, target_language: str, prompt_version: str, model_name: str
+    ) -> RecordTranslation | None:
+        """A passed translation of exactly the same text by the same model and prompt,
+        so a re-run of the pipeline does not pay for the same translation twice."""
+        statement = (
+            select(RecordTranslation)
+            .join(RecordContent, RecordContent.id == RecordTranslation.content_id)
+            .where(
+                RecordContent.normalized_hash == normalized_hash,
+                RecordTranslation.target_language == target_language,
+                RecordTranslation.prompt_version == prompt_version,
+                RecordTranslation.model_name == model_name,
+                RecordTranslation.passed,
+            )
+            .order_by(RecordTranslation.created_at.desc())
+            .limit(1)
+        )
+        return await self.session.scalar(statement)
+
+    async def for_records(
+        self, source_record_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, tuple[RecordContent, list[RecordTranslation]]]:
+        """The current content of each record with its translations."""
+        if not source_record_ids:
+            return {}
+        contents = (
+            await self.session.scalars(
+                select(RecordContent).where(
+                    RecordContent.source_record_id.in_(list(source_record_ids)),
+                    RecordContent.is_current,
+                )
+            )
+        ).all()
+        found: dict[uuid.UUID, tuple[RecordContent, list[RecordTranslation]]] = {
+            c.source_record_id: (c, []) for c in contents
+        }
+        by_content = {c.id: c.source_record_id for c in contents}
+        if by_content:
+            rows = await self.session.scalars(
+                select(RecordTranslation)
+                .where(RecordTranslation.content_id.in_(list(by_content)))
+                .order_by(RecordTranslation.target_language)
+            )
+            for row in rows:
+                found[by_content[row.content_id]][1].append(row)
+        return found
 
 
 class ContentRepository:

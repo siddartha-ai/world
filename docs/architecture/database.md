@@ -501,6 +501,13 @@ pipeline and never over source or event data:
   (JSONB signals), supporting record ids, rule version, `evaluated_at`,
   `expires_at` (after evaluation), `is_active` with `inactive_reason` when
   switched off; unique per ordered pair and relation type; job `SET NULL`.
+- `analysis_translation` (migration `0014`, ADR-0039): an English machine
+  translation of one content row: identified and model-reported source
+  language, target language, translated text, `method` (`model`), model name,
+  prompt version, `passed` and the reference-free `checks` (JSONB: numbers
+  kept, length ratio, changed, instruction-like), token counts. Unique per
+  content and target language; CASCADE with the content. The content row is
+  never changed by it.
 
 ### scenarios (migration `0011`, ADR-0032)
 

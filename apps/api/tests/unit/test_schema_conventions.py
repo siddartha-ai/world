@@ -41,6 +41,8 @@ ALLOWED_JSONB = {
     ("analysis_extraction_run", "rejected"),
     # The analyst's parsed question, kept for audit (ADR-0026).
     ("analysis_analyst_answer", "interpreted"),
+    # A translation's reference-free checks (ADR-0039).
+    ("analysis_translation", "checks"),
     # A saved scenario's model snapshot, inputs and results, shaped by its model (ADR-0032).
     ("scenarios_scenario", "model_spec"),
     ("scenarios_scenario", "inputs"),
@@ -55,7 +57,7 @@ def _module(table_name: str) -> str:
 
 
 def test_every_table_is_module_prefixed() -> None:
-    assert len(TABLES) == 36
+    assert len(TABLES) == 37
     assert {_module(t.name) for t in TABLES} == set(MODULES)
 
 

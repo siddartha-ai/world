@@ -1831,6 +1831,8 @@ export interface components {
             occurred_at: string;
             /** Occurred Until */
             occurred_until: string | null;
+            /** @description Set when the source reports the event from a non-English report */
+            original_language: components["schemas"]["OriginalLanguageOut"] | null;
             /**
              * Published At
              * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
@@ -1870,6 +1872,11 @@ export interface components {
              * @description Independent origins among the cited records: copies count once
              */
             origins: components["schemas"]["OriginOut"][];
+            /**
+             * Records
+             * @description Language of each cited record's original text, with any labelled machine translations
+             */
+            records?: components["schemas"]["RecordTextOut"][];
             /**
              * Reports
              * @description Distinct source records cited as evidence
@@ -2530,6 +2537,25 @@ export interface components {
             /** Source Record Ids */
             source_record_ids: string[];
         };
+        /**
+         * OriginalLanguageOut
+         * @description The language of the report the source coded the event from, when the source says
+         *     so (GDELT Translingual, ADR-0039). The source's own translation, not WorldNexus's.
+         */
+        OriginalLanguageOut: {
+            /**
+             * Language
+             * @description BCP 47 tag, e.g. 'es'
+             */
+            language: string;
+            /** Language Name */
+            language_name: string | null;
+            /**
+             * Translated By
+             * @description Who machine-translated the report before WorldNexus received it, e.g. 'GDELT GT-SPA 1.0'
+             */
+            translated_by: string | null;
+        };
         /** PageInfo */
         PageInfo: {
             /** Limit */
@@ -2961,6 +2987,27 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /**
+         * RecordTextOut
+         * @description The language of a cited record's stored text, and its translations (ADR-0039).
+         *     Excerpts above are always quoted from the original text, never a translation.
+         */
+        RecordTextOut: {
+            /**
+             * Language
+             * @description BCP 47 tag identified from the text; und when unknown
+             */
+            language: string;
+            /** Language Name */
+            language_name: string | null;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /** Translations */
+            translations: components["schemas"]["TranslationOut"][];
         };
         /** RelatedCountry */
         RelatedCountry: {
@@ -3555,6 +3602,47 @@ export interface components {
             date: string;
             /** Total */
             total: number;
+        };
+        /**
+         * TranslationOut
+         * @description A machine translation of a record's text (ADR-0039). Never evidence itself.
+         */
+        TranslationOut: {
+            /** Checks */
+            checks: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Label
+             * @default machine_translation
+             * @constant
+             */
+            label: "machine_translation";
+            /**
+             * Method
+             * @description model
+             */
+            method: string;
+            /** Model Name */
+            model_name: string;
+            /**
+             * Passed Checks
+             * @description False when a number was dropped, the length is implausible or the text came back unchanged
+             */
+            passed_checks: boolean;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Source Language */
+            source_language: string;
+            /** Target Language */
+            target_language: string;
+            /** Text */
+            text: string;
         };
         /** WeatherDetails */
         WeatherDetails: {

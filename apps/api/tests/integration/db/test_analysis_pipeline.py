@@ -197,7 +197,9 @@ async def test_full_pipeline_stores_every_stage_with_provenance(
     )
     assert len(runs) == 2 * len(STAGES)
     assert {r[0] for r in runs} == {s.name for s in STAGES}
-    assert {r[1] for r in runs} == {"succeeded"}
+    # English text needs no translation; every other stage did its work.
+    assert {r[1] for r in runs if r[0] != "translation"} == {"succeeded"}
+    assert {r[1] for r in runs if r[0] == "translation"} == {"skipped"}
 
     # The original text is kept verbatim beside the normalized text.
     [(fields, normalized, language, current)] = await world.rows(
@@ -1469,3 +1471,121 @@ async def test_impact_graph_expands_events_countries_entities_and_industries(
             assert invalid.status_code == 422, bad
         unknown = await client.get(f"{base}/node", params={"id": "country:XX"})
         assert unknown.status_code == 404
+
+
+# --- multilingual intelligence (ADR-0039) ------------------------------------------
+
+ES_TITLE = "FIXTURE: Inundaciones en el norte de Alemania"
+ES_DESCRIPTION = (
+    "FIXTURE: Las autoridades de Alemania dijeron que 120 personas fueron evacuadas"
+    " el 20 de enero, según la policía."
+)
+ES_TRANSLATION = {
+    "source_language": "es",
+    "translation": "FIXTURE: Floods in northern Germany\n\nFIXTURE: The authorities of Germany"
+    " said that 120 people were evacuated on 20 January, according to the police.",
+}
+
+
+async def test_non_english_text_keeps_its_original_and_gets_a_labelled_translation(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    fields = {"title": ES_TITLE, "description": ES_DESCRIPTION, "mag": 5.1}
+    await world.record("fixture-seismic", "fixture-ml-1", fields)
+    event_id = await world.event("fixture-seismic", "fixture-ml-1", title=ES_TITLE)
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    llm = _CountingLLM(ES_TRANSLATION)
+    report_ = await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=llm)
+    assert dict(report_.outcomes) == {"succeeded": 1}
+    assert [c.purpose for c in llm.calls] == ["translation"]  # nothing else asked the model
+
+    [(content_id, original, normalized, language)] = await world.rows(
+        "SELECT id, original_fields, normalized_text, language FROM analysis_record_content"
+    )
+    assert language == "es"
+    assert {ES_TITLE, ES_DESCRIPTION} <= {f["text"] for f in original}  # never altered
+    assert "Alemania" in normalized and "Germany" not in normalized
+    [(src, model_src, target, text_, model, prompt, passed, checks)] = await world.rows(
+        "SELECT source_language, model_source_language, target_language, translated_text,"
+        " model_name, prompt_version, passed, checks FROM analysis_translation"
+        " WHERE content_id = :id",
+        id=content_id,
+    )
+    assert (src, model_src, target, model, prompt) == (
+        "es",
+        "es",
+        "en",
+        "fixture-analyst",
+        "translate-v1",
+    )
+    assert text_ == ES_TRANSLATION["translation"]
+    assert passed and checks["numbers_preserved"]
+
+    # Entities and passages come from the original text, in its language.
+    countries = await world.rows(
+        "SELECT surface_text, attributes->>'iso_alpha2', attributes->>'match_kind'"
+        " FROM analysis_extracted_entity WHERE entity_type = 'country'"
+    )
+    assert ("Alemania", "DE", "translated_name") in countries
+    passages = await world.rows("SELECT passage FROM analysis_evidence_passage")
+    assert passages and all("Germany" not in p[0] for p in passages)
+
+    # The evidence API labels the translation and keeps quoting the original.
+    async with api_client(create_app(settings)) as client:
+        body = (await client.get(f"/api/v1/analysis/events/{event_id}/evidence")).json()["data"]
+    [record] = body["records"]
+    assert (record["language"], record["language_name"]) == ("es", "Spanish")
+    [translation] = record["translations"]
+    assert translation["label"] == "machine_translation"
+    assert translation["passed_checks"] and translation["model_name"] == "fixture-analyst"
+    excerpts = [e["excerpt"] for c in body["claims"] for e in c["evidence"] if e["excerpt"]]
+    assert all("Germany" not in excerpt for excerpt in excerpts)
+
+    # The same text again reuses the translation instead of paying for it twice.
+    await world.record("fixture-unlinked", "fixture-ml-2", fields)
+    silent = _CountingLLM()
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=silent)
+    assert silent.calls == []
+    assert len(await world.rows("SELECT id FROM analysis_translation")) == 2
+
+
+async def test_translation_that_drops_a_number_is_kept_but_not_passed(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-unlinked", "fixture-ml-3", {"title": ES_TITLE, "description": ES_DESCRIPTION}
+    )
+    wrong = {**ES_TRANSLATION, "translation": "FIXTURE: Floods in Germany. Many people left."}
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=_CountingLLM(wrong))
+    [(passed, checks)] = await world.rows("SELECT passed, checks FROM analysis_translation")
+    assert not passed
+    assert checks["missing_numbers"] == ["120", "20"]
+
+
+async def test_translation_is_off_by_default_and_english_is_never_translated(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-unlinked", "fixture-ml-4", {"title": ES_TITLE, "description": ES_DESCRIPTION}
+    )
+    await world.record(
+        "fixture-unlinked", "fixture-ml-5", {"title": TITLE, "description": DESCRIPTION}
+    )
+    silent = _CountingLLM()
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=silent)
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    await world.record(
+        "fixture-unlinked", "fixture-ml-6", {"title": TITLE, "description": DESCRIPTION}
+    )
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=silent)
+    assert silent.calls == []
+    assert await world.rows("SELECT id FROM analysis_translation") == []
+    reasons = {
+        r[0]
+        for r in await world.rows(
+            "SELECT output->'data'->>'reason' FROM analysis_stage_run WHERE stage = 'translation'"
+        )
+    }
+    assert "machine translation is off (ANALYSIS_LLM_TRANSLATE)" in reasons
+    assert any(r and r.startswith("language en") for r in reasons)

@@ -9,6 +9,8 @@
     python -m worldnexus.analyze retry JOB_ID ...  # retry specific failed or dead jobs
     python -m worldnexus.analyze evaluate          # score the extraction rules on the eval set
     python -m worldnexus.analyze evaluate --model  # ...and the configured model (spends tokens)
+    python -m worldnexus.analyze evaluate-multilingual  # language ID, country names (ADR-0039)
+    python -m worldnexus.analyze evaluate-multilingual --model  # ...and translation (tokens)
     python -m worldnexus.analyze correlations      # re-evaluate expired event correlations
 """
 
@@ -30,6 +32,12 @@ from worldnexus.modules.analysis.assisted import extract
 from worldnexus.modules.analysis.correlation_service import reevaluate_expired
 from worldnexus.modules.analysis.engine import configured_llm
 from worldnexus.modules.analysis.evaluation import evaluate, load_eval_set, report_json
+from worldnexus.modules.analysis.language import identify_language
+from worldnexus.modules.analysis.multilingual_eval import (
+    evaluate_multilingual,
+    load_multilingual_set,
+    multilingual_report_json,
+)
 from worldnexus.modules.analysis.service import (
     JobNotFoundError,
     JobNotRetryableError,
@@ -37,6 +45,7 @@ from worldnexus.modules.analysis.service import (
     retry_dead_jobs,
     retry_job,
 )
+from worldnexus.modules.analysis.translation import Translation, translate
 
 
 async def _run(settings: Settings, limit: int | None, until_empty: bool) -> int:
@@ -106,6 +115,42 @@ async def _evaluate(settings: Settings, dataset: Path, use_model: bool, errors: 
     return 0
 
 
+DEFAULT_MULTILINGUAL_SET = (
+    Path(__file__).resolve().parents[2] / "tests/fixtures/multilingual_eval/cases.json"
+)
+
+
+async def _evaluate_multilingual(
+    settings: Settings, dataset: Path, use_model: bool, errors: bool
+) -> int:
+    eval_set = load_multilingual_set(dataset)
+    print(
+        multilingual_report_json(
+            await evaluate_multilingual(eval_set, name="rule"), with_errors=errors
+        )
+    )
+    if not use_model:
+        return 0
+    llm, problem = configured_llm(settings)
+    if llm is None:
+        print(f"no model configured: {problem or 'ANALYSIS_LLM_PROVIDER=none'}", file=sys.stderr)
+        return 1
+    model = llm
+
+    async def translator(text: str, language: str) -> Translation:
+        latin = identify_language(text).script == "Latn"
+        return await translate(text, language=language, latin_source=latin, llm=model)
+
+    model_report = await evaluate_multilingual(
+        eval_set,
+        name=f"model:{llm.kind}:{llm.model}",
+        translator=translator,
+        translator_name=f"{llm.kind}:{llm.model}",
+    )
+    print(multilingual_report_json(model_report, with_errors=errors))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m worldnexus.analyze", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -125,12 +170,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     evaluate_.add_argument("--dataset", type=Path, default=DEFAULT_EVAL_SET)
     evaluate_.add_argument("--model", action="store_true", help="also score the configured model")
     evaluate_.add_argument("--no-errors", action="store_true", help="omit per-case errors")
+    multilingual = commands.add_parser(
+        "evaluate-multilingual",
+        help="measure language identification, country names and translation (ADR-0039)",
+    )
+    multilingual.add_argument("--dataset", type=Path, default=DEFAULT_MULTILINGUAL_SET)
+    multilingual.add_argument(
+        "--model", action="store_true", help="also translate with the configured model"
+    )
+    multilingual.add_argument("--no-errors", action="store_true", help="omit per-case errors")
     args = parser.parse_args(argv)
 
     settings = get_settings()
     configure_logging(settings.log_level)
     if args.command == "evaluate":
         return asyncio.run(_evaluate(settings, args.dataset, args.model, not args.no_errors))
+    if args.command == "evaluate-multilingual":
+        return asyncio.run(
+            _evaluate_multilingual(settings, args.dataset, args.model, not args.no_errors)
+        )
     if args.command == "run":
         return asyncio.run(_run(settings, args.limit, args.until_empty))
     if args.command == "retry":

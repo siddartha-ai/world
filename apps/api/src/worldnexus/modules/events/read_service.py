@@ -6,13 +6,15 @@ from the ``sources`` and ``geo`` modules' public interfaces.
 
 import base64
 import binascii
+import re
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Final
 
+import pycountry
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
@@ -35,6 +37,7 @@ from worldnexus.modules.events.read_schemas import (
     EventStats,
     EventSummary,
     LocationOut,
+    OriginalLanguageOut,
     PageInfo,
     PointCollection,
     PointFeature,
@@ -402,6 +405,7 @@ async def get_event(session: AsyncSession, event_id: uuid.UUID) -> EventDetail:
             )
             for e in sorted(event.evidence, key=lambda e: e.created_at)
         ],
+        original_language=original_language(event.attributes),
         source_records=[
             SourceRecordOut(
                 role=link.role,
@@ -415,6 +419,27 @@ async def get_event(session: AsyncSession, event_id: uuid.UUID) -> EventDetail:
             for link in links
             if (p := provenance.get(link.source_record_id)) is not None
         ],
+    )
+
+
+_LANGUAGE_TAG = re.compile(r"^[a-z]{2,3}$")
+
+
+def original_language(attributes: Mapping[str, object]) -> OriginalLanguageOut | None:
+    """The source-reported language of the coded report, from the event's attributes."""
+    tag = attributes.get("source_language")
+    if not isinstance(tag, str) or not _LANGUAGE_TAG.match(tag):
+        return None
+    found = (
+        pycountry.languages.get(alpha_2=tag)
+        if len(tag) == 2
+        else pycountry.languages.get(alpha_3=tag)
+    )
+    translated_by = attributes.get("source_translation")
+    return OriginalLanguageOut(
+        language=tag,
+        language_name=str(found.name) if found is not None else None,
+        translated_by=translated_by[:100] if isinstance(translated_by, str) else None,
     )
 
 

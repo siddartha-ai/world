@@ -112,6 +112,11 @@ class Settings(BaseSettings):
         default=False,
         description="Let the AI analyst ask the model (costs tokens per question).",
     )
+    analysis_llm_translate: bool = Field(
+        default=False,
+        description="Let the translation stage ask the model for English translations of"
+        " non-English text (costs tokens per record; ADR-0039).",
+    )
     # Questions per client IP per minute for POST /api/v1/analysis/ask; 0 turns the limit off.
     analyst_rate_limit_per_minute: int = Field(default=20, ge=0, le=10_000)
     # Saved scenarios per client IP per minute for POST /api/v1/scenarios; 0 turns it off.

@@ -1,0 +1,3 @@
+48505 ff9150d3767104d6904c77026771178a http://data.gdeltproject.org/gdeltv2/20261221070000.translation.export.CSV.zip
+47505 b25390059716a21dcbc96a3940d10abe http://data.gdeltproject.org/gdeltv2/20261221070000.translation.mentions.CSV.zip
+6782461 6b5acfdefc426bdcead609385a5d4b9e http://data.gdeltproject.org/gdeltv2/20261221070000.translation.gkg.csv.zip

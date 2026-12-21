@@ -75,6 +75,7 @@ clients never call third-party sources directly. Details:
 | [Enrichment](architecture/enrichment.md) | Geocoding, countries, deduplication |
 | [Intelligence pipeline](architecture/intelligence-pipeline.md) | Classification, entities, evidence, summaries |
 | [Extraction evaluation](architecture/extraction-evaluation.md) | How extraction quality is measured |
+| [Multilingual intelligence](architecture/multilingual.md) | Language identification, country names in other languages, labelled translations |
 | [AI analyst](architecture/ai-analyst.md) | Grounded answers with citations |
 | [Evidence verification](architecture/evidence-verification.md) | Claims, corroboration, labels |
 | [Event correlation](architecture/event-correlation.md) | Relationships between events |
