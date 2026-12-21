@@ -2604,6 +2604,17 @@
             ],
             "title": "Occurred Until"
           },
+          "original_language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OriginalLanguageOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when the source reports the event from a non-English report"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -2688,7 +2699,8 @@
           "confidence",
           "locations",
           "evidence",
-          "source_records"
+          "source_records",
+          "original_language"
         ],
         "title": "EventDetail",
         "type": "object"
@@ -2726,6 +2738,14 @@
               "$ref": "#/components/schemas/OriginOut"
             },
             "title": "Origins",
+            "type": "array"
+          },
+          "records": {
+            "description": "Language of each cited record's original text, with any labelled machine translations",
+            "items": {
+              "$ref": "#/components/schemas/RecordTextOut"
+            },
+            "title": "Records",
             "type": "array"
           },
           "reports": {
@@ -4436,6 +4456,46 @@
         "title": "OriginOut",
         "type": "object"
       },
+      "OriginalLanguageOut": {
+        "description": "The language of the report the source coded the event from, when the source says\nso (GDELT Translingual, ADR-0039). The source's own translation, not WorldNexus's.",
+        "properties": {
+          "language": {
+            "description": "BCP 47 tag, e.g. 'es'",
+            "title": "Language",
+            "type": "string"
+          },
+          "language_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Name"
+          },
+          "translated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who machine-translated the report before WorldNexus received it, e.g. 'GDELT GT-SPA 1.0'",
+            "title": "Translated By"
+          }
+        },
+        "required": [
+          "language",
+          "language_name",
+          "translated_by"
+        ],
+        "title": "OriginalLanguageOut",
+        "type": "object"
+      },
       "PageInfo": {
         "properties": {
           "limit": {
@@ -5479,6 +5539,47 @@
           "checks"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "RecordTextOut": {
+        "description": "The language of a cited record's stored text, and its translations (ADR-0039).\nExcerpts above are always quoted from the original text, never a translation.",
+        "properties": {
+          "language": {
+            "description": "BCP 47 tag identified from the text; und when unknown",
+            "title": "Language",
+            "type": "string"
+          },
+          "language_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Name"
+          },
+          "source_record_id": {
+            "format": "uuid",
+            "title": "Source Record Id",
+            "type": "string"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "title": "Translations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_record_id",
+          "language",
+          "language_name",
+          "translations"
+        ],
+        "title": "RecordTextOut",
         "type": "object"
       },
       "RelatedCountry": {
@@ -6840,6 +6941,70 @@
           "by_category"
         ],
         "title": "TimelineDay",
+        "type": "object"
+      },
+      "TranslationOut": {
+        "description": "A machine translation of a record's text (ADR-0039). Never evidence itself.",
+        "properties": {
+          "checks": {
+            "additionalProperties": true,
+            "title": "Checks",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "label": {
+            "const": "machine_translation",
+            "default": "machine_translation",
+            "title": "Label",
+            "type": "string"
+          },
+          "method": {
+            "description": "model",
+            "title": "Method",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "passed_checks": {
+            "description": "False when a number was dropped, the length is implausible or the text came back unchanged",
+            "title": "Passed Checks",
+            "type": "boolean"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "source_language": {
+            "title": "Source Language",
+            "type": "string"
+          },
+          "target_language": {
+            "title": "Target Language",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_language",
+          "target_language",
+          "text",
+          "method",
+          "model_name",
+          "prompt_version",
+          "passed_checks",
+          "checks",
+          "created_at"
+        ],
+        "title": "TranslationOut",
         "type": "object"
       },
       "WeatherDetails": {

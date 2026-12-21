@@ -46,15 +46,6 @@ _INSTRUCTION_LIKE = re.compile(
     re.IGNORECASE,
 )
 
-_ENGLISH_HINTS: Final = frozenset(
-    {
-        "the", "a", "an", "of", "in", "on", "at", "to", "for", "and", "or", "is", "are",
-        "was", "were", "has", "have", "had", "by", "with", "from", "this", "that", "near",
-        "after", "before", "said", "says",
-    }
-)  # fmt: skip
-_WORD = re.compile(r"[A-Za-z]+")
-
 
 def normalize_text(value: str) -> str:
     """HTML entities decoded and tags removed, NFKC, control and invisible characters
@@ -70,25 +61,6 @@ def normalize_text(value: str) -> str:
 
 def sha256_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
-
-
-def detect_language(text: str) -> str:
-    """``en`` when the text is mostly English function words, else ``und`` (undetermined).
-
-    Deliberately crude: the pipeline only needs to know whether its English
-    rules apply. Short texts (titles) count as English when most words are ASCII.
-    """
-    words = [w.lower() for w in _WORD.findall(text)]
-    if not words:
-        return "und"
-    letters = sum(len(w) for w in words)
-    non_space = sum(1 for c in text if not c.isspace())
-    if non_space == 0 or letters / non_space < 0.6:
-        return "und"
-    if len(words) < 12:
-        return "en"
-    hits = sum(1 for w in words if w in _ENGLISH_HINTS)
-    return "en" if hits / len(words) >= 0.08 else "und"
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,7 +153,6 @@ __all__ = [
     "MAX_FIELD_CHARS",
     "MAX_PASSAGE_CHARS",
     "Span",
-    "detect_language",
     "normalize_text",
     "passages",
     "safety_flags",

@@ -58,6 +58,8 @@ EXPECTED_TABLES = {
     "scenarios_scenario",
     # Public API keys (0012, ADR-0034).
     "identity_api_key",
+    # Machine translations (0014, ADR-0039).
+    "analysis_translation",
 }
 
 
@@ -77,6 +79,7 @@ def test_history_is_linear() -> None:
     script = ScriptDirectory.from_config(alembic_config("postgresql+psycopg://unused/unused"))
     assert len(script.get_heads()) == 1
     assert [rev.revision for rev in script.walk_revisions()] == [
+        "0014",
         "0013",
         "0012",
         "0011",
@@ -105,7 +108,7 @@ def test_upgrade_creates_the_schema_on_a_clean_database(
     assert _tables(engine) == set(metadata.tables)
     with engine.connect() as connection:
         assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == (
-            "0013"
+            "0014"
         )
         column_type = connection.execute(
             text(

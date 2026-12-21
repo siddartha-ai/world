@@ -4,6 +4,8 @@ import { api, unwrap, type Schemas } from "@/lib/api";
 export type EventEvidence = Schemas["EventEvidence"];
 export type EvidenceClaim = Schemas["ClaimOut"];
 export type EvidenceItem = Schemas["EvidenceOut"];
+export type RecordText = Schemas["RecordTextOut"];
+export type RecordTranslation = Schemas["TranslationOut"];
 
 export const evidenceKeys = {
   event: (eventId: string) => ["analysis", "evidence", eventId] as const,

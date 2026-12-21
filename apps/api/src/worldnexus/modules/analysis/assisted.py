@@ -226,6 +226,7 @@ def extract_by_rules(
     source_persons: tuple[str, ...] = (),
     source_places: tuple[str, ...] = (),
     fallback_reason: str | None = None,
+    language: str | None = None,
 ) -> Extraction:
     """The deterministic extraction of ``text``. Same input, same output."""
     rules = classify_rules.classify_by_rules(text)
@@ -236,6 +237,7 @@ def extract_by_rules(
             source_organizations=source_organizations,
             source_persons=source_persons,
             source_places=source_places,
+            language=language,
         )
     ]
     when_text, when, precision, when_uncertain = _event_time(
@@ -565,6 +567,7 @@ async def extract(
     source_organizations: tuple[str, ...] = (),
     source_persons: tuple[str, ...] = (),
     source_places: tuple[str, ...] = (),
+    language: str | None = None,
 ) -> Extraction:
     """The model's verified extraction of ``text``, or the rules' when no model is
     configured or it fails (the reason is kept in ``fallback_reason``)."""
@@ -592,6 +595,7 @@ async def extract(
         source_persons=source_persons,
         source_places=source_places,
         fallback_reason=reason,
+        language=language,
     )
 
 

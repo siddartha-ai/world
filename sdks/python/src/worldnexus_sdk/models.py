@@ -82,6 +82,8 @@ class EventDetail(Event):
     locations: list[dict[str, Any]]
     evidence: list[dict[str, Any]]
     source_records: list[dict[str, Any]]
+    # The language of the report the source coded the event from (ADR-0039).
+    original_language: dict[str, Any] | None = None
 
 
 class EarthquakeDetails(Model):

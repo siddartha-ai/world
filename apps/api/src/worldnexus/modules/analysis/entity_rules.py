@@ -1,6 +1,7 @@
 """Deterministic named-entity extraction for English text. Pure functions.
 
-Finds countries (ISO 3166 names, via ``geo``), organizations and companies
+Finds countries (ISO 3166 names, via ``geo``; also in the text's own language
+when it is one of ``geo.TRANSLATED_NAME_LANGUAGES``, ADR-0039), organizations and companies
 (capitalized names with an organization word or a company suffix), people
 (capitalized names after a title such as "President"), places (capitalized
 names after "in"/"near", uncertain), industries (keyword lexicon) and explicit
@@ -22,7 +23,7 @@ from typing import Final
 
 from worldnexus.modules.geo import countries_in_text, country_name, normalize_country
 
-RULES_VERSION: Final = "r2"
+RULES_VERSION: Final = "r3"
 
 ENTITY_TYPES: Final = (
     "country",
@@ -192,11 +193,11 @@ def _find(text: str, needle: str) -> tuple[int, int] | None:
     return (match.start(), match.end()) if match else None
 
 
-def _countries(text: str) -> list[Mention]:
+def _countries(text: str, language: str | None = None) -> list[Mention]:
     found: list[Mention] = []
     seen: set[tuple[str, int]] = set()
-    for match in countries_in_text(text):
-        span = _find(text, match.matched)
+    for match in countries_in_text(text, language=language):
+        span = (match.start, match.end) if match.start is not None and match.end else None
         key = (match.alpha2, span[0] if span else -1)
         if key in seen:
             continue
@@ -399,14 +400,19 @@ def extract_entities(
     source_organizations: Iterable[str] = (),
     source_persons: Iterable[str] = (),
     source_places: Iterable[str] = (),
+    language: str | None = None,
 ) -> list[Mention]:
-    """Entities in ``text`` plus those the source supplied, deduplicated, in text order."""
+    """Entities in ``text`` plus those the source supplied, deduplicated, in text order.
+
+    ``language`` is the text's identified language (BCP 47); country names are
+    also matched in it when ``geo`` has that language's names.
+    """
     mentions: list[Mention] = []
     mentions += _dates(text)
     mentions += _regex_mentions(text, _COMPANY, "company", "0.8000", uncertain=False)
     mentions += _regex_mentions(text, _PERSON, "person", "0.8500", uncertain=False)
     mentions += _regex_mentions(text, _ORG, "organization", "0.7500", uncertain=False)
-    mentions += _countries(text)
+    mentions += _countries(text, language)
     for place in _regex_mentions(text, _PLACE, "location", "0.5000", uncertain=True):
         if normalize_country(place.text) is None:  # countries are reported as countries
             mentions.append(place)

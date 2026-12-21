@@ -108,15 +108,20 @@ GET /api/v1/analysis/events/{event_id}/evidence
 Returns `claims` (disputed first, then source-reported, AI, template), each
 with `evidence` (stance, label, source, excerpt, dates, origin, quality,
 flags) and up to 20 `history` entries; `origins` (independent origins among
-cited records), `reports` (distinct records) and `assessed_at`. 404
-`event_not_found` for an unknown event.
+cited records), `reports` (distinct records), `assessed_at`, and `records`:
+each cited record's identified language with any machine translations,
+labelled `machine_translation` ([multilingual.md](multilingual.md)). Excerpts
+are always quoted from the original text. 404 `event_not_found` for an
+unknown event.
 
 ## Frontend
 
 `EvidencePanel` (and `EvidenceDrawer`, a button that opens it) from
 `@/features/evidence`. The AI analyst page shows an **Evidence** button on
 every cited source that belongs to an event. Text from sources is rendered as
-text; only `http(s)` links are shown.
+text; only `http(s)` links are shown. Excerpts carry their language (`lang`
+attribute, "Original in Spanish"); machine translations are shown collapsed
+under the excerpt, labelled with the model, never in its place.
 
 ## Tests
 

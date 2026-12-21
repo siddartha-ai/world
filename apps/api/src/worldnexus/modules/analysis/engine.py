@@ -58,6 +58,7 @@ from worldnexus.modules.analysis.stages.interpretation import InterpretationStag
 from worldnexus.modules.analysis.stages.normalization import NormalizationStage
 from worldnexus.modules.analysis.stages.relationships import RelationshipStage
 from worldnexus.modules.analysis.stages.summaries import SummaryStage
+from worldnexus.modules.analysis.stages.translation import TranslationStage
 from worldnexus.modules.analysis.stages.verification import VerificationStage
 from worldnexus.modules.events import event_digests_for_records
 from worldnexus.modules.sources import record_snapshots, record_versions_changed_since
@@ -67,6 +68,7 @@ logger = logging.getLogger(__name__)
 STAGES: Final[tuple[Stage, ...]] = (
     ExtractionStage(),
     NormalizationStage(),
+    TranslationStage(),
     InterpretationStage(),
     ClassificationStage(),
     EntityStage(),
