@@ -79,6 +79,7 @@ clients never call third-party sources directly. Details:
 | [AI analyst](architecture/ai-analyst.md) | Grounded answers with citations |
 | [Evidence verification](architecture/evidence-verification.md) | Claims, corroboration, labels |
 | [Event correlation](architecture/event-correlation.md) | Relationships between events |
+| [Briefings](architecture/briefings.md) | Notable events of a period, how they are chosen |
 | [Country profiles](architecture/country-profiles.md) | Sourced country intelligence |
 | [Impact graph](architecture/impact-graph.md) | Events, countries, organizations and industries |
 | [Scenario Lab](architecture/scenario-lab.md) | Deterministic what-if models |

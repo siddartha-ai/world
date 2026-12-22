@@ -108,6 +108,12 @@ REQUESTS: list[tuple[str, str, dict[str, str]]] = [
     ("country activity (30d)", "/api/v1/countries/activity", {}),
     ("country profile FR (30d)", "/api/v1/countries/FR/profile", {}),
     ("news feed", "/api/v1/news", {}),
+    ("briefing (24h)", "/api/v1/analysis/briefing", {}),
+    (
+        "briefing (30d)",
+        "/api/v1/analysis/briefing",
+        {"start": (NOW - timedelta(days=30)).isoformat()},
+    ),
 ]
 
 

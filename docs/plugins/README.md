@@ -1,6 +1,6 @@
 # Plugins
 
-Plugins add data providers, event classifiers and map layers to WorldNexus
+Plugins add data providers, event classifiers, map layers and briefing tools to WorldNexus
 without changing WorldNexus itself. This page is for operators: how plugins
 work, what they may do and how to run them. To write one, read the
 [contributor guide](contributor-guide.md). The design is
@@ -13,8 +13,9 @@ work, what they may do and how to run them. To write one, read the
 | Data provider | A `BaseProvider` class ([providers.md](../providers.md)) that fetches and normalizes records from a documented source | `ingest_events` and `network` (with the hosts it calls) |
 | Classifier | A pure function that reads a record's normalized text and may suggest a taxonomy category | `classify_text` |
 | Map layer | A named filter (categories and severities) shown on the Global Overview | `define_layers` |
+| Briefing tool | A pure function that reads the events of an [intelligence briefing](../architecture/briefings.md) and may report findings about them (plugin API 1.1) | `analyze_events` |
 
-Plugin API version 1 has nothing else. In particular plugins cannot add API
+Plugin API version 1.1 has nothing else. In particular plugins cannot add API
 routes, read the application's settings, open database sessions, see other
 plugins' or providers' credentials, or call admin operations. No permission
 exists for those, so a plugin cannot ask for them.
@@ -63,7 +64,7 @@ plugin only:
 
 1. it imports, and is a `Plugin` whose manifest id equals its entry-point name;
 2. its manifest's `api_version` is compatible: same major version as this
-   server's plugin API (`plugin_api_version` in the response, now **1.0**)
+   server's plugin API (`plugin_api_version` in the response, now **1.1**)
    and a minor version no newer;
 3. its `PLUGIN_<ID>_*` settings are valid (the reason names fields, never
    values);
@@ -91,6 +92,13 @@ plugin only:
   sets the overview's category and severity filters (press again to clear).
   Layers that name an unknown category are left out.
 
+- **Briefing tools** run each time a briefing is built, on up to 50 of its
+  events. They see only facts the public API also serves. Each finding must
+  name the events it rests on; findings are shown under "From plugins" with
+  the plugin's id. A tool that raises, answers in the wrong shape, cites an
+  event it was not given or takes longer than a second adds nothing, and five
+  failures in a row switch it off until the process restarts.
+
 Enabling or changing a classifier does not re-run analysis that already
 finished; new and changed records use it.
 
@@ -112,4 +120,4 @@ dependency:
 
 [`plugins/multilingual-hazards`](../../plugins/multilingual-hazards/README.md)
 suggests natural-disaster subcategories for text in six languages and adds a
-"Severe natural disasters" layer. `make test-plugins` runs its tests.
+"Severe natural disasters" layer and a "Repeated hazards" briefing tool. `make test-plugins` runs its tests.

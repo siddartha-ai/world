@@ -167,6 +167,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analysis/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Intelligence briefing
+         * @description Counts for the window and its notable events, one per group of reports, each with
+         *     its stored summary and sources. Ordered by severity, number of reports and time;
+         *     ``method`` and ``limitations`` say what that does and does not mean. ``findings``
+         *     come from enabled plugins. No language model is called.
+         */
+        get: operations["briefing_api_v1_analysis_briefing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analysis/events/{event_id}/correlations": {
         parameters: {
             query?: never;
@@ -1011,6 +1034,11 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[Briefing] */
+        ApiResponse_Briefing_: {
+            data: components["schemas"]["Briefing"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[CountryOut] */
         ApiResponse_CountryOut_: {
             data: components["schemas"]["CountryOut"];
@@ -1251,6 +1279,125 @@ export interface components {
             kind: components["schemas"]["AuthKind"];
             /** Required */
             required: boolean;
+        };
+        /**
+         * Briefing
+         * @description Notable events of a window, from stored rows only.
+         */
+        Briefing: {
+            /** Events */
+            events: components["schemas"]["BriefingEvent"][];
+            /**
+             * Findings
+             * @description From plugin tools (docs/plugins); empty without one
+             */
+            findings: components["schemas"]["BriefingFinding"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Method
+             * @description How events were chosen and ordered
+             */
+            method: string;
+            /**
+             * Overview
+             * @description Sentences restating the window's counts
+             */
+            overview: string[];
+            /** Total Events */
+            total_events: number;
+            /**
+             * Window End
+             * Format: date-time
+             */
+            window_end: string;
+            /**
+             * Window Start
+             * Format: date-time
+             */
+            window_start: string;
+        };
+        /** BriefingEvent */
+        BriefingEvent: {
+            /** Category */
+            category: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Place Name */
+            place_name: string | null;
+            /**
+             * Reason
+             * @description The stored facts that decided the event's position
+             */
+            reason: string;
+            /**
+             * Report Count
+             * @description Reports deduplication grouped as this event, itself included
+             */
+            report_count: number;
+            /** Severity Level */
+            severity_level: string;
+            /** Sources */
+            sources: components["schemas"]["SourceAttribution"][];
+            /** Subcategory */
+            subcategory: string | null;
+            /** @description Null until the analysis pipeline has processed the event */
+            summary: components["schemas"]["BriefingSummary"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * BriefingFinding
+         * @description An observation by an enabled plugin's tool, not by WorldNexus or a source.
+         */
+        BriefingFinding: {
+            /**
+             * Event Ids
+             * @description The events it rests on
+             */
+            event_ids: string[];
+            /** Plugin */
+            plugin: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+            /**
+             * Tool
+             * @description The tool's name, unique within its plugin
+             */
+            tool: string;
+        };
+        /**
+         * BriefingSummary
+         * @description The event's stored summary. ``rule``: filled from stored fields; ``ai``: written by
+         *     the configured model from cited passages.
+         */
+        BriefingSummary: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Model Name */
+            model_name: string | null;
+            /** Producer */
+            producer: string;
+            /** Text */
+            text: string;
         };
         /** CaseResult */
         CaseResult: {
@@ -2837,6 +2984,11 @@ export interface components {
              * @description active | disabled | failed | missing
              */
             state: string;
+            /**
+             * Tools
+             * @description Briefing tools it contributes
+             */
+            tools: string[];
             /** Version */
             version: string | null;
         };
@@ -4262,6 +4414,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Answer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    briefing_api_v1_analysis_briefing_get: {
+        parameters: {
+            query?: {
+                /** @description Category or subcategory slug; repeat for several */
+                category?: string[] | null;
+                /** @description ISO 3166-1 alpha-2 code; repeat for several */
+                country?: string[] | null;
+                /** @description Severity level; repeat for several */
+                severity?: components["schemas"]["SeverityLevel"][] | null;
+                /** @description Occurred at or after (default: 24 hours before the end) */
+                start?: string | null;
+                /** @description Occurred before (default: now) */
+                end?: string | null;
+                /** @description min_lon,min_lat,max_lon,max_lat (WGS 84) */
+                bbox?: string | null;
+                /** @description Events to list */
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Briefing_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

@@ -56,7 +56,7 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
 | `GET /countries/activity` | Countries with recent events |
 | `GET /providers` | Registered data sources (providers) with attribution, terms, configuration and health |
 | `GET /stream/events` | Newly stored events as server-sent events |
-| `GET /analysis/...`, `POST /analysis/ask` | Evidence, correlations, impact graph, grounded Q&A |
+| `GET /analysis/...`, `POST /analysis/ask` | Intelligence briefing (`/analysis/briefing`), evidence, correlations, impact graph, grounded Q&A |
 | `GET /scenarios/...`, `POST /scenarios/run` | Hypothetical scenario models (never forecasts) |
 | `GET /risk/countries/{code}`, `GET /risk/overview` | Descriptive risk indicators per country and category (`window_days` 7 or 30; never forecasts, [risk-intelligence.md](../architecture/risk-intelligence.md)) |
 

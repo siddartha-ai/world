@@ -533,6 +533,23 @@ async def event_stats(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class NotableEvent:
+    event_id: uuid.UUID
+    report_count: int
+
+
+async def notable_events(
+    session: AsyncSession, filters: EventFilters, *, limit: int
+) -> list[NotableEvent]:
+    """One event per group of reports, most severe first, then most reported, then
+    newest. An ordering of stored facts, not a score."""
+    rows = await EventReadRepository(session).notable(
+        await resolve_query(session, filters), limit=limit
+    )
+    return [NotableEvent(event_id=event_id, report_count=n) for event_id, n in rows]
+
+
 async def related_events(session: AsyncSession, event_id: uuid.UUID) -> RelatedEvents:
     """Other reports deduplication grouped with this event."""
     repository = EventReadRepository(session)

@@ -10,6 +10,7 @@ from worldnexus.api.responses import PROBLEM_RESPONSES
 from worldnexus.api.v1 import health, plugins, usage, workers
 from worldnexus.modules.analysis import (
     analyst_router,
+    briefing_router,
     correlation_router,
     country_router,
     evidence_router,
@@ -37,6 +38,7 @@ limited.include_router(usage.router)
 limited.include_router(workers.router)
 limited.include_router(plugins.router)
 limited.include_router(analyst_router.router)
+limited.include_router(briefing_router.router)
 limited.include_router(evidence_router.router)
 limited.include_router(correlation_router.router)
 limited.include_router(country_router.router)

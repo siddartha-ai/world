@@ -281,6 +281,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_Briefing_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Briefing"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[Briefing]",
+        "type": "object"
+      },
       "ApiResponse_CountryOut_": {
         "properties": {
           "data": {
@@ -1027,6 +1043,246 @@
           "credentials_configured"
         ],
         "title": "AuthOut",
+        "type": "object"
+      },
+      "Briefing": {
+        "description": "Notable events of a window, from stored rows only.",
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "findings": {
+            "description": "From plugin tools (docs/plugins); empty without one",
+            "items": {
+              "$ref": "#/components/schemas/BriefingFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method": {
+            "description": "How events were chosen and ordered",
+            "title": "Method",
+            "type": "string"
+          },
+          "overview": {
+            "description": "Sentences restating the window's counts",
+            "items": {
+              "type": "string"
+            },
+            "title": "Overview",
+            "type": "array"
+          },
+          "total_events": {
+            "title": "Total Events",
+            "type": "integer"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "window_start",
+          "window_end",
+          "total_events",
+          "overview",
+          "events",
+          "findings",
+          "method",
+          "limitations"
+        ],
+        "title": "Briefing",
+        "type": "object"
+      },
+      "BriefingEvent": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "event_id": {
+            "format": "uuid",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "place_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Name"
+          },
+          "reason": {
+            "description": "The stored facts that decided the event's position",
+            "title": "Reason",
+            "type": "string"
+          },
+          "report_count": {
+            "description": "Reports deduplication grouped as this event, itself included",
+            "title": "Report Count",
+            "type": "integer"
+          },
+          "severity_level": {
+            "title": "Severity Level",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceAttribution"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "subcategory": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subcategory"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BriefingSummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until the analysis pipeline has processed the event"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "title",
+          "category",
+          "subcategory",
+          "severity_level",
+          "occurred_at",
+          "place_name",
+          "report_count",
+          "reason",
+          "summary",
+          "sources"
+        ],
+        "title": "BriefingEvent",
+        "type": "object"
+      },
+      "BriefingFinding": {
+        "description": "An observation by an enabled plugin's tool, not by WorldNexus or a source.",
+        "properties": {
+          "event_ids": {
+            "description": "The events it rests on",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "plugin": {
+            "title": "Plugin",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "tool": {
+            "description": "The tool's name, unique within its plugin",
+            "title": "Tool",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plugin",
+          "tool",
+          "title",
+          "text",
+          "event_ids"
+        ],
+        "title": "BriefingFinding",
+        "type": "object"
+      },
+      "BriefingSummary": {
+        "description": "The event's stored summary. ``rule``: filled from stored fields; ``ai``: written by\nthe configured model from cited passages.",
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "model_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Name"
+          },
+          "producer": {
+            "title": "Producer",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "producer",
+          "model_name",
+          "generated_at"
+        ],
+        "title": "BriefingSummary",
         "type": "object"
       },
       "CaseResult": {
@@ -5087,6 +5343,14 @@
             "title": "State",
             "type": "string"
           },
+          "tools": {
+            "description": "Briefing tools it contributes",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
           "version": {
             "anyOf": [
               {
@@ -5113,7 +5377,8 @@
           "network_hosts",
           "providers",
           "classifiers",
-          "layers"
+          "layers",
+          "tools"
         ],
         "title": "PluginOut",
         "type": "object"
@@ -8339,6 +8604,198 @@
           }
         },
         "summary": "Ask the AI analyst a question",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/api/v1/analysis/briefing": {
+      "get": {
+        "description": "Counts for the window and its notable events, one per group of reports, each with\nits stored summary and sources. Ordered by severity, number of reports and time;\n``method`` and ``limitations`` say what that does and does not mean. ``findings``\ncome from enabled plugins. No language model is called.",
+        "operationId": "briefing_api_v1_analysis_briefing_get",
+        "parameters": [
+          {
+            "description": "Category or subcategory slug; repeat for several",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Category or subcategory slug; repeat for several",
+              "title": "Category"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code; repeat for several",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Za-z]{2}$",
+                    "type": "string"
+                  },
+                  "maxItems": 50,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code; repeat for several",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Severity level; repeat for several",
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/SeverityLevel"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Severity level; repeat for several",
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Occurred at or after (default: 24 hours before the end)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred at or after (default: 24 hours before the end)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Occurred before (default: now)",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Occurred before (default: now)",
+              "title": "End"
+            }
+          },
+          {
+            "description": "min_lon,min_lat,max_lon,max_lat (WGS 84)",
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "min_lon,min_lat,max_lon,max_lat (WGS 84)",
+              "title": "Bbox"
+            }
+          },
+          {
+            "description": "Events to list",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "description": "Events to list",
+              "maximum": 20,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Briefing_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Intelligence briefing",
         "tags": [
           "analysis"
         ]
