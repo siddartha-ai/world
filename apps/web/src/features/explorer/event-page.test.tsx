@@ -36,6 +36,7 @@ const detail = {
   last_seen_at: "2026-12-18T10:05:00Z",
   confidence: null,
   original_language: null,
+  article_videos: [],
   locations: [],
   evidence: [],
   source_records: [
@@ -108,6 +109,32 @@ describe("EventPage", () => {
     );
     expect(await screen.findByText("Reported in")).toBeInTheDocument();
     expect(screen.getByText(/machine-translated by GDELT GT-SPA 1.0 before coding/)).toBeVisible();
+  });
+
+  it("links the article's videos and labels searches as unchecked", async () => {
+    setup(`/events/${ID}`, () =>
+      envelope({
+        ...detail,
+        article_videos: [
+          { platform: "YouTube", url: "https://www.youtube.com/watch?v=fixture0001" },
+          { platform: "Vimeo", url: "javascript:alert(1)" },
+        ],
+      }),
+    );
+    expect(await screen.findByRole("link", { name: /^Video on YouTube/ })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=fixture0001",
+    );
+    expect(screen.queryByRole("link", { name: /Vimeo/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/A video may be about something else/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Google Videos/ })).toBeInTheDocument();
+  });
+
+  it("offers only the searches when the article has no video", async () => {
+    setup(`/events/${ID}`);
+    expect(await screen.findByRole("link", { name: /^Google Videos/ })).toBeInTheDocument();
+    expect(screen.getByText(/may not show this event/)).toBeInTheDocument();
+    expect(screen.queryByText(/Embedded in the news article/)).not.toBeInTheDocument();
   });
 
   it("lists other reports of the same event", async () => {

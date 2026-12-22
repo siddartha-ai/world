@@ -122,6 +122,9 @@ async def test_provider_answers_and_parses(
 ) -> None:
     metadata = provider.metadata
     monkeypatch.setenv(f"{metadata.env_prefix}ENABLED", "true")
+    if request.config.getoption("--record-fixtures") and metadata.slug == "gdelt-events":
+        # The optional video file is several MB; fixtures/gdelt-events has an excerpt.
+        monkeypatch.setenv("PROVIDER_GDELT_EVENTS_VIDEO_LINKS", "false")
     secret = {metadata.auth.name} if metadata.auth.name else set()
     transport = RecordingTransport(secret)
     instance = build_provider(

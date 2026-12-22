@@ -2988,6 +2988,14 @@
       "EventDetail": {
         "description": "One event with everything stored about it.",
         "properties": {
+          "article_videos": {
+            "description": "Videos embedded in the news article the event was coded from, as listed by the source (GDELT); usually empty. Not confirmed to show the event",
+            "items": {
+              "$ref": "#/components/schemas/VideoLinkOut"
+            },
+            "title": "Article Videos",
+            "type": "array"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
@@ -3180,7 +3188,8 @@
           "locations",
           "evidence",
           "source_records",
-          "original_language"
+          "original_language",
+          "article_videos"
         ],
         "title": "EventDetail",
         "type": "object"
@@ -7720,6 +7729,31 @@
           "windows_used"
         ],
         "title": "UsualRangeOut",
+        "type": "object"
+      },
+      "VideoLinkOut": {
+        "description": "A video embedded in the news article the source coded the event from. The article\nchose it; it may cover a wider or different subject and is not evidence for the event.",
+        "properties": {
+          "platform": {
+            "enum": [
+              "YouTube",
+              "Dailymotion",
+              "Vimeo"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
+          "url": {
+            "description": "The video's public page on the platform",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "url"
+        ],
+        "title": "VideoLinkOut",
         "type": "object"
       },
       "WeatherDetails": {

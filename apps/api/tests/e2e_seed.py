@@ -7,7 +7,8 @@ development database itself), migrates it, and runs the normal pipeline on it:
 
 1. ingests the recorded GDELT 2.0 export in ``tests/fixtures/gdelt-events`` (778
    real rows captured 2026-12-18 07:26 UTC, see its README) through the real
-   connector, replayed by a mock transport, so no live service is called;
+   connector, replayed by a mock transport, so no live service is called, with the
+   article videos of the matching Global Knowledge Graph excerpt;
 2. runs the intelligence pipeline rule-only (no language model).
 
 Ingestion time is set to the capture time, which is when the data was fetched.
@@ -15,8 +16,10 @@ Prints the database URL with the password hidden. Test code, not shipped.
 """
 
 import asyncio
+import io
 import os
 import sys
+import zipfile
 from datetime import UTC, datetime
 
 import httpx2
@@ -40,6 +43,7 @@ from worldnexus.modules.events.connectors.gdelt_events import (
 )
 
 GDELT_EXPORT = "20261218073000.export.CSV.zip"
+GDELT_GKG = "20261218073000.gkg.csv.zip"  # served from the recorded excerpt
 CAPTURED_AT = datetime(2026, 12, 18, 7, 26, 16, tzinfo=UTC)  # lastupdate.txt Date header
 
 
@@ -73,6 +77,14 @@ def _recorded_gdelt(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, content=fixture_bytes("gdelt-events", "lastupdate.txt"))
     if url == BUCKET_PREFIX + GDELT_EXPORT:
         return httpx2.Response(200, content=fixture_bytes("gdelt-events", GDELT_EXPORT))
+    if url == BUCKET_PREFIX + GDELT_GKG:
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(
+                GDELT_GKG.removesuffix(".zip"),
+                fixture_bytes("gdelt-events", "20261218073000.gkg.excerpt.csv"),
+            )
+        return httpx2.Response(200, content=buffer.getvalue())
     return httpx2.Response(404)
 
 
