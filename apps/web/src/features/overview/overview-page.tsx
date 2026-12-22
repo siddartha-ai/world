@@ -225,7 +225,11 @@ export function OverviewPage() {
                 selectedId={state.event}
                 onSelect={select}
                 categoryName={categoryName}
-                flyTo={{ ...region.view, key: region.id }}
+                flyTo={{
+                  ...region.view,
+                  key: region.id,
+                  keepRotating: region.bbox === null,
+                }}
                 fallback={
                   <EmptyState
                     kind="unavailable"
@@ -451,7 +455,6 @@ function StatusBar({
               {categoryName(slug)}
             </li>
           ))}
-          <li>Marker height shows severity</li>
         </ul>
       ) : null}
       <span className="ml-auto flex items-center gap-1">

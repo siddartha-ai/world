@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { GlobeView, type GlobeColors, type GlobeMarker } from "./globe-view";
+import type { GlobeScene } from "./globe-scene";
+import { GlobeView, INITIAL_ALTITUDE, type GlobeColors, type GlobeMarker } from "./globe-view";
 
 /*
  * globe.gl needs WebGL, which jsdom lacks. These tests replace it with a
  * recorder that keeps the last value passed to each setter and the
  * handlers, so the wrapper's contract can be checked: what it draws, what it
- * reports, how it honours reduced motion and what it disposes.
+ * reports, how it honours reduced motion and what it disposes. Our own
+ * layers are replaced too; globe-scene.test.ts covers them.
  */
 
 type Handler = (value: object | null) => void;
@@ -72,6 +74,16 @@ class FakeGlobe {
 }
 
 vi.mock("globe.gl", () => ({ default: FakeGlobe }));
+const scene = vi.hoisted(() => ({
+  sphere: {},
+  layers: {},
+  setColors: vi.fn<GlobeScene["setColors"]>(),
+  setTime: vi.fn<GlobeScene["setTime"]>(),
+  setMotion: vi.fn<GlobeScene["setMotion"]>(),
+  setMarkers: vi.fn<GlobeScene["setMarkers"]>(),
+  dispose: vi.fn<GlobeScene["dispose"]>(),
+}));
+vi.mock("./globe-scene", () => ({ createGlobeScene: () => scene }));
 vi.mock("./webgl", () => ({ supportsWebGL: () => true }));
 
 class StubObserver {
@@ -88,14 +100,22 @@ afterAll(() => {
 });
 beforeEach(() => {
   FakeGlobe.instances = [];
+  vi.clearAllMocks();
 });
+
+const NOON = Date.parse("2026-01-01T12:00:00Z");
 
 const colors: GlobeColors = {
   background: "#000",
   ocean: "#111",
+  oceanDay: "#112",
   land: "#222",
+  dot: "#223",
+  dotDay: "#224",
   border: "#333",
   atmosphere: "#444",
+  star: "#555",
+  dark: true,
   selection: "#fff",
 };
 
@@ -109,6 +129,7 @@ async function renderGlobe(props: Partial<Parameters<typeof GlobeView>[0]> = {})
     <GlobeView
       markers={markers}
       colors={colors}
+      time={NOON}
       reducedMotion={false}
       label="Event globe"
       renderTooltip={(id) => `Tooltip ${id}`}
@@ -134,10 +155,43 @@ describe("GlobeView", () => {
   });
 
   it("highlights the selected marker", async () => {
-    const { globe } = await renderGlobe({ selectedId: "b" });
-    const colorOf = globe.last("pointColor") as (m: GlobeMarker) => string;
-    expect(colorOf(markers[0] as GlobeMarker)).toBe("#f00");
-    expect(colorOf(markers[1] as GlobeMarker)).toBe("#fff");
+    await renderGlobe({ selectedId: "b" });
+    expect(scene.setMarkers).toHaveBeenLastCalledWith(markers, "b");
+  });
+
+  it("lights the globe for the moment it is given", async () => {
+    await renderGlobe();
+    expect(scene.setTime).toHaveBeenLastCalledWith(NOON);
+  });
+
+  it("holds still under the pointer, and pauses and resumes from its button", async () => {
+    const { globe } = await renderGlobe();
+    const mount = screen.getByTestId("globe-mount");
+    fireEvent.pointerEnter(mount);
+    expect(globe.controlsObj.autoRotate).toBe(false);
+    fireEvent.pointerLeave(mount);
+    expect(globe.controlsObj.autoRotate).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Pause rotation" }));
+    expect(globe.controlsObj.autoRotate).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Resume rotation" }));
+    expect(globe.controlsObj.autoRotate).toBe(true);
+  });
+
+  it("keeps turning on a whole-world view and stops for a closer one", async () => {
+    const world = { lat: 0, lon: 0, altitude: 2, key: "world", keepRotating: true };
+    const { globe, rerender } = await renderGlobe({ flyTo: world });
+    expect(globe.controlsObj.autoRotate).toBe(true);
+    rerender(
+      <GlobeView
+        markers={markers}
+        colors={colors}
+        time={NOON}
+        reducedMotion={false}
+        label="Event globe"
+        flyTo={{ lat: 5, lon: 6, altitude: 1, key: "near" }}
+      />,
+    );
+    expect(globe.controlsObj.autoRotate).toBe(false);
   });
 
   it("reports marker clicks and hovers, and shows an escaped tooltip", async () => {
@@ -167,14 +221,15 @@ describe("GlobeView", () => {
   it("auto-rotates and animates only without reduced motion", async () => {
     const moving = await renderGlobe();
     expect(moving.globe.controlsObj.autoRotate).toBe(true);
-    expect(moving.globe.last("pointsTransitionDuration")).toBe(250);
+    expect(scene.setMotion).toHaveBeenLastCalledWith(true);
     moving.unmount();
     FakeGlobe.instances = [];
 
     const still = await renderGlobe({ reducedMotion: true });
     expect(still.globe.controlsObj.autoRotate).toBe(false);
     expect(still.globe.controlsObj.enableDamping).toBe(false);
-    expect(still.globe.last("pointsTransitionDuration")).toBe(0);
+    expect(scene.setMotion).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("button", { name: /rotation/ })).not.toBeInTheDocument();
   });
 
   it("flies to a requested target, instantly under reduced motion", async () => {
@@ -183,6 +238,7 @@ describe("GlobeView", () => {
       <GlobeView
         markers={markers}
         colors={colors}
+        time={NOON}
         reducedMotion
         label="Event globe"
         flyTo={{ lat: 5, lon: 6, altitude: 1, key: "x" }}
@@ -200,13 +256,14 @@ describe("GlobeView", () => {
     fireEvent.keyDown(region, { key: "ArrowRight" });
     expect(globe.pov.lng).toBe(20);
     fireEvent.keyDown(region, { key: "+" });
-    expect(onAltitudeChange).toHaveBeenCalledWith(expect.closeTo(1.8, 5));
+    expect(onAltitudeChange).toHaveBeenCalledWith(expect.closeTo(INITIAL_ALTITUDE * 0.75, 5));
   });
 
   it("releases every rendering resource on unmount", async () => {
     const { globe, unmount } = await renderGlobe();
     unmount();
     expect(globe._destructor).toHaveBeenCalled();
+    expect(scene.dispose).toHaveBeenCalled();
     expect(globe.rendererObj.dispose).toHaveBeenCalled();
     expect(globe.rendererObj.forceContextLoss).toHaveBeenCalled();
     expect(globe.mount.childElementCount).toBe(0);

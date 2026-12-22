@@ -11,15 +11,20 @@ export function useGlobeColors() {
   return useMemo(() => readGlobeColors(resolvedTheme), [resolvedTheme]);
 }
 
-// `theme` is unused in the body; it only ties each read to one theme.
+// The CSS variables already reflect `theme`; passing it ties each read to one theme.
 function readGlobeColors(theme: string) {
   const colors: GlobeColors = {
     background: readCssVar("--background", "#080c14"),
-    ocean: readCssVar("--surface-1", "#0d121c"),
-    land: readCssVar("--surface-3", "#18202f"),
-    border: readCssVar("--border-strong", "#36425a"),
-    atmosphere: readCssVar("--accent", "#6aa5f2"),
+    ocean: readCssVar("--globe-ocean", "#080e1a"),
+    oceanDay: readCssVar("--globe-ocean-day", "#0f1f3a"),
+    land: readCssVar("--globe-land", "#141e31"),
+    dot: readCssVar("--globe-dot", "#2c3b55"),
+    dotDay: readCssVar("--globe-dot-day", "#637da3"),
+    border: readCssVar("--globe-border", "#50668a"),
+    atmosphere: readCssVar("--globe-atmosphere", "#4d9bff"),
+    star: readCssVar("--globe-star", "#cfe0ff"),
     selection: readCssVar("--focus-ring", "#8fbcff"),
+    dark: theme === "dark",
   };
   const cache = new Map<string, string>();
   const colorOf = (category: string): string => {
