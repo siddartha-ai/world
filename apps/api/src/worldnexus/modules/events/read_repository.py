@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Final
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
@@ -18,6 +18,7 @@ from sqlalchemy import (
     Select,
     Subquery,
     and_,
+    case,
     exists,
     false,
     func,
@@ -53,6 +54,16 @@ _HasPrimary = aliased(EventLocation, name="has_primary")
 _Enriched = aliased(EventEnrichment, name="enriched")
 # Joined for per-source counts; the source filter's EXISTS uses EventSource itself.
 _Origin = aliased(EventSource, name="origin_link")
+
+
+# Least to most severe; "unknown" says nothing about severity, so it ranks lowest.
+SEVERITY_ORDER: Final = (
+    SeverityLevel.UNKNOWN,
+    SeverityLevel.MINOR,
+    SeverityLevel.MODERATE,
+    SeverityLevel.SEVERE,
+    SeverityLevel.EXTREME,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -505,6 +516,37 @@ class EventReadRepository:
             .limit(limit)
         )
         return [self._row(r) for r in await self.session.execute(statement)]
+
+    async def notable(self, query: EventQuery, *, limit: int) -> list[tuple[uuid.UUID, int]]:
+        """``(event id, reports grouped with it)``, one event per cluster: most severe
+        first, then most reports, then newest."""
+        severity = case(
+            {level: rank for rank, level in enumerate(SEVERITY_ORDER)},
+            value=Event.severity_level,
+        )
+        reports = func.coalesce(EventCluster.report_count, 1)
+        order = (severity.desc(), reports.desc(), Event.occurred_at.desc(), Event.id.desc())
+        ranked = (
+            select(
+                Event.id.label("event_id"),
+                reports.label("reports"),
+                func.row_number().over(order_by=order).label("position"),
+                func.row_number()
+                .over(partition_by=func.coalesce(EventCluster.id, Event.id), order_by=order)
+                .label("in_cluster"),
+            )
+            .outerjoin(EventClusterMember, EventClusterMember.event_id == Event.id)
+            .outerjoin(EventCluster, EventCluster.id == EventClusterMember.cluster_id)
+            .where(*self.conditions(query))
+            .subquery()
+        )
+        rows = await self.session.execute(
+            select(ranked.c.event_id, ranked.c.reports)
+            .where(ranked.c.in_cluster == 1)
+            .order_by(ranked.c.position)
+            .limit(limit)
+        )
+        return [(event_id, reports) for event_id, reports in rows]
 
     async def event_exists(self, event_id: uuid.UUID) -> bool:
         found = await self.session.scalar(select(Event.id).where(Event.id == event_id))

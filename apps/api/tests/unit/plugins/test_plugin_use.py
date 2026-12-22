@@ -148,7 +148,7 @@ async def test_plugins_endpoint_lists_states_without_secrets(offline_settings: S
         response = await client.get("/api/v1/plugins")
     assert response.status_code == 200
     data = response.json()["data"]
-    assert data["plugin_api_version"] == "1.0"
+    assert data["plugin_api_version"] == "1.1"
     by_id = {p["id"]: p for p in data["plugins"]}
     assert by_id["fixture-plugin"]["state"] == "active"
     assert by_id["fixture-plugin"]["classifiers"] == ["echo"]

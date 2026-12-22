@@ -10,9 +10,9 @@ from pydantic import AwareDatetime
 
 from worldnexus.api.dependencies import DbSessionDep
 from worldnexus.api.responses import ApiResponse, envelope
-from worldnexus.core.errors import AppError
 from worldnexus.modules.events import feeds, read_service, replay
 from worldnexus.modules.events.feed_schemas import EventSources
+from worldnexus.modules.events.filters import event_filters
 from worldnexus.modules.events.models import SeverityLevel
 from worldnexus.modules.events.read_schemas import (
     CategoryOut,
@@ -25,32 +25,11 @@ from worldnexus.modules.events.read_schemas import (
     SortOrder,
     SourceOut,
 )
-from worldnexus.modules.events.repository import BoundingBox
 
 router = APIRouter(prefix="/events", tags=["events"])
 
 _SHORT_CACHE: Final = "private, max-age=15"
 _MAX_FILTER_VALUES: Final = 50
-
-
-class InvalidFilterError(AppError):
-    status_code = 422
-    title = "Invalid filter"
-    code = "invalid_filter"
-
-
-def _bbox(value: str | None) -> BoundingBox | None:
-    if value is None:
-        return None
-    parts = value.split(",")
-    try:
-        min_lon, min_lat, max_lon, max_lat = (float(p) for p in parts)
-        return BoundingBox(min_lat=min_lat, min_lon=min_lon, max_lat=max_lat, max_lon=max_lon)
-    except ValueError as exc:
-        raise InvalidFilterError(
-            detail="bbox must be min_lon,min_lat,max_lon,max_lat in WGS 84 degrees"
-            " (min_lon may exceed max_lon across the antimeridian)."
-        ) from exc
 
 
 Text = Annotated[
@@ -95,30 +74,6 @@ Bbox = Annotated[
 ]
 
 
-def _filters(
-    q: str | None,
-    category: list[str] | None,
-    country: list[str] | None,
-    severity: list[SeverityLevel] | None,
-    source: list[str] | None,
-    start: AwareDatetime | None,
-    end: AwareDatetime | None,
-    bbox: str | None,
-) -> read_service.EventFilters:
-    if start and end and end <= start:
-        raise InvalidFilterError(detail="end must be after start.")
-    return read_service.EventFilters(
-        text=q.strip() or None if q else None,
-        categories=category or (),
-        countries=country or (),
-        severities=severity or (),
-        sources=source or (),
-        start=start,
-        end=end,
-        bbox=_bbox(bbox),
-    )
-
-
 @router.get("", summary="List events")
 async def list_events(
     session: DbSessionDep,
@@ -147,7 +102,7 @@ async def list_events(
     never listed. Each item names its source and attribution."""
     response.headers["Cache-Control"] = _SHORT_CACHE
     filters = replace(
-        _filters(q, category, country, severity, source, start, end, bbox),
+        event_filters(q, category, country, severity, source, start, end, bbox),
         first_seen_after=first_seen_after,
     )
     return envelope(
@@ -174,7 +129,7 @@ async def event_points(
     whether more events matched than were returned. Events whose point
     enrichment flagged as suspect (for example 0,0) are left out."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = event_filters(q, category, country, severity, source, start, end, bbox)
     return envelope(await read_service.event_points(session, filters, limit=limit))
 
 
@@ -200,7 +155,7 @@ async def event_timeline(
     whether connected sources were polled for it (`coverage`), so a gap in
     the data is not mistaken for a quiet period."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = event_filters(q, category, country, severity, source, start, end, bbox)
     return envelope(await replay.event_timeline(session, filters, bucket_seconds=bucket_seconds))
 
 
@@ -225,7 +180,7 @@ async def export_events(
     and publication times in separate columns and each row's source, license
     and attribution. `X-Total-Count` gives all matches; `X-Export-Truncated`
     says whether rows were left out."""
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = event_filters(q, category, country, severity, source, start, end, bbox)
     total = await replay.export_count(session, filters)
     return StreamingResponse(
         replay.export_csv(session, filters),
@@ -257,7 +212,7 @@ async def event_stats(
     and per source, and a timeline. `active_weather_alerts` counts active
     weather events that have not ended yet, whatever the window."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = event_filters(q, category, country, severity, source, start, end, bbox)
     return envelope(await read_service.event_stats(session, filters))
 
 

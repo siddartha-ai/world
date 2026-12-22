@@ -21,18 +21,17 @@ from worldnexus.api.responses import ApiResponse, envelope
 from worldnexus.core.errors import AppError
 from worldnexus.modules.events import feeds, read_service
 from worldnexus.modules.events.feed_schemas import EarthquakePage, NewsPage, WeatherPage
+from worldnexus.modules.events.filters import InvalidFilterError, event_filters
 from worldnexus.modules.events.read_schemas import SortOrder
 from worldnexus.modules.events.router import (
     Bbox,
     Categories,
     Countries,
     End,
-    InvalidFilterError,
     Severities,
     Sources,
     Start,
     Text,
-    _filters,
 )
 from worldnexus.modules.events.stream import Heartbeat, StreamPosition, event_stream
 
@@ -69,7 +68,7 @@ async def list_earthquakes(
     seismic network reported. Magnitude, type and depth are as published by the
     source (USGS); null when it gave none."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, None, country, severity, source, start, end, bbox)
+    filters = event_filters(q, None, country, severity, source, start, end, bbox)
     if min_magnitude is not None:
         filters = replace(filters, min_severity_native=min_magnitude)
     return envelope(
@@ -96,7 +95,7 @@ async def list_weather(
     are model forecasts (`weather.forecast` is true), not observations or official
     warnings."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, None, country, severity, source, start, end, bbox)
+    filters = event_filters(q, None, country, severity, source, start, end, bbox)
     return envelope(
         await feeds.list_weather(session, filters, sort=sort, cursor=cursor, limit=limit)
     )
@@ -121,7 +120,7 @@ async def list_news(
     """Events reported by news and news-aggregator sources, each with a link to the
     report (`source_url`). WorldNexus stores no article text; see `note`."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = event_filters(q, category, country, severity, source, start, end, bbox)
     return envelope(await feeds.list_news(session, filters, sort=sort, cursor=cursor, limit=limit))
 
 
@@ -180,7 +179,7 @@ async def stream_events(
         start_at = StreamPosition.at(since)
     else:
         start_at = StreamPosition.at(now)
-    filters = _filters(None, category, country, severity, source, None, None, None)
+    filters = event_filters(None, category, country, severity, source, None, None, None)
     if _Slots.open >= settings.stream_max_connections:
         raise StreamBusyError(detail="Too many open event streams; try again shortly.")
 

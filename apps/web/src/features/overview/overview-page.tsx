@@ -332,7 +332,7 @@ export function OverviewPage() {
             emptyTitle="No notable weather"
             emptyDescription="Heavy or violent weather appears here when a weather source is enabled and reports it."
           />
-          <BriefingsPanel />
+          <BriefingsPanel filters={filters} selectedId={state.event} onSelect={select} />
           <SourcesPanel bySource={stats.data?.by_source} />
         </aside>
       </div>

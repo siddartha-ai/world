@@ -5,7 +5,13 @@ The sentences are SYNTHETIC (written for these tests); they report no real event
 
 import pytest
 from worldnexus.plugins import PluginState
-from worldnexus.plugins.testing import assert_plugin_valid, classify, load_plugin
+from worldnexus.plugins.testing import (
+    analyze,
+    assert_plugin_valid,
+    classify,
+    load_plugin,
+    sample_event,
+)
 
 from worldnexus_plugin_multilingual_hazards import PLUGIN, TERMS, find_hazard_terms
 
@@ -60,3 +66,14 @@ def test_every_term_is_found_by_its_own_pattern() -> None:
     for subcategory, terms in TERMS.items():
         for term in terms:
             assert subcategory in find_hazard_terms(f"FIXTURE: {term}."), term
+
+
+def test_repeated_hazards_need_three_of_a_kind_in_one_country() -> None:
+    quakes = [sample_event(n, country_codes=("XA",)) for n in (1, 2, 3)]
+    flood = sample_event(4, subcategory="flood", country_codes=("XA",))
+    elsewhere = sample_event(5, country_codes=("XB",))
+
+    assert analyze(PLUGIN, [*quakes[:2], flood, elsewhere]) == ()
+    (finding,) = analyze(PLUGIN, [*quakes, flood, elsewhere])
+    assert finding.text.startswith("3 separate earthquake events in XA")
+    assert finding.event_ids == tuple(q.id for q in quakes)

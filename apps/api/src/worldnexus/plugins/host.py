@@ -16,9 +16,12 @@ while every other plugin and the application carry on:
 
 Classifiers then run behind :class:`GuardedClassifier`: bounded input, any
 exception or malformed answer caught and counted, and a classifier that fails
-too often in a row is switched off for the life of the process.
+too often in a row is switched off for the life of the process. Briefing tools
+run behind :class:`GuardedTool` in the same way, in a worker thread with a time
+limit, because a briefing is built while a reader waits.
 """
 
+import asyncio
 import logging
 import re
 from collections.abc import Iterable
@@ -33,12 +36,16 @@ from pydantic import ValidationError
 from worldnexus.core.settings import get_settings
 from worldnexus.plugins.manifest import (
     MAX_CLASSIFIER_INPUT_CHARS,
+    MAX_TOOL_FINDINGS,
     NAME_PATTERN,
     PLUGIN_API_VERSION_TEXT,
+    BriefingTool,
+    BriefingToolInput,
     CategorySuggestion,
     Classifier,
     ClassifierInput,
     Contributions,
+    Finding,
     LayerSpec,
     Permission,
     Plugin,
@@ -50,6 +57,8 @@ from worldnexus.plugins.manifest import (
 ENTRY_POINT_GROUP: Final = "worldnexus.plugins"
 # A classifier that raises or answers badly this many times in a row is switched off.
 MAX_CONSECUTIVE_FAILURES: Final = 5
+# A briefing tool that takes longer is left behind and counted as failed.
+TOOL_TIMEOUT_SECONDS: Final = 1.0
 
 logger = logging.getLogger("worldnexus.plugins")
 
@@ -157,6 +166,75 @@ class GuardedClassifier:
         return self._outcome(error=error)
 
 
+@dataclass(frozen=True, slots=True)
+class ToolOutcome:
+    """One guarded briefing-tool call: findings, or an error (never raised)."""
+
+    plugin_id: str
+    plugin_version: str
+    tool: str
+    title: str
+    findings: tuple[Finding, ...] = ()
+    error: str | None = None
+
+
+class GuardedTool:
+    """Runs one briefing tool so that it can neither break nor stall a briefing."""
+
+    def __init__(self, plugin_id: str, plugin_version: str, tool: BriefingTool) -> None:
+        self.plugin_id = plugin_id
+        self.plugin_version = plugin_version
+        self._tool = tool
+        self.name = str(tool.name)
+        self.title = str(tool.title)
+        self.consecutive_failures = 0
+
+    @property
+    def tripped(self) -> bool:
+        return self.consecutive_failures >= MAX_CONSECUTIVE_FAILURES
+
+    def _outcome(self, findings: tuple[Finding, ...] = (), error: str | None = None) -> ToolOutcome:
+        return ToolOutcome(
+            self.plugin_id, self.plugin_version, self.name, self.title, findings, error
+        )
+
+    def _checked(self, briefing: BriefingToolInput) -> tuple[Finding, ...] | str:
+        """The findings, or what is wrong with the answer."""
+        try:
+            findings = tuple(self._tool.analyze(briefing))
+        except Exception as exc:  # plugin code must never break a briefing
+            return f"raised {type(exc).__name__}"
+        if len(findings) > MAX_TOOL_FINDINGS:
+            return f"returned more than {MAX_TOOL_FINDINGS} findings"
+        given = {event.id for event in briefing.events}
+        for finding in findings:
+            if not isinstance(finding, Finding):
+                return f"returned {type(finding).__name__}, not Finding"
+            if not set(finding.event_ids) <= given:
+                return "cited an event it was not given"
+        return findings
+
+    async def analyze(self, briefing: BriefingToolInput) -> ToolOutcome:
+        if self.tripped:
+            return self._outcome(
+                error=f"switched off after {MAX_CONSECUTIVE_FAILURES} failures in a row"
+            )
+        try:
+            async with asyncio.timeout(TOOL_TIMEOUT_SECONDS):
+                answer = await asyncio.to_thread(self._checked, briefing)
+        except TimeoutError:
+            answer = f"took longer than {TOOL_TIMEOUT_SECONDS:g} s"
+        if isinstance(answer, str):
+            self.consecutive_failures += 1
+            logger.warning(
+                "plugin tool failed",
+                extra={"fields": {"plugin": self.plugin_id, "tool": self.name, "error": answer}},
+            )
+            return self._outcome(error=answer)
+        self.consecutive_failures = 0
+        return self._outcome(answer)
+
+
 def _validation_summary(exc: ValidationError) -> str:
     """Field names and messages only: input values (possibly secrets) never appear."""
     parts = [".".join(str(p) for p in error["loc"]) + ": " + error["msg"] for error in exc.errors()]
@@ -174,6 +252,7 @@ class PluginHost:
         self._enabled = tuple(dict.fromkeys(enabled))
         self._statuses: dict[str, PluginStatus] = {}
         self._guards: dict[str, tuple[GuardedClassifier, ...]] = {}
+        self._tools: dict[str, tuple[GuardedTool, ...]] = {}
 
     def load(self, found: Iterable[EntryPointLike] | None = None) -> "PluginHost":
         installed = {ep.name: ep for ep in (found if found is not None else _entry_points())}
@@ -235,6 +314,9 @@ class PluginHost:
         self._guards[plugin_id] = tuple(
             GuardedClassifier(plugin_id, manifest.version, c) for c in contributions.classifiers
         )
+        self._tools[plugin_id] = tuple(
+            GuardedTool(plugin_id, manifest.version, t) for t in contributions.tools
+        )
         return PluginStatus(plugin_id, PluginState.ACTIVE, None, manifest, contributions)
 
     def reject(self, plugin_id: str, reason: str) -> None:
@@ -246,6 +328,7 @@ class PluginHost:
         status.reason = reason[:300]
         status.contributions = Contributions()
         self._guards.pop(plugin_id, None)
+        self._tools.pop(plugin_id, None)
         logger.warning(
             "plugin rejected", extra={"fields": {"plugin": plugin_id, "reason": status.reason}}
         )
@@ -270,6 +353,9 @@ class PluginHost:
 
     def classifiers(self) -> tuple[GuardedClassifier, ...]:
         return tuple(g for key in sorted(self._guards) for g in self._guards[key])
+
+    def tools(self) -> tuple[GuardedTool, ...]:
+        return tuple(t for key in sorted(self._tools) for t in self._tools[key])
 
 
 def check_contributions(manifest: PluginManifest, contributions: Contributions) -> None:
@@ -310,6 +396,18 @@ def check_contributions(manifest: PluginManifest, contributions: Contributions) 
     layer_ids = [layer.id for layer in contributions.layers]
     if len(layer_ids) != len(set(layer_ids)):
         raise PluginRejectedError("layer ids repeat")
+    if contributions.tools and Permission.ANALYZE_EVENTS not in granted:
+        raise PluginRejectedError("contributes tools without permission: analyze_events")
+    tool_names: set[str] = set()
+    for tool in contributions.tools:
+        if not isinstance(tool, BriefingTool):
+            raise PluginRejectedError("a tool lacks name, version, title or analyze()")
+        name, title = tool.name, tool.title
+        if not isinstance(name, str) or not re.fullmatch(NAME_PATTERN, name) or name in tool_names:
+            raise PluginRejectedError(f"tool name {name!r} is invalid or repeated")
+        if not isinstance(title, str) or not 1 <= len(title) <= 60:
+            raise PluginRejectedError(f"tool {name} needs a title of 1 to 60 characters")
+        tool_names.add(name)
 
 
 def _entry_points() -> list[EntryPointLike]:
@@ -328,12 +426,14 @@ __all__ = [
     "ClassifierOutcome",
     "EntryPointLike",
     "GuardedClassifier",
+    "GuardedTool",
     "LayerContribution",
     "PluginHost",
     "PluginRejectedError",
     "PluginState",
     "PluginStatus",
     "ProviderContribution",
+    "ToolOutcome",
     "check_contributions",
     "get_plugin_host",
 ]

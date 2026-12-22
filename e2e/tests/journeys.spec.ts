@@ -17,6 +17,8 @@ test("1. opens the global dashboard", async ({ page }) => {
   await expect(page.getByRole("combobox", { name: "Time range" })).toHaveValue("24h");
   await expect(page.getByRole("region", { name: /^Globe showing \d+ events$/ })).toBeVisible();
   await expect(page.getByText(`Sources: ${GDELT}`, { exact: false })).toBeVisible();
+  const briefing = page.getByRole("list", { name: "Notable events" });
+  await expect(briefing.getByRole("link", { name: GDELT }).first()).toBeVisible();
 });
 
 test("2. loads real event data from the API", async ({ page, request }) => {

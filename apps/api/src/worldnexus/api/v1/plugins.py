@@ -38,6 +38,7 @@ class PluginOut(BaseModel):
     providers: list[str] = Field(description="Provider slugs it contributes")
     classifiers: list[str]
     layers: list[str]
+    tools: list[str] = Field(description="Briefing tools it contributes")
 
 
 class PluginsOut(BaseModel):
@@ -72,6 +73,7 @@ def _plugin_out(status: PluginStatus) -> PluginOut:
         providers=list(status.provider_slugs),
         classifiers=[str(x.name) for x in c.classifiers],
         layers=[layer.id for layer in c.layers],
+        tools=[str(tool.name) for tool in c.tools],
     )
 
 

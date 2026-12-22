@@ -12,7 +12,7 @@ provider never blanks the page.
 | Toolbar | Region preset, globe/list toggle; category chips below `xl` | URL (`?region`, `?view`, `?cat`) |
 | Left rail (`xl`) | Intelligence categories with counts; plugin layers (only when a plugin contributes one; choosing one sets `?cat` and `?sev`, [plugins](../plugins/README.md)); saved watchlists | `GET /api/v1/events/stats` `by_category`; `GET /api/v1/plugins/layers`; `localStorage` |
 | Centre | Four headline counts, the globe (or list), the timeline | `/events/stats`, `/events/points` |
-| Right rail | Latest events, earthquake updates, weather highlights, intelligence briefings, data sources | `/events` ×3, `/providers` |
+| Right rail | Latest events, earthquake updates, weather highlights, intelligence briefings, data sources | `/events` ×3, `/analysis/briefing`, `/providers` |
 | Status bar | Counts, legend, attribution, last update, refresh | `/events/points` |
 
 Below `xl` the rails stack under the globe (feeds in two columns on tablets,
@@ -50,8 +50,9 @@ range so the slice stays in context. "Show whole range" clears it.
 
 ## Honest gaps
 
-- **Intelligence briefings**: no briefing service exists yet. The card says so
-  and links to the AI analyst (`/ai-intelligence`).
+- **Intelligence briefings** list stored facts in a stated order; they are not
+  an assessment, and a model writes a summary only when one is configured
+  ([briefings](../architecture/briefings.md)).
 - **Watchlists** are saved in this browser only (`worldnexus.watchlists.v1`),
   keep only filter parameters, and do not raise alerts. Server-side
   watchlists need accounts.

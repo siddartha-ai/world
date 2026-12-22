@@ -68,6 +68,17 @@ class EventSummaryRepository(Repository[EventSummary]):
         )
         return await self.session.scalar(statement)
 
+    async def current_for_events(
+        self, event_ids: Sequence[uuid.UUID], language: str
+    ) -> dict[uuid.UUID, EventSummary]:
+        """The current summary of each given event that has one, by event id."""
+        statement = select(EventSummary).where(
+            EventSummary.event_id.in_(event_ids),
+            EventSummary.language == language,
+            EventSummary.is_current.is_(True),
+        )
+        return {s.event_id: s for s in await self.session.scalars(statement)}
+
 
 class ClaimRepository(Repository[Claim]):
     model = Claim

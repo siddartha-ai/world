@@ -28,6 +28,7 @@ from worldnexus.modules.events.digests import (
     events_sharing_actors,
     nearby_events,
 )
+from worldnexus.modules.events.filters import event_filters
 from worldnexus.modules.events.ingestion import (
     IngestionReport,
     event_provider,
@@ -35,12 +36,19 @@ from worldnexus.modules.events.ingestion import (
     ingest_provider,
     run_ingestion,
 )
+from worldnexus.modules.events.models import SeverityLevel
 from worldnexus.modules.events.processing import (
     PIPELINE_VERSION,
     ProcessingResult,
     process_event,
     process_pending,
     run_enrichment,
+)
+from worldnexus.modules.events.read_service import (
+    EventFilters,
+    NotableEvent,
+    event_stats,
+    notable_events,
 )
 from worldnexus.modules.events.schemas import (
     CANONICAL_SCHEMA_VERSION,
@@ -69,8 +77,11 @@ __all__ = [
     "ClusterPeer",
     "CountryActivity",
     "EventDigest",
+    "EventFilters",
     "IngestionReport",
+    "NotableEvent",
     "ProcessingResult",
+    "SeverityLevel",
     "UnresolvedReference",
     "UnresolvedReferencesError",
     "ValidationIssue",
@@ -86,13 +97,16 @@ __all__ = [
     "country_severity_counts",
     "event_digests",
     "event_digests_for_records",
+    "event_filters",
     "event_provider",
     "event_providers",
+    "event_stats",
     "events_in_categories",
     "events_sharing_actors",
     "ingest_provider",
     "load_canonical_event",
     "nearby_events",
+    "notable_events",
     "parse_canonical_event",
     "process_event",
     "process_pending",

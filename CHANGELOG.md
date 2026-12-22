@@ -64,6 +64,13 @@ note.
   and the entity rules `r3`, and a `translation` stage (`z1`) was added, so
   stored records are analysed again once after upgrading. Run
   `make migrate` for migration 0014.
+- **Intelligence briefings**: `GET /api/v1/analysis/briefing` and the Global
+  Overview's briefing panel list the notable events of the period with their
+  stored summaries and sources, and say how they were chosen
+  ([briefings](docs/architecture/briefings.md)).
+- **Briefing tools** for plugins (plugin API 1.1, permission
+  `analyze_events`): findings about a briefing's events, shown with the plugin
+  that made them. Plugins built for 1.0 still load.
 - `make dev-lan` starts the development stack with the web app reachable from
   phones on the same Wi-Fi ([development.md](docs/development.md)).
 - `GET /api/v1/events` accepts `first_seen_after`: events first stored after a

@@ -11,8 +11,10 @@ on these types, and modules depend on the host, never the other way round.
 """
 
 import re
-from collections.abc import Callable
+import uuid
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Any, Final, Literal, Protocol, Self, runtime_checkable
 
@@ -22,7 +24,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # The plugin API this host implements, as (major, minor). A plugin built for
 # api_version "M.m" loads when M equals the host's major and m is not newer
 # than the host's minor. Minor versions only add; a major version may break.
-PLUGIN_API_VERSION: Final = (1, 0)
+PLUGIN_API_VERSION: Final = (1, 1)
 PLUGIN_API_VERSION_TEXT: Final = f"{PLUGIN_API_VERSION[0]}.{PLUGIN_API_VERSION[1]}"
 
 PLUGIN_ID_PATTERN: Final = r"^[a-z][a-z0-9-]{1,39}$"
@@ -34,6 +36,10 @@ _HOST_PATTERN: Final = (
 
 # Classifiers see at most this much text; longer text is cut before the call.
 MAX_CLASSIFIER_INPUT_CHARS: Final = 20_000
+
+# A briefing tool sees at most this many events and may report this many findings.
+MAX_TOOL_EVENTS: Final = 50
+MAX_TOOL_FINDINGS: Final = 5
 
 
 class Permission(StrEnum):
@@ -47,6 +53,7 @@ class Permission(StrEnum):
     INGEST_EVENTS = "ingest_events"  # contribute data providers to the ingestion pipeline
     CLASSIFY_TEXT = "classify_text"  # receive normalized record text and suggest a category
     DEFINE_LAYERS = "define_layers"  # contribute declarative map layers (filters, no code)
+    ANALYZE_EVENTS = "analyze_events"  # receive a briefing's public event facts (API 1.1)
 
 
 class _Frozen(BaseModel):
@@ -137,6 +144,49 @@ class LayerSpec(_Frozen):
 
 
 @dataclass(frozen=True, slots=True)
+class ToolEvent:
+    """One event as a briefing tool sees it: facts the public API also serves."""
+
+    id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: SeverityName
+    occurred_at: datetime
+    place_name: str | None
+    country_codes: tuple[str, ...]
+    report_count: int
+    source_names: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class BriefingToolInput:
+    """What a briefing tool is given: the window and its notable events, in order."""
+
+    window_start: datetime
+    window_end: datetime
+    events: tuple[ToolEvent, ...]
+
+
+class Finding(_Frozen):
+    """One observation about the events given. It must name the events it rests on."""
+
+    text: str = Field(min_length=1, max_length=300)
+    event_ids: tuple[uuid.UUID, ...] = Field(min_length=1, max_length=MAX_TOOL_EVENTS)
+
+
+@runtime_checkable
+class BriefingTool(Protocol):
+    """Reads a briefing's events and reports findings. Pure: no I/O, no state."""
+
+    name: str
+    version: str
+    title: str
+
+    def analyze(self, briefing: BriefingToolInput) -> Sequence[Finding]: ...
+
+
+@dataclass(frozen=True, slots=True)
 class Contributions:
     """What an enabled plugin adds. Each kind needs its permission."""
 
@@ -144,6 +194,7 @@ class Contributions:
     providers: tuple[type[Any], ...] = ()
     classifiers: tuple[Classifier, ...] = ()
     layers: tuple[LayerSpec, ...] = ()
+    tools: tuple[BriefingTool, ...] = ()
 
 
 def _nothing(_settings: PluginSettings) -> Contributions:
@@ -161,19 +212,25 @@ class Plugin:
 
 __all__ = [
     "MAX_CLASSIFIER_INPUT_CHARS",
+    "MAX_TOOL_EVENTS",
+    "MAX_TOOL_FINDINGS",
     "NAME_PATTERN",
     "PLUGIN_API_VERSION",
     "PLUGIN_API_VERSION_TEXT",
+    "BriefingTool",
+    "BriefingToolInput",
     "CategorySuggestion",
     "Classifier",
     "ClassifierInput",
     "Contributions",
+    "Finding",
     "LayerSpec",
     "Permission",
     "Plugin",
     "PluginManifest",
     "PluginSettings",
     "SeverityName",
+    "ToolEvent",
     "env_prefix",
     "is_compatible",
 ]

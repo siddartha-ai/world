@@ -372,6 +372,63 @@ class CountryActivityOut(BaseModel):
     lon: float | None
 
 
+# --- intelligence briefing -----------------------------------------------------------
+
+
+class BriefingSummary(BaseModel):
+    """The event's stored summary. ``rule``: filled from stored fields; ``ai``: written by
+    the configured model from cited passages."""
+
+    text: str
+    producer: str
+    model_name: str | None
+    generated_at: datetime
+
+
+class BriefingEvent(BaseModel):
+    event_id: uuid.UUID
+    title: str
+    category: str
+    subcategory: str | None
+    severity_level: str
+    occurred_at: datetime
+    place_name: str | None
+    report_count: int = Field(
+        description="Reports deduplication grouped as this event, itself included"
+    )
+    reason: str = Field(description="The stored facts that decided the event's position")
+    summary: BriefingSummary | None = Field(
+        description="Null until the analysis pipeline has processed the event"
+    )
+    sources: list[SourceAttribution]
+
+
+class BriefingFinding(BaseModel):
+    """An observation by an enabled plugin's tool, not by WorldNexus or a source."""
+
+    plugin: str
+    tool: str = Field(description="The tool's name, unique within its plugin")
+    title: str
+    text: str
+    event_ids: list[uuid.UUID] = Field(description="The events it rests on")
+
+
+class Briefing(BaseModel):
+    """Notable events of a window, from stored rows only."""
+
+    generated_at: datetime
+    window_start: datetime
+    window_end: datetime
+    total_events: int
+    overview: list[str] = Field(description="Sentences restating the window's counts")
+    events: list[BriefingEvent]
+    findings: list[BriefingFinding] = Field(
+        description="From plugin tools (docs/plugins); empty without one"
+    )
+    method: str = Field(description="How events were chosen and ordered")
+    limitations: list[str]
+
+
 # --- Global Impact Graph (ADR-0031) --------------------------------------------------
 
 ImpactNodeKind = Literal["event", "entity", "country", "industry"]

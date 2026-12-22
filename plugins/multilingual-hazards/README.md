@@ -7,9 +7,11 @@ from. It contributes:
   subcategory (earthquake, volcanic eruption, tsunami, landslide, flood,
   wildfire, drought) for Spanish, Portuguese, French, German, Italian and
   Indonesian text, which the built-in English rules miss;
-- a **map layer**, "Severe natural disasters".
+- a **map layer**, "Severe natural disasters";
+- a **briefing tool**, "Repeated hazards", that points out three or more
+  listed events of one hazard in one country.
 
-Permissions: `classify_text` and `define_layers`. No network access, no
+Permissions: `classify_text`, `define_layers` and `analyze_events`. No network access, no
 credentials, no data of its own.
 
 ## Use it
@@ -24,7 +26,7 @@ PLUGIN_MULTILINGUAL_HAZARDS_MIN_MATCHES=1         # optional, 1 to 10
 ```
 
 `GET /api/v1/plugins` then lists it as `active`, the Global Overview offers its
-layer, and the analysis pipeline records its suggestions. A suggestion fills
+layer, the analysis pipeline records its suggestions, and briefings carry its findings. A suggestion fills
 in a category only when nothing else classified the text, and is marked
 uncertain.
 
