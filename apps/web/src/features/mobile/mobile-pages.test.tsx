@@ -70,6 +70,7 @@ const detail = {
   last_seen_at: "2026-12-18T10:05:00Z",
   confidence: null,
   original_language: null,
+  article_videos: [],
   locations: [],
   evidence: [],
   source_records: [],

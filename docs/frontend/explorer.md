@@ -30,6 +30,10 @@
   the source's own measure), times, location and precision, country and how
   it was derived, confidence, evidence links and every source record with
   license, attribution and a direct link to the original.
+- **Videos**: links to videos embedded in the event's source article
+  (`article_videos`, GDELT events only) and, for every event, Google Videos and
+  YouTube searches for its title and date. The wording keeps the two apart, and
+  says that neither is confirmed footage. Links only: nothing is embedded.
 - **Copy link** puts the page's URL on the clipboard; **Show on globe** opens
   the overview with the event selected.
 - **Other reports of this event**: `GET /api/v1/events/{id}/related`, the

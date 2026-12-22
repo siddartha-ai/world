@@ -22,6 +22,7 @@ pytestmark = pytest.mark.anyio
 
 SLUG = "gdelt-events"
 LATEST = "20261218073000.export.CSV.zip"
+GKG = "20261218073000.gkg.csv.zip"  # not served here: see test_gdelt_videos.py
 LASTUPDATE = fixture_bytes(SLUG, "lastupdate.txt")
 EXPORT = fixture_bytes(SLUG, LATEST)
 
@@ -61,7 +62,11 @@ async def test_recorded_export_is_parsed_filtered_and_normalized(harness: Connec
     assert len(result.records) == 30
     assert result.rejected == []
     assert len(result.normalized) == 30
-    assert [str(r.url) for r in harness.requests] == [LASTUPDATE_URL, BUCKET_PREFIX + LATEST]
+    assert [str(r.url) for r in harness.requests] == [
+        LASTUPDATE_URL,
+        BUCKET_PREFIX + LATEST,
+        BUCKET_PREFIX + GKG,
+    ]
     for item in result.normalized:
         record, event = item.record, item.item
         assert isinstance(record.payload, dict)
@@ -102,7 +107,7 @@ async def test_catch_up_fetches_missed_files_and_skips_missing_ones(
         result = await provider.collect(window)
 
     fetched = [str(r.url).removeprefix(BUCKET_PREFIX) for r in harness.requests[1:]]
-    assert fetched == ["20261218070000.export.CSV.zip", earlier, LATEST]
+    assert fetched == ["20261218070000.export.CSV.zip", earlier, LATEST, GKG]
     assert len(result.records) == 30
     assert result.covered == window
 
@@ -114,7 +119,8 @@ async def test_catch_up_is_capped(
     provider = harness.build(GdeltEventsProvider, serve({LATEST: EXPORT}))
     async with provider:
         result = await provider.collect(FetchWindow(start=datetime(2026, 12, 17, tzinfo=UTC)))
-    assert len(harness.requests) == 3  # lastupdate.txt + the 2 newest files
+    # lastupdate.txt, the 2 newest files and the video file of the one that has records
+    assert len(harness.requests) == 4
     # Only the files read count as covered; the rest of the gap stays a gap.
     assert result.covered.start == datetime(2026, 12, 18, 7, 0, tzinfo=UTC)
 

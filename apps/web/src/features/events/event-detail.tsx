@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { SeverityBadge } from "@/components/severity";
 import { formatDateTime } from "@/lib/format";
 import { safeExternalUrl } from "@/lib/url";
+import { videoSearchLinks } from "./video-search";
 import type { EventDetail as EventDetailData, EventSource } from "./api";
 import { CategoryBadge } from "./category-badge";
 import {
@@ -54,6 +55,54 @@ export function SourceAttribution({ source }: { source: EventSource }) {
         {terms ? <ExternalAnchor href={terms}>{source.license}</ExternalAnchor> : source.license}
       </span>
     </div>
+  );
+}
+
+/**
+ * Videos from the source article, and searches the reader can open. The two are kept
+ * apart and worded so that neither passes for confirmed footage of the event.
+ */
+function VideosSection({ event }: { event: EventDetailData }) {
+  const videos = event.article_videos.flatMap(({ platform, url }) => {
+    const href = safeExternalUrl(url);
+    return href ? [{ platform, href }] : [];
+  });
+  return (
+    <section aria-labelledby={`event-${event.id}-videos`} className="flex flex-col gap-2">
+      <h3 id={`event-${event.id}-videos`} className="type-label text-foreground-subtle">
+        Videos
+      </h3>
+      {videos.length > 0 ? (
+        <>
+          <ul className="flex flex-col gap-1">
+            {videos.map(({ platform, href }, index) => (
+              <li key={href} className="type-small">
+                <ExternalAnchor href={href}>
+                  {videos.length > 1
+                    ? `Video ${String(index + 1)} on ${platform}`
+                    : `Video on ${platform}`}
+                </ExternalAnchor>
+              </li>
+            ))}
+          </ul>
+          <p className="type-small text-foreground-subtle">
+            Embedded in the news article this event came from, as listed by GDELT. A video may be
+            about something else.
+          </p>
+        </>
+      ) : null}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 type-small text-foreground-muted">
+        <span>Search for news videos:</span>
+        {videoSearchLinks(event).map(({ name, url }) => (
+          <ExternalAnchor key={name} href={url}>
+            {name}
+          </ExternalAnchor>
+        ))}
+      </p>
+      <p className="type-small text-foreground-subtle">
+        Search results are not checked by WorldNexus and may not show this event.
+      </p>
+    </section>
   );
 }
 
@@ -142,6 +191,8 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
           </p>
         </section>
       ) : null}
+
+      <VideosSection event={event} />
 
       <section aria-labelledby={`event-${event.id}-sources`} className="flex flex-col gap-2">
         <h3 id={`event-${event.id}-sources`} className="type-label text-foreground-subtle">

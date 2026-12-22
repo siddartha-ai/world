@@ -35,6 +35,8 @@ async def test_recorded_responses_still_parse(
     }
 
     def replay(request: httpx2.Request) -> httpx2.Response:
+        if str(request.url).endswith(".gkg.csv.zip") and str(request.url) not in by_url:
+            return httpx2.Response(404)  # optional GDELT video file, too large to record
         response, body = by_url[str(request.url)]
         headers = {"content-type": response["content_type"]} if response["content_type"] else {}
         return httpx2.Response(response["status"], headers=headers, content=body)

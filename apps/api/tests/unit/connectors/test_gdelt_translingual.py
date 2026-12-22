@@ -4,7 +4,7 @@ import httpx2
 import pytest
 
 from tests.unit.connectors.conftest import ConnectorHarness, Handler, fixture_bytes
-from tests.unit.connectors.test_gdelt_events import EXPORT, LATEST, serve
+from tests.unit.connectors.test_gdelt_events import EXPORT, GKG, LATEST, serve
 from worldnexus.modules.events.connectors.gdelt_events import (
     BUCKET_PREFIX,
     COLUMNS,
@@ -61,7 +61,11 @@ async def test_translingual_is_off_by_default(harness: ConnectorHarness) -> None
     provider = harness.build(GdeltEventsProvider, serve(FILES))
     async with provider:
         result = await provider.collect(FetchWindow())
-    assert [str(r.url) for r in harness.requests] == [LASTUPDATE_URL, BUCKET_PREFIX + LATEST]
+    assert [str(r.url) for r in harness.requests] == [
+        LASTUPDATE_URL,
+        BUCKET_PREFIX + LATEST,
+        BUCKET_PREFIX + GKG,
+    ]
     assert all(item.item.attributes.get("source_language") is None for item in result.normalized)
 
 
@@ -79,6 +83,7 @@ async def test_translingual_records_keep_the_source_language(
         TRANSLATION_LASTUPDATE_URL,
         BUCKET_PREFIX + T_EXPORT,
         BUCKET_PREFIX + T_MENTIONS,
+        BUCKET_PREFIX + GKG,
     ]
     assert result.rejected == []
     payloads = [(i, i.record.payload) for i in result.normalized]

@@ -2077,6 +2077,11 @@ export interface components {
          * @description One event with everything stored about it.
          */
         EventDetail: {
+            /**
+             * Article Videos
+             * @description Videos embedded in the news article the event was coded from, as listed by the source (GDELT); usually empty. Not confirmed to show the event
+             */
+            article_videos: components["schemas"]["VideoLinkOut"][];
             category: components["schemas"]["CategoryRef"];
             confidence: components["schemas"]["ConfidenceOut"] | null;
             country: components["schemas"]["CountryRefOut"] | null;
@@ -4047,6 +4052,23 @@ export interface components {
              * @description Previous windows the range was estimated from
              */
             windows_used: number;
+        };
+        /**
+         * VideoLinkOut
+         * @description A video embedded in the news article the source coded the event from. The article
+         *     chose it; it may cover a wider or different subject and is not evidence for the event.
+         */
+        VideoLinkOut: {
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "YouTube" | "Dailymotion" | "Vimeo";
+            /**
+             * Url
+             * @description The video's public page on the platform
+             */
+            url: string;
         };
         /** WeatherDetails */
         WeatherDetails: {
