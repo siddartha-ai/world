@@ -196,4 +196,26 @@ describe("mobile navigation", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
   });
+
+  it("points phones to the mobile companion and remembers a dismissal", async () => {
+    const user = userEvent.setup();
+    renderRoutes(routes, "/finance");
+    const link = screen.getByRole("link", { name: "Open the mobile view, built for phones" });
+    expect(link).toHaveAttribute("href", "/m");
+    await user.click(screen.getByRole("button", { name: "Dismiss mobile view suggestion" }));
+    expect(screen.queryByRole("link", { name: /Open the mobile view/ })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("worldnexus.mobile-hint-dismissed.v1")).toBe("true");
+  });
+
+  it("serves the mobile companion under /m with its own layout", async () => {
+    mockApi({
+      ...systemRoutes,
+      "/api/v1/events": () => envelope({ items: [], page: { next_cursor: null, limit: 20 } }),
+      "/api/v1/events/categories": () => envelope([]),
+    });
+    renderRoutes(routes, "/m");
+    expect(await screen.findByRole("navigation", { name: "Mobile sections" })).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Sidebar" })).not.toBeInTheDocument();
+    expect(await screen.findByText("No events in this period")).toBeInTheDocument();
+  });
 });

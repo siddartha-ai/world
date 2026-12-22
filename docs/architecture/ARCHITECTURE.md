@@ -435,6 +435,17 @@ goes through hooks that wrap the generated client.
 - An accessible, non-WebGL list/table view of the same data is always available. **(implemented: the overview's List view)**
 - Performance decisions: [docs/frontend/globe.md](../frontend/globe.md).
 
+### 6.4 Mobile companion
+
+**(implemented: ADR-0040, [mobile.md](../frontend/mobile.md))** Phones get a
+separate layout at `/m` (`features/mobile`): its own shell with a bottom tab
+bar and pages for the feed, event details, a simplified SVG globe (`d3-geo`,
+no WebGL), countries, saved watchlists, alerts and search. It reuses the API
+hooks, the event detail view and the design tokens, not the desktop layouts.
+Watchlists and alert state stay in the browser; an optional service worker,
+registered for `/m/` only, displays watchlist notifications and does nothing
+else.
+
 ---
 
 ## 7. Cross-cutting concerns

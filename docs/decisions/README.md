@@ -45,6 +45,7 @@ Template: [0000-template.md](0000-template.md).
 | [0037](0037-production-deployment-and-observability.md) | Production deployment, observability and performance baseline | Accepted |
 | [0038](0038-plugin-system.md) | Plugin system for providers, classifiers and map layers | Accepted |
 | [0039](0039-multilingual-intelligence.md) | Multilingual event intelligence | Accepted |
+| [0040](0040-mobile-companion.md) | Mobile companion experience | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

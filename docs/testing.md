@@ -62,7 +62,7 @@ the backend and frontend suites with coverage reports (below).
 
 ## Critical user journeys (end to end)
 
-`e2e/tests/journeys.spec.ts` runs these in headless Chromium against the web app,
+`e2e/tests/journeys.spec.ts` (and `mobile.spec.ts` for journey 10) runs these in headless Chromium against the web app,
 the API, PostGIS and Redis, on a database seeded from recorded real data:
 
 | # | Journey | Test |
@@ -76,6 +76,7 @@ the API, PostGIS and Redis, on a database seeded from recorded real data:
 | 7 | Open source evidence | `7. opens source evidence for a cited record` (AI Intelligence: a cited source's link and its Evidence drawer) |
 | 8 | Generate an intelligence summary | `8. generates a grounded intelligence summary` (cited passages, limitations) |
 | 9 | Navigate to country intelligence | `9. navigates to country intelligence` (sidebar, period, profile) |
+| 10 | Use the mobile companion on a phone | `10. uses the mobile companion on a phone` in `e2e/tests/mobile.spec.ts` (Pixel 7 emulation, touch): feed, event details and back, the SVG globe with no canvas and a cluster's events, search to a country profile, watch it, Saved and Alerts, device notifications through the `/m/` worker, the desktop view |
 
 **Test data.** `make e2e` drops and recreates a separate `<POSTGRES_DB>_e2e`
 database (never the development one), migrates it and runs
@@ -88,7 +89,7 @@ serve that database, and Playwright runs in Microsoft's Playwright image.
 **Time.** The recording is from 2026-12-18, so the browser clock starts at the
 capture time (`page.clock.install`, then time flows) and "the last 24 hours" means
 the hours around it. Windows the server counts from its own clock use long
-periods instead: questions say "this year" and country profiles use 1Y. Those
+periods instead: questions say "this year" and country profiles use 1Y ("Last year" on the mobile companion). Those
 two journeys need re-recording after December 2027 (`make record-fixtures` for
 the GDELT fixture, then update `CAPTURED_AT` in `e2e/tests/support.ts` and
 `apps/api/tests/e2e_seed.py`).
