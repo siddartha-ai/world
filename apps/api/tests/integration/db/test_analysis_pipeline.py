@@ -44,11 +44,13 @@ from worldnexus.modules.analysis.models import JobStatus
 from worldnexus.modules.analysis.repository import JobRepository
 from worldnexus.modules.analysis.service import retry_job
 from worldnexus.modules.analysis.stages.base import StageContext, StageOutput, StageResult
+from worldnexus.modules.analysis.stages.classification import ClassificationStage
 from worldnexus.modules.events import event_digests
 from worldnexus.modules.events.processing import process_event
 from worldnexus.modules.events.service import record_canonical_event
 from worldnexus.modules.sources.models import Source
 from worldnexus.modules.sources.repository import RecordUpsert, SourceRecordRepository
+from worldnexus.plugins import CategorySuggestion, ClassifierInput, GuardedClassifier
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
@@ -195,7 +197,9 @@ async def test_full_pipeline_stores_every_stage_with_provenance(
     )
     assert len(runs) == 2 * len(STAGES)
     assert {r[0] for r in runs} == {s.name for s in STAGES}
-    assert {r[1] for r in runs} == {"succeeded"}
+    # English text needs no translation; every other stage did its work.
+    assert {r[1] for r in runs if r[0] != "translation"} == {"succeeded"}
+    assert {r[1] for r in runs if r[0] == "translation"} == {"skipped"}
 
     # The original text is kept verbatim beside the normalized text.
     [(fields, normalized, language, current)] = await world.rows(
@@ -333,6 +337,60 @@ class _Exploding:
         type(self).calls += 1
         msg = "FIXTURE: simulated storage outage"
         raise RuntimeError(msg)
+
+
+class _FloodWords:
+    """FIXTURE plugin classifier: suggests a flood for one Indonesian word."""
+
+    name = "flood-words"
+    version = "1"
+
+    def classify(self, item: ClassifierInput) -> CategorySuggestion | None:
+        if "banjir" not in item.text.lower():
+            return None
+        return CategorySuggestion(
+            category="natural-disaster", subcategory="flood", confidence=0.8, rationale="banjir"
+        )
+
+
+async def test_plugin_classifier_fills_an_empty_classification_in_the_pipeline(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-feed",
+        "fixture-banjir",
+        {"title": "FIXTURE: Banjir melanda desa", "description": "FIXTURE: Warga mengungsi."},
+    )
+    guard = GuardedClassifier("fixture-plugin", "1.0.0", _FloodWords())
+    stages = tuple(
+        ClassificationStage(classifiers=lambda: (guard,)) if s.name == "classification" else s
+        for s in STAGES
+    )
+    async with sessions() as session:
+        from worldnexus.modules.analysis.engine import enqueue_changed_records
+
+        await enqueue_changed_records(session, settings=settings, now=FIXTURE_NOW)
+        [job_id] = await JobRepository(session).claim(
+            limit=1, now=FIXTURE_NOW, worker="t", stale_after=timedelta(minutes=30)
+        )
+        await session.commit()
+    outcome = await process_job(
+        sessions, job_id, settings=settings, llm=None, clock=Clock(), stages=stages
+    )
+    assert outcome.status is JobStatus.SUCCEEDED
+    [(category, subcategory, method, uncertain, confidence, version, details)] = await world.rows(
+        "SELECT category, subcategory, method, uncertain, confidence, classifier_version, details"
+        " FROM analysis_classification"
+    )
+    assert (category, subcategory, method, uncertain) == (
+        "natural-disaster",
+        "flood",
+        "plugin",
+        True,
+    )
+    assert str(confidence) == "0.6000"
+    assert version == "plugin:fixture-plugin@1.0.0/flood-words@1"
+    assert details["plugin_suggestions"][0]["valid"] is True
 
 
 async def test_failures_are_recorded_retried_with_backoff_and_resumed(
@@ -1413,3 +1471,121 @@ async def test_impact_graph_expands_events_countries_entities_and_industries(
             assert invalid.status_code == 422, bad
         unknown = await client.get(f"{base}/node", params={"id": "country:XX"})
         assert unknown.status_code == 404
+
+
+# --- multilingual intelligence (ADR-0039) ------------------------------------------
+
+ES_TITLE = "FIXTURE: Inundaciones en el norte de Alemania"
+ES_DESCRIPTION = (
+    "FIXTURE: Las autoridades de Alemania dijeron que 120 personas fueron evacuadas"
+    " el 20 de enero, según la policía."
+)
+ES_TRANSLATION = {
+    "source_language": "es",
+    "translation": "FIXTURE: Floods in northern Germany\n\nFIXTURE: The authorities of Germany"
+    " said that 120 people were evacuated on 20 January, according to the police.",
+}
+
+
+async def test_non_english_text_keeps_its_original_and_gets_a_labelled_translation(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    fields = {"title": ES_TITLE, "description": ES_DESCRIPTION, "mag": 5.1}
+    await world.record("fixture-seismic", "fixture-ml-1", fields)
+    event_id = await world.event("fixture-seismic", "fixture-ml-1", title=ES_TITLE)
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    llm = _CountingLLM(ES_TRANSLATION)
+    report_ = await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=llm)
+    assert dict(report_.outcomes) == {"succeeded": 1}
+    assert [c.purpose for c in llm.calls] == ["translation"]  # nothing else asked the model
+
+    [(content_id, original, normalized, language)] = await world.rows(
+        "SELECT id, original_fields, normalized_text, language FROM analysis_record_content"
+    )
+    assert language == "es"
+    assert {ES_TITLE, ES_DESCRIPTION} <= {f["text"] for f in original}  # never altered
+    assert "Alemania" in normalized and "Germany" not in normalized
+    [(src, model_src, target, text_, model, prompt, passed, checks)] = await world.rows(
+        "SELECT source_language, model_source_language, target_language, translated_text,"
+        " model_name, prompt_version, passed, checks FROM analysis_translation"
+        " WHERE content_id = :id",
+        id=content_id,
+    )
+    assert (src, model_src, target, model, prompt) == (
+        "es",
+        "es",
+        "en",
+        "fixture-analyst",
+        "translate-v1",
+    )
+    assert text_ == ES_TRANSLATION["translation"]
+    assert passed and checks["numbers_preserved"]
+
+    # Entities and passages come from the original text, in its language.
+    countries = await world.rows(
+        "SELECT surface_text, attributes->>'iso_alpha2', attributes->>'match_kind'"
+        " FROM analysis_extracted_entity WHERE entity_type = 'country'"
+    )
+    assert ("Alemania", "DE", "translated_name") in countries
+    passages = await world.rows("SELECT passage FROM analysis_evidence_passage")
+    assert passages and all("Germany" not in p[0] for p in passages)
+
+    # The evidence API labels the translation and keeps quoting the original.
+    async with api_client(create_app(settings)) as client:
+        body = (await client.get(f"/api/v1/analysis/events/{event_id}/evidence")).json()["data"]
+    [record] = body["records"]
+    assert (record["language"], record["language_name"]) == ("es", "Spanish")
+    [translation] = record["translations"]
+    assert translation["label"] == "machine_translation"
+    assert translation["passed_checks"] and translation["model_name"] == "fixture-analyst"
+    excerpts = [e["excerpt"] for c in body["claims"] for e in c["evidence"] if e["excerpt"]]
+    assert all("Germany" not in excerpt for excerpt in excerpts)
+
+    # The same text again reuses the translation instead of paying for it twice.
+    await world.record("fixture-unlinked", "fixture-ml-2", fields)
+    silent = _CountingLLM()
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=silent)
+    assert silent.calls == []
+    assert len(await world.rows("SELECT id FROM analysis_translation")) == 2
+
+
+async def test_translation_that_drops_a_number_is_kept_but_not_passed(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-unlinked", "fixture-ml-3", {"title": ES_TITLE, "description": ES_DESCRIPTION}
+    )
+    wrong = {**ES_TRANSLATION, "translation": "FIXTURE: Floods in Germany. Many people left."}
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=_CountingLLM(wrong))
+    [(passed, checks)] = await world.rows("SELECT passed, checks FROM analysis_translation")
+    assert not passed
+    assert checks["missing_numbers"] == ["120", "20"]
+
+
+async def test_translation_is_off_by_default_and_english_is_never_translated(
+    world: World, sessions: async_sessionmaker[AsyncSession], settings: Settings
+) -> None:
+    await world.record(
+        "fixture-unlinked", "fixture-ml-4", {"title": ES_TITLE, "description": ES_DESCRIPTION}
+    )
+    await world.record(
+        "fixture-unlinked", "fixture-ml-5", {"title": TITLE, "description": DESCRIPTION}
+    )
+    silent = _CountingLLM()
+    await run_batch(sessions, settings=settings, limit=10, worker="t", llm=silent)
+    with_model = settings.model_copy(update={"analysis_llm_translate": True})
+    await world.record(
+        "fixture-unlinked", "fixture-ml-6", {"title": TITLE, "description": DESCRIPTION}
+    )
+    await run_batch(sessions, settings=with_model, limit=10, worker="t", llm=silent)
+    assert silent.calls == []
+    assert await world.rows("SELECT id FROM analysis_translation") == []
+    reasons = {
+        r[0]
+        for r in await world.rows(
+            "SELECT output->'data'->>'reason' FROM analysis_stage_run WHERE stage = 'translation'"
+        )
+    }
+    assert "machine translation is off (ANALYSIS_LLM_TRANSLATE)" in reasons
+    assert any(r and r.startswith("language en") for r in reasons)

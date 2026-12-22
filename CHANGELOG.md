@@ -8,7 +8,62 @@ note.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Plugins**: community data providers, classifiers and map layers, loaded
+  only when listed in `PLUGINS_ENABLED`, with manifests, plugin API version
+  checks, declared permissions, per-plugin settings, error isolation,
+  `GET /api/v1/plugins`, a testing kit, an example plugin
+  (`plugins/multilingual-hazards`) and a contributor guide
+  ([docs/plugins](docs/plugins/README.md), ADR-0038). Plugin map layers appear
+  on the Global Overview.
+- **Multilingual intelligence** (ADR-0039,
+  [multilingual.md](docs/architecture/multilingual.md)): optional GDELT
+  Translingual events with their source language
+  (`PROVIDER_GDELT_EVENTS_TRANSLINGUAL`); language identification for stored
+  text; country names matched in Spanish, French, German, Portuguese, Italian
+  and Indonesian; optional English machine translations
+  (`ANALYSIS_LLM_TRANSLATE`) stored apart from the original in
+  `analysis_translation` (migration 0014) and labelled in the evidence panel;
+  `records` in `GET /api/v1/analysis/events/{id}/evidence` and
+  `original_language` in `GET /api/v1/events/{id}`;
+  `make analyze ARGS=evaluate-multilingual`.
+
+- **Mobile companion** at `/m` (ADR-0040,
+  [mobile.md](docs/frontend/mobile.md)): a phone layout with a bottom tab
+  bar, an event feed, event details, a simplified SVG globe (no WebGL),
+  country intelligence, saved watchlists shared with the desktop overview,
+  watchlist alerts with optional device notifications, and search. The
+  desktop shell offers it on phone-width screens. `d3-geo` is now a direct
+  web dependency.
+
+- **Desktop app** (`apps/desktop`, ADR-0042,
+  [docs/desktop](docs/desktop/README.md)): an Electron client for macOS,
+  Windows and Linux around the same web app, connected to a server you set;
+  API key in the OS credential store and never exposed to pages; native
+  notifications for watchlist alerts; daily update notices; Desktop settings
+  page at `/desktop`; packaging with electron-builder; `make test-desktop`,
+  `make lint-desktop`, `make format-desktop`.
+
+- **Risk indicators** (ADR-0041,
+  [risk-intelligence.md](docs/architecture/risk-intelligence.md)):
+  descriptive, per country and category: activity against a usual range from
+  the previous eight windows (only windows with enough source coverage),
+  severity mix with an interval, and concentration; no combined score and no
+  forecast; dependencies reported unavailable. `GET /api/v1/risk/countries/{code}`,
+  `GET /api/v1/risk/overview`, cards on the country pages and the countries
+  page, and `make risk` to evaluate the method on the recorded USGS M5.5+
+  catalogue (2016–2025).
+
+### Changed
+
+- Saved watchlists now update everywhere they are shown at once (and across
+  tabs) when one is added or removed.
+- The analysis classification stage is now version `k3` (it records plugin
+  suggestions), normalization `n2` (BCP 47 language tags, `und` when unknown)
+  and the entity rules `r3`, and a `translation` stage (`z1`) was added, so
+  stored records are analysed again once after upgrading. Run
+  `make migrate` for migration 0014.
 
 ## [0.1.0] - 2026-12-20
 

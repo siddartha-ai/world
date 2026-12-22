@@ -135,6 +135,47 @@ describe("EvidencePanel", () => {
     expect(screen.getByText(/a contradicting report arrived/)).toBeVisible();
   });
 
+  it("labels the original language and keeps machine translations apart from excerpts", async () => {
+    const translated = {
+      ...evidence,
+      records: [
+        {
+          source_record_id: "0193d0f0-0000-7000-8000-0000000000a1",
+          language: "es",
+          language_name: "Spanish",
+          translations: [
+            {
+              label: "machine_translation",
+              source_language: "es",
+              target_language: "en",
+              text: "FIXTURE: 12 people died.",
+              method: "model",
+              model_name: "fixture-model",
+              prompt_version: "translate-v1",
+              passed_checks: false,
+              checks: { numbers_preserved: false, length_plausible: true, changed: true },
+              created_at: "2026-01-20T12:06:00Z",
+            },
+          ],
+        },
+      ],
+    };
+    mockApi({ [PATH]: () => envelope(translated) });
+    renderPanel();
+    const [supporting] = await screen.findAllByRole("region", { name: "Supporting evidence" });
+    if (!supporting) throw new Error("missing supporting evidence");
+    const row = within(supporting);
+    expect(row.getByText("Original in Spanish")).toBeInTheDocument();
+    // The excerpt is the original, marked with its language.
+    expect(row.getByText("FIXTURE: 12 people were killed.")).toHaveAttribute("lang", "es");
+    const summary = row.getByText(/Machine translation \(en\) by fixture-model/);
+    expect(row.getByText("Failed checks")).toBeInTheDocument();
+    await userEvent.click(summary);
+    expect(row.getByText("FIXTURE: 12 people died.")).toHaveAttribute("lang", "en");
+    expect(row.getByText(/It is not evidence/)).toBeVisible();
+    expect(row.getByText(/a number from the original is missing/)).toBeVisible();
+  });
+
   it("says when nothing has been assessed and when the event does not exist", async () => {
     mockApi({ [PATH]: () => envelope({ ...evidence, claims: [], origins: [], reports: 0 }) });
     const { unmount } = renderPanel();

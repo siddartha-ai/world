@@ -116,6 +116,17 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
             <span className="text-foreground-subtle">Unknown</span>
           )}
         </Fact>
+        {event.original_language ? (
+          <Fact label="Reported in">
+            {event.original_language.language_name ?? event.original_language.language}{" "}
+            <span className="text-foreground-subtle">
+              {event.original_language.translated_by
+                ? `(machine-translated by ${event.original_language.translated_by} before coding;` +
+                  " the source link opens the original report)"
+                : "(the source link opens the original report)"}
+            </span>
+          </Fact>
+        ) : null}
         <Fact label="Last updated">
           <time dateTime={event.last_updated_at}>{formatDateTime(event.last_updated_at)}</time>
         </Fact>

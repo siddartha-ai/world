@@ -147,6 +147,17 @@ services:
       # Anonymous volume: keeps the container's Linux node_modules separate from the host's.
       - /sdks/typescript/node_modules
 
+  desktop:
+    profiles: ["tools"]
+    build:
+      context: ./apps/desktop
+      dockerfile: ../../infra/docker/desktop.Dockerfile
+    image: worldnexus-desktop:dev
+    volumes:
+      - ./apps/desktop:/app
+      # Anonymous volume: keeps the container's Linux node_modules separate from the host's.
+      - /app/node_modules
+
   web:
     build:
       context: ./apps/web

@@ -6,13 +6,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { safeExternalUrl } from "@/lib/url";
-import { useEventEvidence, type EvidenceClaim, type EvidenceItem } from "./api";
+import {
+  useEventEvidence,
+  type EvidenceClaim,
+  type EvidenceItem,
+  type RecordText,
+  type RecordTranslation,
+} from "./api";
 import { CLAIM_BASIS, CLAIM_STATUS, EVIDENCE_LABEL, QUALITY_FLAGS, STANCE, shown } from "./labels";
+
+type RecordTexts = ReadonlyMap<string, RecordText>;
 
 /**
  * Every current claim about one event, with the records behind it: supporting,
  * contradicting and context evidence, independent origins and assessment history.
- * Source text is rendered as text only.
+ * Source text is rendered as text only. Excerpts are always the original text; a
+ * machine translation is shown apart from it and labelled as one (ADR-0039).
  */
 export function EvidencePanel({ eventId }: { eventId: string }) {
   const query = useEventEvidence(eventId);
@@ -42,6 +51,7 @@ export function EvidencePanel({ eventId }: { eventId: string }) {
     );
   }
   const data = query.data;
+  const texts: RecordTexts = new Map((data.records ?? []).map((r) => [r.source_record_id, r]));
   if (data.claims.length === 0) {
     return (
       <EmptyState
@@ -65,14 +75,14 @@ export function EvidencePanel({ eventId }: { eventId: string }) {
       </p>
       <ul className="flex flex-col gap-3" aria-label="Claims">
         {data.claims.map((claim) => (
-          <ClaimCard key={claim.id} claim={claim} />
+          <ClaimCard key={claim.id} claim={claim} texts={texts} />
         ))}
       </ul>
     </div>
   );
 }
 
-function ClaimCard({ claim }: { claim: EvidenceClaim }) {
+function ClaimCard({ claim, texts }: { claim: EvidenceClaim; texts: RecordTexts }) {
   const status = shown(CLAIM_STATUS, claim.status);
   const basis = shown(CLAIM_BASIS, claim.basis);
   const groups = (["supports", "refutes", "context"] as const)
@@ -110,7 +120,11 @@ function ClaimCard({ claim }: { claim: EvidenceClaim }) {
           </h4>
           <ul className="mt-1 flex flex-col gap-2">
             {items.map((item) => (
-              <EvidenceRow key={`${stance}-${item.source_record_id}`} item={item} />
+              <EvidenceRow
+                key={`${stance}-${item.source_record_id}`}
+                item={item}
+                text={texts.get(item.source_record_id)}
+              />
             ))}
           </ul>
         </section>
@@ -135,9 +149,16 @@ function ClaimCard({ claim }: { claim: EvidenceClaim }) {
   );
 }
 
-function EvidenceRow({ item }: { item: EvidenceItem }) {
+/** A BCP 47 tag for the lang attribute, or undefined when the language is unknown. */
+function langAttribute(tag: string | undefined): string | undefined {
+  return tag && !tag.startsWith("und") ? tag : undefined;
+}
+
+function EvidenceRow({ item, text }: { item: EvidenceItem; text: RecordText | undefined }) {
   const label = shown(EVIDENCE_LABEL, item.label);
   const url = safeExternalUrl(item.source_url);
+  const original = langAttribute(text?.language);
+  const foreign = original !== undefined && original !== "en";
   return (
     <li className="flex flex-col gap-1 border-l-2 border-border pl-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -165,9 +186,19 @@ function EvidenceRow({ item }: { item: EvidenceItem }) {
         Published {item.published_at ? formatDateTime(item.published_at) : "date unknown"}
         {item.retrieved_at ? ` · Retrieved ${formatDateTime(item.retrieved_at)}` : ""}
       </p>
-      {item.excerpt ? (
-        <blockquote className="type-small text-foreground">{item.excerpt}</blockquote>
+      {foreign ? (
+        <p className="type-small text-foreground-muted">
+          Original in {text?.language_name ?? text?.language}
+        </p>
       ) : null}
+      {item.excerpt ? (
+        <blockquote lang={original} className="type-small text-foreground">
+          {item.excerpt}
+        </blockquote>
+      ) : null}
+      {text?.translations.map((translation) => (
+        <MachineTranslation key={translation.target_language} translation={translation} />
+      ))}
       {item.origin_note ? (
         <p className="type-small text-foreground-muted">Origin: {item.origin_note}</p>
       ) : null}
@@ -183,5 +214,44 @@ function EvidenceRow({ item }: { item: EvidenceItem }) {
         </ul>
       ) : null}
     </li>
+  );
+}
+
+const CHECK_PROBLEMS: Record<string, string> = {
+  numbers_preserved: "a number from the original is missing",
+  length_plausible: "its length is implausible",
+  changed: "it is the original text unchanged",
+};
+
+function failedChecks(translation: RecordTranslation): string[] {
+  return Object.entries(CHECK_PROBLEMS)
+    .filter(([check]) => translation.checks[check] === false)
+    .map(([, problem]) => problem);
+}
+
+/** A labelled machine translation of the whole record, kept apart from the original. */
+function MachineTranslation({ translation }: { translation: RecordTranslation }) {
+  const problems = failedChecks(translation);
+  return (
+    <details className="type-small text-foreground-muted">
+      <summary className="cursor-pointer rounded-sm focus-visible:focus-ring">
+        Machine translation ({translation.target_language}) by {translation.model_name}
+        {translation.passed_checks ? null : (
+          <Badge tone="warning" size="sm" className="ml-2">
+            Failed checks
+          </Badge>
+        )}
+      </summary>
+      <div className="mt-1 flex flex-col gap-1">
+        <p>
+          Translated by a language model (prompt {translation.prompt_version}) from the whole
+          record. It is not evidence: the excerpt above is the original text.
+        </p>
+        {problems.length > 0 ? <p>Not trusted: {problems.join("; ")}.</p> : null}
+        <blockquote lang={langAttribute(translation.target_language)} className="text-foreground">
+          {translation.text}
+        </blockquote>
+      </div>
+    </details>
   );
 }

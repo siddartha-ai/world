@@ -39,7 +39,7 @@ Every data provider is **off** until enabled. Read the source's terms in
 
 | Variable | Source | Notes |
 |---|---|---|
-| `PROVIDER_GDELT_EVENTS_ENABLED=true` | GDELT 2.0 Event Database | Every 15 minutes, no key |
+| `PROVIDER_GDELT_EVENTS_ENABLED=true` | GDELT 2.0 Event Database | Every 15 minutes, no key; `PROVIDER_GDELT_EVENTS_TRANSLINGUAL=true` adds events coded from non-English news (65 languages) |
 | `PROVIDER_USGS_EARTHQUAKES_ENABLED=true` | USGS earthquake feeds | Every 5 minutes, no key; `PROVIDER_USGS_EARTHQUAKES_FEED` picks the feed |
 | `PROVIDER_OPEN_METEO_ENABLED=true` | Open-Meteo forecasts | Hourly, no key, **non-commercial use only**; `PROVIDER_OPEN_METEO_LOCATIONS` picks places |
 
@@ -47,6 +47,18 @@ Each provider also accepts `PROVIDER_<SLUG>_TIMEOUT_SECONDS`, `_MAX_RETRIES`,
 `_RATE_LIMITS` and `_POLL_INTERVAL_SECONDS`. After changing them, restart the
 background services: `docker compose up -d worker beat`. To fetch right away:
 `make ingest SOURCE=gdelt-events`.
+
+## Plugins
+
+Plugins add providers, classifiers and map layers ([plugins](plugins/README.md)).
+An installed plugin stays off until listed:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `PLUGINS_ENABLED` | empty | Comma-separated ids of installed plugins to load |
+| `PLUGIN_<ID>_*` | per plugin | The plugin's own settings, documented in its README |
+
+Check the result on `GET /api/v1/plugins`.
 
 ## Optional language model
 
@@ -59,7 +71,7 @@ one:
 | `ANALYSIS_LLM_MODEL` | The provider's model name |
 | `ANALYSIS_LLM_API_KEY` | The key, if the provider needs one (backend only, never logged) |
 | `ANALYSIS_LLM_BASE_URL` | Required for `openai-compatible` |
-| `ANALYSIS_LLM_ANALYST`, `ANALYSIS_LLM_SUMMARIES`, `ANALYSIS_LLM_EXTRACTION` | Turn on each use separately; each one costs tokens |
+| `ANALYSIS_LLM_ANALYST`, `ANALYSIS_LLM_SUMMARIES`, `ANALYSIS_LLM_EXTRACTION`, `ANALYSIS_LLM_TRANSLATE` | Turn on each use separately; each one costs tokens |
 
 Model answers must cite stored passages, or WorldNexus shows the passages
 instead ([ai-analyst.md](architecture/ai-analyst.md)).

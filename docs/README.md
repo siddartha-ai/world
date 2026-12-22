@@ -63,6 +63,7 @@ clients never call third-party sources directly. Details:
 | [Public REST API](api/public-api.md) | Endpoints, rate limits, API keys, event stream, versioning. Interactive docs at `/api/v1/docs` on a running instance |
 | [SDKs and CLI](api/sdks.md) | Python and TypeScript SDKs, the `worldnexus` command |
 | [MCP server](api/mcp.md) | Read-only access for AI assistants |
+| [Plugins](plugins/README.md) and [writing one](plugins/contributor-guide.md) | Community providers, classifiers and map layers |
 
 ## How it works
 
@@ -74,14 +75,17 @@ clients never call third-party sources directly. Details:
 | [Enrichment](architecture/enrichment.md) | Geocoding, countries, deduplication |
 | [Intelligence pipeline](architecture/intelligence-pipeline.md) | Classification, entities, evidence, summaries |
 | [Extraction evaluation](architecture/extraction-evaluation.md) | How extraction quality is measured |
+| [Multilingual intelligence](architecture/multilingual.md) | Language identification, country names in other languages, labelled translations |
 | [AI analyst](architecture/ai-analyst.md) | Grounded answers with citations |
 | [Evidence verification](architecture/evidence-verification.md) | Claims, corroboration, labels |
 | [Event correlation](architecture/event-correlation.md) | Relationships between events |
 | [Country profiles](architecture/country-profiles.md) | Sourced country intelligence |
 | [Impact graph](architecture/impact-graph.md) | Events, countries, organizations and industries |
 | [Scenario Lab](architecture/scenario-lab.md) | Deterministic what-if models |
+| [Risk indicators](architecture/risk-intelligence.md) | Descriptive indicators, method, limitations and evaluation |
 | [Historical replay](architecture/historical-replay.md) | Timeline, coverage and export |
-| [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md) | Frontend |
+| [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md), [mobile companion](frontend/mobile.md) | Frontend |
+| [Desktop app](desktop/README.md) | Electron client: settings, keychain, notifications, packaging and releases |
 
 ## Project
 

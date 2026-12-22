@@ -36,6 +36,7 @@ import { EventListView } from "./event-list-view";
 import { GlobePanel } from "./globe-panel";
 import { toEventPoints } from "./markers";
 import { toggle } from "./overview-state";
+import { PluginLayersPanel } from "./plugin-layers-panel";
 import { RegionSelect } from "./region-select";
 import { bboxParam, regionById } from "./regions";
 import { SourcesPanel } from "./sources-panel";
@@ -197,6 +198,16 @@ export function OverviewPage() {
               }}
             />
           </div>
+          <PluginLayersPanel
+            categories={state.categories}
+            severities={state.severities}
+            onApply={(filters) => {
+              update(filters);
+            }}
+            onClear={() => {
+              update({ categories: [], severities: [] });
+            }}
+          />
           <WatchlistsPanel />
         </aside>
 

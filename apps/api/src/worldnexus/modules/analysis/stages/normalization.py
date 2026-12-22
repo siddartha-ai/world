@@ -5,11 +5,15 @@ characters removed, NFKC, spaces collapsed; words unchanged) and the fields are
 joined with blank lines. ``segments`` say which characters came from which
 field, so every later offset can be traced to the published field. The
 extracted fields are stored verbatim beside the normalized text in
-``analysis_record_content``: the original is never overwritten.
+``analysis_record_content``: the original is never overwritten. The text's
+language is identified from its script or function words (``language.py``,
+ADR-0039); undetermined text is ``und``.
 """
 
+from decimal import Decimal
 from typing import ClassVar
 
+from worldnexus.modules.analysis.language import identify_language
 from worldnexus.modules.analysis.repository import ContentRepository
 from worldnexus.modules.analysis.stages.base import (
     StageContext,
@@ -18,7 +22,7 @@ from worldnexus.modules.analysis.stages.base import (
     StageSkipped,
 )
 from worldnexus.modules.analysis.stages.extraction import ExtractionOutput
-from worldnexus.modules.analysis.text import detect_language, normalize_text, sha256_text
+from worldnexus.modules.analysis.text import normalize_text, sha256_text
 
 SEPARATOR = "\n\n"
 
@@ -33,7 +37,9 @@ class NormalizationOutput(StageOutput):
     content_id: str | None = None  # set once stored
     text: str
     segments: list[Segment]
-    language: str
+    language: str  # BCP 47: en, es, und, und-Cyrl (analysis/language.py)
+    language_confidence: Decimal = Decimal("0")
+    language_method: str = "none"
     normalized_hash: str
     dropped_fields: list[str]  # empty after normalization
 
@@ -55,10 +61,13 @@ def normalize_content(extraction: ExtractionOutput) -> NormalizationOutput:
         parts.append(clean)
         position += len(clean)
     text = SEPARATOR.join(parts)
+    language = identify_language(text)
     return NormalizationOutput(
         text=text,
         segments=segments,
-        language=detect_language(text),
+        language=language.tag,
+        language_confidence=language.confidence,
+        language_method=language.method,
         normalized_hash=sha256_text(text),
         dropped_fields=dropped,
     )
@@ -66,7 +75,7 @@ def normalize_content(extraction: ExtractionOutput) -> NormalizationOutput:
 
 class NormalizationStage:
     name: ClassVar[str] = "normalization"
-    version: ClassVar[str] = "n1"
+    version: ClassVar[str] = "n2"
     output_model: ClassVar[type[StageOutput]] = NormalizationOutput
 
     async def run(self, context: StageContext) -> StageResult:

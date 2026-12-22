@@ -27,7 +27,6 @@ from worldnexus.modules.analysis.stages.relationships import (
 )
 from worldnexus.modules.analysis.stages.summaries import template_summary
 from worldnexus.modules.analysis.text import (
-    detect_language,
     normalize_text,
     passages,
     safety_flags,
@@ -136,12 +135,23 @@ def test_ordinary_reporting_is_not_flagged() -> None:
     assert safety_flags("FIXTURE: Officials ordered residents to evacuate the valley.") == []
 
 
-def test_language_detection_is_conservative() -> None:
-    assert (
-        detect_language("FIXTURE: The flood reached the town after heavy rain on Monday.") == "en"
+def test_normalized_content_carries_the_identified_language() -> None:
+    from worldnexus.modules.analysis.stages.extraction import ExtractedField, ExtractionOutput
+
+    output = normalize_content(
+        ExtractionOutput(
+            fields=[
+                ExtractedField(
+                    field="title",
+                    text="FIXTURE: The flood reached the town after heavy rain on Monday.",
+                )
+            ],
+            source_url=None,
+            title=None,
+        )
     )
-    assert detect_language("FIXTURE 地震 発生 東京 速報") == "und"
-    assert detect_language("") == "und"
+    assert (output.language, output.language_method) == ("en", "function_words")
+    assert output.language_confidence > 0
 
 
 # --- extraction and normalization -----------------------------------------------------

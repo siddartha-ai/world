@@ -35,6 +35,7 @@ const detail = {
   first_seen_at: "2026-12-18T10:01:00Z",
   last_seen_at: "2026-12-18T10:05:00Z",
   confidence: null,
+  original_language: null,
   locations: [],
   evidence: [],
   source_records: [
@@ -92,6 +93,21 @@ describe("EventPage", () => {
       "href",
       "https://example.org/event/1",
     );
+  });
+
+  it("says which language the source's report was in and who translated it", async () => {
+    setup(`/events/${ID}`, () =>
+      envelope({
+        ...detail,
+        original_language: {
+          language: "es",
+          language_name: "Spanish",
+          translated_by: "GDELT GT-SPA 1.0",
+        },
+      }),
+    );
+    expect(await screen.findByText("Reported in")).toBeInTheDocument();
+    expect(screen.getByText(/machine-translated by GDELT GT-SPA 1.0 before coding/)).toBeVisible();
   });
 
   it("lists other reports of the same event", async () => {

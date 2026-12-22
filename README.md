@@ -37,7 +37,7 @@ let an AI make things up. WorldNexus is built the other way round:
 - 🧾 **Every datum is attributable.** Source, link and fetch time travel with every record, all the way to the UI.
 - 🚫 **No invented data.** If a source is not connected, the screen says so. Nothing is simulated or "filled in".
 - 🤖 **AI that cites, or stays quiet.** The analyst answers only from stored records, quotes them, and says what it could not establish. It works without any model at all.
-- 🧱 **Simple to run and change.** One modular monolith, one `docker compose`, strict types end to end, 37 architecture decision records explaining every choice.
+- 🧱 **Simple to run and change.** One modular monolith, one `docker compose`, strict types end to end, 42 architecture decision records explaining every choice.
 
 ## ✨ Features
 
@@ -123,11 +123,15 @@ timelines, each with its sources. Compare up to four side by side.
 
 <sub>The Impact Graph screenshot uses labelled `FIXTURE` records from the test suite; the others show real GDELT data.</sub>
 
-**Also inside:** an intelligence pipeline (classification, entities,
-relationships, evidence passages), an evidence and source verification engine,
-cross-category event correlation, enrichment and deduplication, a public REST
-API with an event stream, API keys and rate limits, and a production
-deployment with automatic HTTPS and Prometheus metrics.
+**Also inside:**
+
+- 🧩 **Plugins** for new data providers, event classifiers and map layers, with declared permissions ([plugins](docs/plugins/README.md))
+- 🌐 **Multilingual intelligence**: finds and matches reporting in other languages, with optional translation that never replaces the original text ([multilingual](docs/architecture/multilingual.md))
+- 📈 **Risk indicators**: descriptive, evaluated comparisons of a country's recent record with its own past; not forecasts, no single score ([risk indicators](docs/architecture/risk-intelligence.md))
+- 📱 **Mobile companion** at `/m`, a phone layout of its own ([mobile](docs/frontend/mobile.md))
+- 🖥️ **Desktop app** for macOS, Windows and Linux that keeps your API key in the OS credential store ([desktop](docs/desktop/README.md))
+- An intelligence pipeline (classification, entities, relationships, evidence passages), evidence and source verification, cross-category event correlation, enrichment and deduplication
+- A public REST API with an event stream, API keys and rate limits, and a production deployment with automatic HTTPS and Prometheus metrics
 
 ## 🚀 Quick start
 
@@ -211,6 +215,7 @@ Why each was chosen: [docs/decisions](docs/decisions/README.md).
 apps/api/      Python backend (FastAPI + Celery), package `worldnexus`
 apps/web/      React + TypeScript frontend
 apps/mcp/      Read-only MCP server
+apps/desktop/  Desktop app (Electron) for macOS, Windows and Linux
 sdks/          Python and TypeScript SDKs, `worldnexus` CLI
 e2e/           Playwright end-to-end journeys
 docs/          Architecture, ADRs, roadmap, data-source notes
@@ -232,8 +237,10 @@ scripts/       Operator scripts (backup, restore)
 | `make ingest SOURCE=<slug>` | Ingest an enabled provider now (`SOURCE=--all`, `ARGS=list`, `ARGS=enrich` to enrich older events) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS=evaluate`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
+| `make risk` | Evaluate the risk indicator method on the recorded USGS catalogue (`ARGS="evaluate --window-days 7\|30\|90"`) |
 | `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
 | `make test-sdk` / `make lint-sdk` | Test / lint the Python and TypeScript SDKs and the CLI in `sdks/` (both also run in `make test` / `make lint`) |
+| `make test-desktop` / `make lint-desktop` | Test / lint the desktop app in `apps/desktop` ([docs/desktop](docs/desktop/README.md); both also run in `make test` / `make lint`) |
 | `make audit` | Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet; [audit report](docs/security/audit-2026-12.md)) |
 | `make coverage` | Backend and frontend tests with coverage reports in `apps/api/coverage/` and `apps/web/coverage/` |
 | `make e2e` | Playwright end-to-end journeys on a separate database seeded from recorded data ([testing.md](docs/testing.md)) |
@@ -276,8 +283,9 @@ New here? Start at the [documentation index](docs/README.md), the
 
 ## 🤝 Contributing
 
-Contributions of every size are welcome: a new data source, a bug fix, a
-translation of the docs or a better screenshot. Start with
+Contributions of every size are welcome: a new data source or
+[plugin](docs/plugins/contributor-guide.md), a bug fix, a translation of the
+docs or a better screenshot. Start with
 [CONTRIBUTING.md](CONTRIBUTING.md), look for issues labelled
 [`good first issue`](https://github.com/siddartha-ai/world/labels/good%20first%20issue),
 read the [community guide](docs/community/README.md) for where to ask

@@ -18,6 +18,8 @@ changes and what reviewers look for. By participating you agree to follow the
 - Report bugs and propose features through GitHub issues (forms provided).
 - Improve documentation: unclear steps, missing explanations, typos.
 - Propose and document a new public data source (see below).
+- Build a plugin (a provider, classifier or map layer) that lives in its own
+  package: [docs/plugins/contributor-guide.md](docs/plugins/contributor-guide.md).
 - Pick up issues labelled `good first issue` or `help wanted`; the current
   list of starter tasks is in [docs/community](docs/community/README.md#good-first-issues).
 - Answer questions in Discussions.

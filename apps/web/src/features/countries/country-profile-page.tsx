@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CorrelationsDrawer } from "@/features/correlations";
 import { EvidenceDrawer } from "@/features/evidence";
+import { CountryRiskCard } from "@/features/risk";
 import { PageContainer, PageHeader } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -103,6 +104,7 @@ export function CountryProfilePage() {
         }
       />
       <Overview data={data} />
+      <CountryRiskCard code={data.country.code} />
       <Card>
         <CardHeader>
           <CardHeading>

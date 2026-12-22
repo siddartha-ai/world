@@ -32,7 +32,7 @@ rule-based and deterministic.
 - **Key:** `(source_record_id, content_hash, pipeline_version)`, unique.
   Enqueueing the same content twice does nothing; a changed record or a new
   `PIPELINE_VERSION` gets a new job. `PIPELINE_VERSION` is `p1-` plus every
-  stage version, e.g. `p1-x1-n1-i1c1r2f1p1-k2-t2-d1-l1-v1-s1`.
+  stage version, e.g. `p1-x1-n2-z1-i1c1r3f1p1-k3-t2-d1-l1-v1-s1-y1-r1`.
 - **Change feed:** a cursor (`analysis_pipeline_cursor`) over the records'
   `(updated_at, id)`, re-reading the last 10 minutes so late commits are not
   missed. Only `valid` records are enqueued.
@@ -52,9 +52,10 @@ rule-based and deterministic.
 | Stage | Version | Reads | Writes |
 |---|---|---|---|
 | `extraction` | x1 | the raw payload (known keys per source, or title/description/body fields) and the events made from the record | field list in its stage output |
-| `normalization` | n1 | extracted fields | `analysis_record_content`: original fields, Unicode-normalized text, its hash, language guess (`en` or `und`) |
-| `interpretation` | i1 + rules c1r2f1 + prompt `extract-p1` | normalized text, source-supplied actors and places; the model only with `ANALYSIS_LLM_EXTRACTION=true` | `analysis_extraction_run` (method, model, versions, event time, uncertain fields, rejected model items, fallback reason) and `analysis_statement` (verbatim key statements, modality); see [ADR-0025](../decisions/0025-ai-assisted-extraction.md) |
-| `classification` | k2 | event categories from the source; else the interpretation's category | `analysis_classification` (category, subcategory, method `source`/`model`/`rule`/`none`, confidence, uncertain flag, matched cues) |
+| `normalization` | n2 | extracted fields | `analysis_record_content`: original fields, Unicode-normalized text, its hash, BCP 47 language from script or function words (`en`, `es`, `ko`, `und`, `und-Cyrl`...; [multilingual.md](multilingual.md)) |
+| `translation` | z1 + prompt `translate-v1` | normalized text in a language other than English; the model only with `ANALYSIS_LLM_TRANSLATE=true` | `analysis_translation`: a labelled English machine translation with reference-free checks; read by nothing downstream ([ADR-0039](../decisions/0039-multilingual-intelligence.md)) |
+| `interpretation` | i1 + rules c1r3f1 + prompt `extract-p1` | normalized text and its language, source-supplied actors and places; the model only with `ANALYSIS_LLM_EXTRACTION=true` | `analysis_extraction_run` (method, model, versions, event time, uncertain fields, rejected model items, fallback reason) and `analysis_statement` (verbatim key statements, modality); see [ADR-0025](../decisions/0025-ai-assisted-extraction.md) |
+| `classification` | k3 | event categories from the source; else the interpretation's category; enabled plugin classifiers' suggestions are recorded and may fill an empty result ([plugins](../plugins/README.md)) | `analysis_classification` (category, subcategory, method `source`/`model`/`rule`/`plugin`/`none`, confidence, uncertain flag, matched cues, plugin suggestions) |
 | `entities` | t2 | the interpretation's entities | `analysis_extracted_entity` (type, surface text exactly as written, offsets, normalized value, confidence, uncertain flag, method `rule`/`model`/`source`/`gazetteer`) |
 | `deduplication` | d1 | ADR-0021 clusters and decisions for the record's events | stage output (cluster ids, peers); no new grouping |
 | `relationships` | l1 | clusters, PostGIS distance, shared actors | `analysis_event_link` (`same_incident`, `possibly_same_incident`, `shared_actor`, `co_located`, with rationale) |
@@ -113,6 +114,7 @@ kept with `is_current = false`.
 | `ANALYSIS_LLM_SUMMARIES` | use the model for summaries (default `false`) |
 | `ANALYSIS_LLM_EXTRACTION` | use the model in the interpretation stage (default `false`) |
 | `ANALYSIS_LLM_ANALYST` | let the model write AI analyst answers (default `false`; [ai-analyst.md](ai-analyst.md)) |
+| `ANALYSIS_LLM_TRANSLATE` | let the model translate non-English text into English (default `false`; [multilingual.md](multilingual.md)) |
 
 Calls are plain HTTPS through `httpx2` with one retry on 429/5xx, a 2 MB
 response cap, and error messages that carry only the status and error type.
