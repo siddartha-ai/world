@@ -29,8 +29,18 @@ note.
   `original_language` in `GET /api/v1/events/{id}`;
   `make analyze ARGS=evaluate-multilingual`.
 
+- **Mobile companion** at `/m` (ADR-0040,
+  [mobile.md](docs/frontend/mobile.md)): a phone layout with a bottom tab
+  bar, an event feed, event details, a simplified SVG globe (no WebGL),
+  country intelligence, saved watchlists shared with the desktop overview,
+  watchlist alerts with optional device notifications, and search. The
+  desktop shell offers it on phone-width screens. `d3-geo` is now a direct
+  web dependency.
+
 ### Changed
 
+- Saved watchlists now update everywhere they are shown at once (and across
+  tabs) when one is added or removed.
 - The analysis classification stage is now version `k3` (it records plugin
   suggestions), normalization `n2` (BCP 47 language tags, `und` when unknown)
   and the entity rules `r3`, and a `translation` stage (`z1`) was added, so

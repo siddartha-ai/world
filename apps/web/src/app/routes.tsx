@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { RouteObject } from "react-router";
+import { LoadingState } from "@/components/ui/states";
 import { ComingSoonPage, NotFoundPage, RouteError } from "@/features/shell";
 import { SECTIONS, sectionById } from "./navigation";
 import { Root } from "./root";
@@ -12,6 +13,15 @@ import {
   EventPage,
   ExplorerPage,
   ImpactGraphPage,
+  MobileAlertsPage,
+  MobileCountriesPage,
+  MobileCountryPage,
+  MobileEventPage,
+  MobileFeedPage,
+  MobileMapPage,
+  MobileSavedPage,
+  MobileSearchPage,
+  MobileShell,
   OverviewPage,
   ReplayPage,
   SavedScenarioPage,
@@ -25,6 +35,8 @@ import {
  *
  * Sections whose status is "coming-soon" render ComingSoonPage. To ship a
  * section, add its lazy page to pages.ts and PAGES and set its status to "available".
+ *
+ * The mobile companion lives under /m with its own layout (docs/frontend/mobile.md).
  */
 
 const PAGES: Partial<Record<string, ReactNode>> = {
@@ -46,6 +58,31 @@ function sectionRoute(id: string): RouteObject {
 }
 
 export const routes: RouteObject[] = [
+  {
+    path: "/m",
+    element: (
+      <Suspense fallback={<LoadingState label="Loading…" className="h-dvh" />}>
+        <MobileShell />
+      </Suspense>
+    ),
+    errorElement: <RouteError />,
+    children: [
+      {
+        errorElement: <RouteError />,
+        children: [
+          { index: true, element: <MobileFeedPage /> },
+          { path: "events/:eventId", element: <MobileEventPage /> },
+          { path: "map", element: <MobileMapPage /> },
+          { path: "countries", element: <MobileCountriesPage /> },
+          { path: "countries/:code", element: <MobileCountryPage /> },
+          { path: "saved", element: <MobileSavedPage /> },
+          { path: "alerts", element: <MobileAlertsPage /> },
+          { path: "search", element: <MobileSearchPage /> },
+          { path: "*", element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
   {
     path: "/",
     element: <Root />,
