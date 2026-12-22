@@ -111,6 +111,7 @@ version, one deployable image, several process roles.
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
 | `mcp` | `worldnexus-mcp` (separate package `apps/mcp`, stdio) | Optional read-only MCP server for AI assistants; a client of the public API with no database access, started by the assistant (compose profile `tools`) **(implemented, ADR-0035, [mcp.md](../api/mcp.md))** |
 | `web` | Vite dev server (dev) / static files served by Caddy (prod) | Browser application **(implemented: dev server in docker-compose.yml; production image with Caddy as HTTPS reverse proxy, ADR-0037)** |
+| `desktop` | Electron app (separate package `apps/desktop`, on the user's computer) | Optional desktop client: the same web build in a window, `/api` forwarded to a configured server with the API key from the OS credential store, native notifications, update notices **(implemented, ADR-0042, [desktop](../desktop/README.md))** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
 
@@ -538,6 +539,7 @@ worldnexus/
 │   │   ├── alembic/         # migrations (single history)
 │   │   └── tests/{unit,integration}/
 │   ├── mcp/                 # read-only MCP server over the public API (ADR-0035)
+│   ├── desktop/             # Electron desktop client around the web build (ADR-0042)
 │   └── web/                 # React + TypeScript + Vite frontend
 │       ├── src/{app,components/ui,features,lib,styles}/
 │       ├── public/

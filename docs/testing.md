@@ -18,6 +18,7 @@ and nobody reports a suite as passing without running it.
 | SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` | `make test-sdk` |
 | Plugins | Pytest + `worldnexus.plugins.testing` | `plugins/<plugin>/tests` | `make test-plugins` |
 | End to end | Playwright (Chromium) on the whole stack | `e2e/` | `make e2e` |
+| Desktop app | Vitest (unit); Playwright driving Electron (journey 11); a smoke test for packaged builds | `apps/desktop/tests` | `make test-desktop`; journey: `pnpm test:e2e` in `apps/desktop` ([desktop](desktop/README.md)) |
 | Live smoke (optional) | Pytest, one real request per provider | `apps/api/tests/live` | `make test-live` |
 | Read API benchmark (optional) | Synthetic events in a separate database | `apps/api/tests/perf/benchmark.py` | `uv run python -m tests.perf.benchmark` ([performance.md](deployment/performance.md)) |
 
@@ -77,6 +78,7 @@ the API, PostGIS and Redis, on a database seeded from recorded real data:
 | 8 | Generate an intelligence summary | `8. generates a grounded intelligence summary` (cited passages, limitations) |
 | 9 | Navigate to country intelligence | `9. navigates to country intelligence` (sidebar, period, profile) |
 | 10 | Use the mobile companion on a phone | `10. uses the mobile companion on a phone` in `e2e/tests/mobile.spec.ts` (Pixel 7 emulation, touch): feed, event details and back, the SVG globe with no canvas and a cluster's events, search to a country profile, watch it, Saved and Alerts, device notifications through the `/m/` worker, the desktop view |
+| 11 | Set up the desktop app | `11. sets up the desktop app and reads from the server` in `apps/desktop/tests/e2e/desktop.spec.ts` (Electron, run separately with `pnpm test:e2e`): first-run settings on `worldnexus://app`, no Node.js in the renderer, https rule for remote servers, connection check, an API key added by the main process (a key the server does not know gets a 401) and never present in the page, notification setting, overview and a country profile read through the shell, navigation away blocked, settings kept across a restart |
 
 **Test data.** `make e2e` drops and recreates a separate `<POSTGRES_DB>_e2e`
 database (never the development one), migrates it and runs

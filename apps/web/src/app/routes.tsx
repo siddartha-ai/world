@@ -9,6 +9,7 @@ import {
   CountriesPage,
   CountryComparePage,
   CountryProfilePage,
+  DesktopSettingsPage,
   DevelopersPage,
   EventPage,
   ExplorerPage,
@@ -96,6 +97,8 @@ export const routes: RouteObject[] = [
           { path: "countries/compare", element: <CountryComparePage /> },
           { path: "countries/:code", element: <CountryProfilePage /> },
           { path: "events/:eventId", element: <EventPage /> },
+          // Desktop app settings (ADR-0042); explains itself in a browser.
+          { path: "desktop", element: <DesktopSettingsPage /> },
           // Scenario Lab sub-pages ("new/:model" before the :id match).
           { path: "scenario-lab/new/:model", element: <ScenarioBuilderPage /> },
           { path: "scenario-lab/:id", element: <SavedScenarioPage /> },
