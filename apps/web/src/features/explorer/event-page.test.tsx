@@ -128,6 +128,13 @@ describe("EventPage", () => {
     });
   });
 
+  it("says when the link cannot be copied, as on a plain HTTP page", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    setup(`/events/${ID}`);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy link" }));
+    expect(await screen.findByText("Copy failed; use the address bar.")).toBeInTheDocument();
+  });
+
   it("says when the event does not exist", async () => {
     setup(`/events/${ID}`, () => problem(404, "No event has this id."));
     expect(await screen.findByText("Event not found")).toBeInTheDocument();

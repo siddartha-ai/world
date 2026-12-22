@@ -28,8 +28,8 @@ only 80 and 443, so that is all that is reachable.
 su - worldnexus
 git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus
 git checkout <release tag>          # or main
-cp .env.production.example .env.production
-cp .env.app.example .env.app
+cp -n .env.production.example .env.production
+cp -n .env.app.example .env.app
 chmod 600 .env.production .env.app
 ```
 

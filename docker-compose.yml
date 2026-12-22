@@ -220,8 +220,6 @@ services:
     restart: "no"
     environment:
       API_PROXY_TARGET: http://api-e2e:8000
-      # Playwright reaches the dev server by its service name.
-      __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS: web-e2e
     volumes:
       - ./apps/web:/app
       - /app/node_modules
@@ -240,8 +238,11 @@ services:
     # Microsoft's Playwright image: Chromium and its system libraries, same version as e2e/package.json.
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /e2e
+    # Shares web-e2e's network, so the app is at localhost: browsers allow
+    # notifications and service workers only there and over HTTPS.
+    network_mode: service:web-e2e
     environment:
-      E2E_BASE_URL: http://web-e2e:5173
+      E2E_BASE_URL: http://localhost:5173
       CI: "1"
       # Keep pnpm's package store out of the bind-mounted e2e/ folder.
       npm_config_store_dir: /tmp/pnpm-store

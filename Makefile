@@ -13,6 +13,13 @@ PLUGINS_RUN := $(COMPOSE) run --rm --no-deps --user root -v "$(CURDIR)/plugins:/
 	-w /plugins/$(PLUGIN) -e PYTHONPATH=src api
 SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 DESKTOP_RUN := $(COMPOSE) run --rm --no-deps desktop
+# Recipes run in /bin/sh, which on macOS is bash 3.2: it reads a quote inside a
+# double-quoted $${...} as the start of a string, so keep quotes out of them.
+UP_HINT := { echo ""; \
+	echo "  Start-up failed. If the error above says a port is in use or already allocated,"; \
+	echo "  another program has it (5432 is often a local PostgreSQL). Set a free port in .env,"; \
+	echo "  such as POSTGRES_PORT=5433 (or REDIS_PORT, API_PORT, WEB_PORT), and try again."; \
+	echo "  Other causes: docs/troubleshooting.md"; exit 1; }
 
 .DEFAULT_GOAL := help
 .PHONY: help dev dev-lan down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
@@ -22,10 +29,10 @@ help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 check-env:
-	@test -f .env || { echo "Missing .env. Run: cp .env.example .env  (then set your own local password)"; exit 1; }
+	@test -f .env || { echo "Missing .env. Run: cp -n .env.example .env  (then set your own local password)"; exit 1; }
 
 dev: check-env ## Build and start db, redis, api, worker, analysis-worker, beat and web; wait until all are healthy
-	$(COMPOSE) up --build --detach --wait --renew-anon-volumes
+	$(COMPOSE) up --build --detach --wait --renew-anon-volumes || $(UP_HINT)
 	@echo ""
 	@echo "  Web:  http://localhost:5173  (or WEB_PORT from .env)"
 	@echo "  API:  http://localhost:8000/api/v1/docs  (or API_PORT; readiness: /api/v1/health/ready)"
@@ -33,12 +40,13 @@ dev: check-env ## Build and start db, redis, api, worker, analysis-worker, beat 
 	@echo "  Ingestion: enable providers in .env (PROVIDER_<SLUG>_ENABLED=true); see make ingest"
 
 dev-lan: check-env ## Like dev, but also lets phones and other devices on your Wi-Fi open the web app
-	WEB_BIND_ADDRESS=0.0.0.0 $(COMPOSE) up --build --detach --wait --renew-anon-volumes
+	WEB_BIND_ADDRESS=0.0.0.0 $(COMPOSE) up --build --detach --wait --renew-anon-volumes || $(UP_HINT)
 	@ip=$$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $$1}'); \
+	ip=$${ip:-YOUR-WIFI-ADDRESS}; \
 	port=$$(grep -E '^WEB_PORT=' .env 2>/dev/null | cut -d= -f2); port=$${port:-5173}; \
 	echo ""; \
 	echo "  On this computer:   http://localhost:$$port"; \
-	echo "  On your phone:      http://$${ip:-<this computer's Wi-Fi IP>}:$$port  (same Wi-Fi network)"; \
+	echo "  On your phone:      http://$$ip:$$port  (same Wi-Fi network)"; \
 	echo "  The web app is now reachable by anyone on this network. Back to local-only: make dev"; \
 	echo "  Stop: make down"
 

@@ -1,0 +1,39 @@
+# Security scans: secrets in the git history, known vulnerabilities in the
+# lockfiles, and Bandit on the Python code. Runs the same `make audit`
+# contributors can run. Kept apart from ci.yml because a newly published
+# advisory can fail it without any change here; the weekly run finds those.
+name: Security audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: make audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Gitleaks reads the whole history
+      - name: Create .env from the example
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/' .env
+          sed -i 's/change-me-locally/ci-only-password/' .env
+      - name: Build images
+        run: docker compose --profile tools build
+      - name: make audit
+        run: make audit

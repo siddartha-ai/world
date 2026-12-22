@@ -166,6 +166,11 @@ function DeviceNotifications({ hasWatchlists }: { hasWatchlists: boolean }) {
         <p className="text-sm text-foreground-muted">
           This browser does not support notifications.
         </p>
+      ) : support === "insecure" ? (
+        <p className="text-sm text-foreground-muted">
+          Browsers only allow notifications over HTTPS or on localhost, and this page was opened
+          over plain HTTP.
+        </p>
       ) : support === "denied" ? (
         <p className="text-sm text-foreground-muted">
           Notifications are blocked for this site. Allow them in the browser&apos;s site settings to

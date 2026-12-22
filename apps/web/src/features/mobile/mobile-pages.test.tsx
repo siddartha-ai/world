@@ -396,6 +396,14 @@ describe("Saved watchlists and alerts", () => {
     expect(window.localStorage.getItem("worldnexus.watchlist-seen.v1")).toContain("w1");
   });
 
+  it("says why notifications are off on a plain HTTP page", async () => {
+    vi.stubGlobal("Notification", { permission: "denied" });
+    vi.stubGlobal("isSecureContext", false);
+    setup("/m/alerts");
+    expect(await screen.findByText(/only allow notifications over HTTPS/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Turn on notifications" })).toBeNull();
+  });
+
   it("says when there is nothing to watch", async () => {
     setup("/m/alerts");
     expect(await screen.findByText("No watchlists to watch")).toBeInTheDocument();

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Last updated | 2026-12-22 |
-| Current phase | **Phase 1 in progress**: every walking-skeleton item is done except Playwright, secret scanning and dependency audits in CI. Much of phases 2, 7 and 8 was pulled forward at the project owner's request; the lists below mark what is done |
+| Current phase | **Phase 2 in progress**, Phase 1 done. Much of phases 2, 7 and 8 was pulled forward at the project owner's request; the lists below mark what is done |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are
@@ -28,7 +28,7 @@ attribution, rate limits) before a connector is written.
 
 ---
 
-## Phase 1: Walking skeleton (in progress)
+## Phase 1: Walking skeleton ✅
 
 Items marked ✅ are done and were verified by running them.
 
@@ -83,8 +83,8 @@ Platform
 - ✅ Dev Dockerfiles for api and web in `infra/docker/`; compose services `api`, `web` with health checks ([ADR-0015](decisions/0015-local-dev-environment.md))
 - ✅ `Makefile`: `dev`, `test`, `lint`, `format`, `migrate`, `down`; install guide in `docs/development.md`
 - ✅ Compose services `worker`, `beat`
-- ✅ GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build (`.github/workflows/ci.yml` runs `make lint` and `make test` in docker compose; Playwright in CI still to do)
-- Secret scanning and dependency audit in CI
+- ✅ GitHub Actions: lint, type check, unit + integration tests (with PostGIS/Redis services), build (`.github/workflows/ci.yml` runs `make lint` and `make test` in docker compose; `make e2e` runs the browser journeys there too)
+- ✅ Secret scanning and dependency audit in CI (`.github/workflows/audit.yml` runs `make audit` on pull requests, on `main` and weekly)
 - ✅ Playwright configured, pulled forward and extended at the project owner's request: nine critical user journeys (dashboard, real data, globe marker, event details, country filter, search, source evidence, intelligence summary, country intelligence) on a separate database seeded from the recorded GDELT export through the real pipeline (`make e2e`); resilience tests for provider, Redis and database outages, invalid responses, duplicates, missing locations, LLM timeouts and empty feeds (a database or Redis outage is now a 503 with `Retry-After`); coverage reports (`make coverage`) ([testing.md](testing.md))
 - ✅ Routing library decision: React Router ([ADR-0023](decisions/0023-routing-server-state-and-app-shell.md))
 
