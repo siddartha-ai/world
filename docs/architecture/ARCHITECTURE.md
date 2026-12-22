@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | Living document. Phase 1 (walking skeleton) in progress. |
+| Status | Living document. Phase 1 done, Phase 2 in progress. |
 | Last updated | 2026-12-18 |
 | Owners | WorldNexus maintainers |
 | Related | [Roadmap](../roadmap.md), [Decision records](../decisions/README.md), [Data source policy](../data-sources/README.md) |
 
-> **Implementation status.** Phase 1 in progress: the local development
+> **Implementation status.** Phase 1 done, Phase 2 in progress: the local development
 > environment, the API factory, settings, health endpoints and Alembic exist.
 > The database schema for the `identity`, `geo`, `sources`, `events` and
 > `analysis` modules exists (models and repositories; see [database.md](database.md)
@@ -558,7 +558,7 @@ worldnexus/
 │   ├── docker/              # Dockerfiles (api, web dev images)
 │   └── postgres/            # database init scripts
 ├── scripts/                 # developer scripts (bootstrap, codegen)
-├── .github/                 # issue and PR templates (CI workflows in Phase 1)
+├── .github/                 # issue and PR templates, CI and audit workflows
 ├── docker-compose.yml       # local stack: db, redis, api, web
 ├── Makefile                 # dev, test, lint, format, migrate, down
 ├── .env.example             # every config variable, safe placeholders

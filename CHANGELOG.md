@@ -71,6 +71,8 @@ note.
 - **Briefing tools** for plugins (plugin API 1.1, permission
   `analyze_events`): findings about a briefing's events, shown with the plugin
   that made them. Plugins built for 1.0 still load.
+- CI runs the Playwright journeys and, in a separate workflow that also runs
+  weekly, the security scans of `make audit`.
 - `make dev-lan` starts the development stack with the web app reachable from
   phones on the same Wi-Fi ([development.md](docs/development.md)).
 - `GET /api/v1/events` accepts `first_seen_after`: events first stored after a

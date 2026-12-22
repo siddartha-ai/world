@@ -258,7 +258,7 @@ Guides for a VPS and for managed hosting, plus backups, restore and rollback:
 
 ## 🗺️ Project status
 
-**Phase 1 (walking skeleton) is in progress.** Everything shown above runs
+**Phase 1 (walking skeleton) is done; Phase 2 (events core) is in progress.** Everything shown above runs
 today. The domain sections marked "Soon" in the sidebar (finance, cyber,
 maritime and others) come in later phases, each with its own documented data
 sources. See the [roadmap](docs/roadmap.md) for what is done and what is next.
