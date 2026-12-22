@@ -110,6 +110,7 @@ class EventFilters:
     start: datetime | None = None
     end: datetime | None = None
     bbox: BoundingBox | None = None
+    first_seen_after: datetime | None = None
     min_severity_native: Decimal | None = None
 
 
@@ -167,6 +168,7 @@ async def resolve_query(session: AsyncSession, filters: EventFilters) -> EventQu
         start=filters.start,
         end=filters.end,
         bbox=filters.bbox,
+        first_seen_after=filters.first_seen_after,
         min_severity_native=filters.min_severity_native,
     )
 

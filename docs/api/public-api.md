@@ -78,6 +78,7 @@ The event lists (`/events`, `/events/points`, `/earthquakes`, `/weather`,
 | `severity` | `unknown`, `minor`, `moderate`, `severe`, `extreme`; repeat for several |
 | `source` | Source slug; repeat for several |
 | `start`, `end` | Occurred at or after `start` and before `end` |
+| `first_seen_after` | `/events` only: first stored by WorldNexus after this time, whenever the event occurred. Use it to ask what is new since your last request; sources report late and some date events by day only |
 | `bbox` | `min_lon,min_lat,max_lon,max_lat` |
 | `min_magnitude` | `/earthquakes` only: lowest magnitude |
 

@@ -22,6 +22,7 @@ from worldnexus.modules.analysis.language import (
         ("Il terremoto ha colpito la costa del paese secondo le autorità.", "it"),
         ("Gempa bumi yang mengguncang pantai itu telah merusak rumah, menurut polisi.", "id"),
         ("Землетрясение произошло у побережья, и это подтвердили власти.", "ru"),
+        ("Президент заявил, что страна готова к переговорам", "ru"),
         ("Землетрус стався біля узбережжя, це підтвердила влада.", "uk"),
         ("해안에서 지진이 발생했다", "ko"),
         ("東京で地震が発生しました", "ja"),
@@ -48,6 +49,12 @@ def test_identifies_supported_languages_and_single_language_scripts(text: str, t
         ("الزلزال ضرب الساحل", "und-Arab"),  # Arabic, Persian, Urdu...
         ("भूकंप से तट हिल गया", "und-Deva"),  # Hindi, Marathi, Nepali...
         ("Землетрясение у побережья", "und-Cyrl"),  # no letter or word tells ru from uk
+        # Regression: other Cyrillic languages were labelled Russian or Ukrainian.
+        ("Правителството обяви, че ще увеличи помощта за България или Румъния", "und-Cyrl"),
+        ("Міністр заявіў, што краіна гатовая да перамоў і супрацоўніцтва", "und-Cyrl"),
+        ("Кыргызстандын президенти жаңы мыйзамга кол койду", "und-Cyrl"),
+        ("Владата и опозицијата ќе разговараат за договор или избори", "und-Cyrl"),
+        ("Монгол Улсын ерөнхийлөгч шинэ хуульд гарын үсэг зурав", "und-Cyrl"),
     ],
 )
 def test_never_guesses_without_signal(text: str, tag: str) -> None:

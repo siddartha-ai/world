@@ -104,6 +104,7 @@ async def test_catch_up_fetches_missed_files_and_skips_missing_ones(
     fetched = [str(r.url).removeprefix(BUCKET_PREFIX) for r in harness.requests[1:]]
     assert fetched == ["20261218070000.export.CSV.zip", earlier, LATEST]
     assert len(result.records) == 30
+    assert result.covered == window
 
 
 async def test_catch_up_is_capped(
@@ -112,8 +113,10 @@ async def test_catch_up_is_capped(
     monkeypatch.setenv("PROVIDER_GDELT_EVENTS_MAX_FILES_PER_RUN", "2")
     provider = harness.build(GdeltEventsProvider, serve({LATEST: EXPORT}))
     async with provider:
-        await provider.collect(FetchWindow(start=datetime(2026, 12, 17, tzinfo=UTC)))
+        result = await provider.collect(FetchWindow(start=datetime(2026, 12, 17, tzinfo=UTC)))
     assert len(harness.requests) == 3  # lastupdate.txt + the 2 newest files
+    # Only the files read count as covered; the rest of the gap stays a gap.
+    assert result.covered.start == datetime(2026, 12, 18, 7, 0, tzinfo=UTC)
 
 
 async def test_empty_export_produces_no_records(harness: ConnectorHarness) -> None:

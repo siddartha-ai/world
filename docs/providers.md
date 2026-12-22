@@ -165,6 +165,7 @@ What the framework gives you inside a provider:
 | `self.http.get_model(url, Model, params=...)` | GET, decode and validate |
 | `self.http.request(method, url, ...)` | anything else; returns status, headers, bytes |
 | `self.validate(Model, data)` | validate decoded data; raises `InvalidResponseError` with issues |
+| `self.covers_from(moment)` | say how far back the answer reached, when the source offers a rolling period or a capped number of files; after downtime the run then records only that part as polled |
 | `self.config` | resolved configuration (`settings` holds your own extra fields) |
 | `self.logger` | a logger named `worldnexus.providers.<slug>` |
 

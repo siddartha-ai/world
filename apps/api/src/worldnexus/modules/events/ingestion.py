@@ -208,6 +208,7 @@ async def _run(
     async with session_factory() as session:
         if error is None:
             report.records_fetched = len(result.records)
+            report.window_start = result.covered.start
             for item in result.normalized:
                 await _store_normalized(
                     session, source_id, run_id, result.fetched_at, item, report, clock
@@ -226,6 +227,7 @@ async def _run(
         report.status = await finish_ingestion_run(
             session,
             run_id,
+            window_start=report.window_start,
             fetched=report.records_fetched,
             created=report.records_created,
             updated=report.records_updated,

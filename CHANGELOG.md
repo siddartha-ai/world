@@ -64,6 +64,36 @@ note.
   and the entity rules `r3`, and a `translation` stage (`z1`) was added, so
   stored records are analysed again once after upgrading. Run
   `make migrate` for migration 0014.
+- `make dev-lan` starts the development stack with the web app reachable from
+  phones on the same Wi-Fi ([development.md](docs/development.md)).
+- `GET /api/v1/events` accepts `first_seen_after`: events first stored after a
+  time, whenever they occurred.
+
+### Fixed
+
+- **Source coverage after downtime.** An ingestion run after a gap recorded the
+  whole gap as polled although the source reached back only part of it, and
+  every source's first run recorded no period at all, so the replay timeline
+  never showed `not_covered` and risk indicators could read an outage as unusually
+  low activity. Runs now record the period the source's answer covered. Runs
+  recorded before the upgrade keep the period they claimed.
+- **Watchlist alerts** (mobile and desktop) counted events by when they
+  occurred. GDELT dates events 00:00 UTC of their day, so after a list was
+  opened the rest of that day's reports never alerted, and forecasts stayed
+  "new" however often the list was opened. Alerts now count events by when
+  they arrived.
+- **Notification taps** did nothing when the open page was the mobile feed or
+  a desktop page; they now open the alerts.
+- Bulgarian, Belarusian, Kyrgyz, Macedonian and Mongolian text was labelled
+  Russian or Ukrainian; it is now `und-Cyrl` (normalization `n3`, so stored
+  records are analysed again once).
+- Statement extraction took quadratic time on long runs of capital letters in
+  source text (WN-SEC-01 follow-up).
+- Control characters U+0080–U+009F in source text are removed from event
+  titles, descriptions and place names. Events stored earlier change when their
+  source next updates them.
+- Watchlists and other values saved in the browser were lost at once when
+  browser storage was full; they now last for the visit.
 
 ## [0.1.0] - 2026-12-20
 

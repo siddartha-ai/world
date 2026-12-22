@@ -91,7 +91,7 @@ def window_coverage(
 ) -> float | None:
     """The smallest share of [start, end) any contributing source was polled for.
 
-    A source that records no polling windows cannot state its coverage: after its
+    Where a source's runs recorded no polling window its coverage is unknown: after its
     earliest stored event it counts as unknown (None), before it as not watching, and a
     window it only partly reaches counts for the part after that event.
     """
@@ -100,7 +100,7 @@ def window_coverage(
     span = (end - start).total_seconds()
     for slug in sources:
         source = coverage.get(slug)
-        if source is None or source.windowless:
+        if source is None or source.unknown_at(start):
             first = first_events.get(slug)
             if first is None or first >= end:
                 shares.append(0.0)

@@ -51,14 +51,16 @@ clusters with a severity badge.
   (`worldnexus.watchlists.v1`), at most 20, saved on this device only. Save
   one from the feed's Filters panel or with "Watch" on a country (country,
   last 7 days).
-- **Alerts** count, for each watchlist, the events matching it that occurred
-  since it was last opened on this device (`worldnexus.watchlist-seen.v1`), or
+- **Alerts** count, for each watchlist, the events matching it that WorldNexus
+  first stored (`first_seen_after`) since it was last opened on this device (`worldnexus.watchlist-seen.v1`), or
   since it was saved; at most 20 ("20+") and at most 30 days back. Opening a
   watchlist, or "Mark all as seen", resets its count. Counts refresh every
   five minutes while the app is open, and the bell in the top bar shows how
   many watchlists have news plus any system warnings.
-- Counts follow when events occurred, so a late report of an old event does
-  not raise an alert.
+- Counts follow when events arrived, not when they occurred: sources report
+  late, GDELT dates every event at 00:00 UTC of its day, and forecasts lie in
+  the future. A report of an event that occurred more than two days before the
+  watchlist was last opened does not raise an alert.
 - **System** alerts are the desktop bell's: API readiness and provider health,
   derived from real state only.
 

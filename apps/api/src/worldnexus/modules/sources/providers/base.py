@@ -98,6 +98,8 @@ class ProviderResult[OutT](BaseModel):
 
     provider: str
     window: FetchWindow
+    # The part of ``window`` the source's answer covered (see ``covers_from``).
+    covered: FetchWindow
     fetched_at: AwareDatetime
     records: list[RawRecord]
     normalized: list[NormalizedRecord[OutT]]
@@ -127,6 +129,7 @@ class BaseProvider[OutT](ABC):
 
     def __init__(self, context: ProviderContext) -> None:
         self._context = context
+        self._covered_from: datetime | None = None
         self.logger = logging.getLogger(f"worldnexus.providers.{self.metadata.slug}")
 
     @property
@@ -180,6 +183,23 @@ class BaseProvider[OutT](ABC):
         """Validate decoded response data; raises ``InvalidResponseError`` with issues."""
         return validate_payload(self.slug, model, data)
 
+    def covers_from(self, moment: datetime) -> None:
+        """Say from ``fetch`` how far back the source's answer reaches.
+
+        Many sources offer a rolling period or a capped number of files. After a
+        long gap they do not reach back to ``window.start``; the run then records
+        only the covered part, so the rest shows as a gap, not as a quiet period.
+        """
+        self._covered_from = moment
+
+    def _covered(self, window: FetchWindow) -> FetchWindow:
+        reached = self._covered_from
+        if reached is None or (window.start is not None and reached <= window.start):
+            return window
+        if window.end is not None:
+            reached = min(reached, window.end)
+        return FetchWindow(start=reached, end=window.end)
+
     # -- the framework's side --------------------------------------------
 
     def ensure_ready(self) -> None:
@@ -198,6 +218,7 @@ class BaseProvider[OutT](ABC):
         """Fetch, validate and normalize one window, recording health and logging the outcome."""
         self.ensure_ready()
         fetched_at = self._context.now()
+        self._covered_from = None
         try:
             records = await self.fetch(window)
         except ProviderRateLimitedError as exc:
@@ -255,6 +276,7 @@ class BaseProvider[OutT](ABC):
         return ProviderResult[OutT](
             provider=self.slug,
             window=window,
+            covered=self._covered(window),
             fetched_at=fetched_at,
             records=records,
             normalized=normalized,

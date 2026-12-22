@@ -85,17 +85,19 @@ class IngestionRunRepository(Repository[IngestionRun]):
         rows = await self.session.execute(query)
         return [(r[0], r[1], r[2]) for r in rows if r[1] is not None and r[2] is not None]
 
-    async def sources_with_unwindowed_runs(self) -> Sequence[uuid.UUID]:
-        """Sources with a finished run that recorded no fetch window."""
+    async def unwindowed_until(self) -> dict[uuid.UUID, datetime]:
+        """Sources with finished runs that recorded no full fetch window -> when the last
+        of those runs read the source."""
+        read_at = func.max(func.coalesce(IngestionRun.window_end, IngestionRun.started_at))
         query = (
-            select(IngestionRun.source_id)
+            select(IngestionRun.source_id, read_at)
             .where(
                 IngestionRun.status.in_((RunStatus.SUCCEEDED, RunStatus.PARTIAL)),
                 or_(IngestionRun.window_start.is_(None), IngestionRun.window_end.is_(None)),
             )
-            .distinct()
+            .group_by(IngestionRun.source_id)
         )
-        return list((await self.session.scalars(query)).all())
+        return {row[0]: row[1] for row in await self.session.execute(query)}
 
     async def start(
         self,

@@ -38,7 +38,8 @@ from worldnexus.modules.events.connectors.gdelt_events import (
 from worldnexus.modules.events.connectors.open_meteo import OpenMeteoProvider
 from worldnexus.modules.events.connectors.usgs_earthquakes import UsgsEarthquakesProvider
 from worldnexus.modules.events.ingestion import LOCK_PREFIX, EventProvider
-from worldnexus.modules.sources import ingestion_run_counts
+from worldnexus.modules.events.replay import bucket_coverage
+from worldnexus.modules.sources import ingestion_coverage, ingestion_run_counts
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
@@ -202,7 +203,8 @@ async def test_first_run_stores_records_and_links_events(pipeline: Pipeline) -> 
     assert run[0][3]["events_created"] == 2
     assert run[0][3]["duration_ms"] >= 0
     assert run[0][3]["duration_ms"] >= 0
-    assert run[0][4] is None and run[0][5] == T0
+    assert run[0][4] == T0 - timedelta(days=1)  # what the daily feed reaches back to
+    assert run[0][5] == T0
 
     source = await pipeline.rows(
         "SELECT slug, kind, is_enabled, allowed_hosts, poll_interval_seconds FROM sources_source"
@@ -223,6 +225,20 @@ async def test_rerunning_the_same_data_changes_nothing(pipeline: Pipeline) -> No
         "SELECT window_start, window_end FROM sources_ingestion_run ORDER BY started_at"
     )
     assert windows[1][0] == windows[0][1]  # each run continues where the last ended
+
+
+async def test_a_gap_longer_than_the_feed_is_not_recorded_as_polled(pipeline: Pipeline) -> None:
+    await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+    pipeline.now = T0 + timedelta(days=3)  # the worker was down; the feed holds one day
+    report = await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
+
+    assert report.window_start == T0 + timedelta(days=2)
+    async with pipeline.sessions() as session:
+        (usgs,) = await ingestion_coverage(session, T0, T0 + timedelta(days=3))
+    assert usgs.windows == [(T0 + timedelta(days=2), T0 + timedelta(days=3))]
+    assert not usgs.windowless
+    bucket = (T0 + timedelta(days=1), T0 + timedelta(days=1, hours=1))
+    assert bucket_coverage(*bucket, [usgs]) == "not_covered"
 
 
 async def test_updates_revise_events_and_deletions_retract_them(pipeline: Pipeline) -> None:
@@ -301,7 +317,7 @@ async def test_a_failing_provider_fails_only_its_own_run(
     ]
     # A failed run does not move the window: the next run starts from the last success.
     retry = await pipeline.run(UsgsEarthquakesProvider, json_response(USGS_FEED))
-    assert retry.window_start is None
+    assert retry.window_start == pipeline.now - timedelta(minutes=5, days=1)
 
 
 async def test_an_unreachable_provider_fails_the_run_and_keeps_stored_events(

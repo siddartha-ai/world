@@ -5,8 +5,10 @@ Two signals, both explainable (ADR-0039):
 - **script**: text written mostly in one non-Latin script names its language
   directly where the script belongs to one language (Hangul is Korean, Greek
   is Greek). Scripts shared by many languages give an undetermined tag with
-  the script subtag (``und-Arab``, ``und-Cyrl``) rather than a guess; Russian
-  and Ukrainian are told apart only by letters one of them lacks.
+  the script subtag (``und-Arab``, ``und-Cyrl``) rather than a guess. Russian
+  and Ukrainian are named only by letters or words that neither the other nor
+  Bulgarian, Belarusian, Serbian or Macedonian uses; a letter outside both
+  alphabets (such as Kazakh ``қ``) leaves the language undetermined.
 - **function words**: Latin-script text is scored against short lists of
   frequent function words in the supported languages. Only words that belong
   to several lists count for each of them in part, so "de" (Spanish, French,
@@ -127,11 +129,16 @@ _SCRIPT_PREFIXES: Final = (
     ("ETHIOPIC", "Ethi"),
 )
 _UKRAINIAN_ONLY: Final = frozenset("іїєґІЇЄҐ")
-_RUSSIAN_ONLY: Final = frozenset("ыэъёЫЭЪЁ")
+# Not ъ: Bulgarian uses it far more than Russian.
+_RUSSIAN_ONLY: Final = frozenset("ыэёЫЭЁ")
+_RUSSIAN_UKRAINIAN: Final = frozenset("абвгдежзийклмнопрстуфхцчшщьюя") | {
+    c.lower() for c in _UKRAINIAN_ONLY | _RUSSIAN_ONLY | {"ъ"}
+}
+# For text without a deciding letter: words the other Cyrillic languages do not share.
 _CYRILLIC_WORDS: Final = MappingProxyType(
     {
-        "ru": _words("и что это как также был была были его она они или при"),
-        "uk": _words("і й та що це як також був була були його вона вони або під"),
+        "ru": _words("что это также был его если уже чтобы"),
+        "uk": _words("й що це також був його якщо вже після щоб від"),
     }
 )
 _WORD: Final = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
@@ -197,12 +204,16 @@ def _by_script(text: str, script: str, share: float) -> LanguageGuess:
     if script == "Hani" and any(_script(c) == "Jpan" for c in text):
         return LanguageGuess("ja", confidence, "script", "Jpan")
     if script == "Cyrl":
-        letters = set(text)
+        letters = {c for c in text if _script(c) == "Cyrl"}
+        if {c.lower() for c in letters} - _RUSSIAN_UKRAINIAN:
+            return _undetermined(script)
         uk, ru = bool(letters & _UKRAINIAN_ONLY), bool(letters & _RUSSIAN_ONLY)
-        if uk != ru:
+        if uk and ru:  # Belarusian, or text in two languages
+            return _undetermined(script)
+        if uk or ru:
             return LanguageGuess("uk" if uk else "ru", confidence, "script", script)
         words = [w.casefold() for w in _WORD.findall(text)]
-        weights = {lang: dict.fromkeys(vocab, 1.0) for lang, vocab in _CYRILLIC_WORDS.items()}
+        weights = {lang: dict.fromkeys(vocab, 2.0) for lang, vocab in _CYRILLIC_WORDS.items()}
         return _score(words, weights, script)
     language = _SCRIPT_LANGUAGE.get(script)
     if language is None:

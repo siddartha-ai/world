@@ -165,7 +165,10 @@ services:
     image: worldnexus-web:dev
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+      # 127.0.0.1 by default. `make dev-lan` sets WEB_BIND_ADDRESS=0.0.0.0 so a
+      # phone on the same Wi-Fi can open the app; it reaches the API through the
+      # Vite /api proxy, so only this port is shared.
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-5173}:5173"
     environment:
       # The Vite dev server proxies /api here (apps/web/vite.config.ts).
       API_PROXY_TARGET: http://api:8000
