@@ -32,6 +32,8 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/admin/pipeline/jobs/{job_id}/retry",
         "/api/v1/admin/pipeline/jobs/retry-dead",
         "/api/v1/analysis/ask",
+        "/api/v1/risk/overview",
+        "/api/v1/risk/countries/{code}",
         "/api/v1/analysis/events/{event_id}/evidence",
         "/api/v1/analysis/events/{event_id}/correlations",
         "/api/v1/countries",

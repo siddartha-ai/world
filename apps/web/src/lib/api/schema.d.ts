@@ -729,6 +729,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/risk/countries/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Risk indicators for a country
+         * @description Per category: activity against the usual range, severity mix and the country's
+         *     share of the category's events, each with its inputs and uncertainty. Dependencies
+         *     are unavailable (no connected source). No combined score.
+         */
+        get: operations["country_risk_api_v1_risk_countries__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries with unusual activity
+         * @description Country and category pairs whose events in the latest window are above the range
+         *     usual for them over the previous eight windows, largest ratio first (at most 50),
+         *     and how many pairs are in each state.
+         */
+        get: operations["risk_overview_api_v1_risk_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenarios": {
         parameters: {
             query?: never;
@@ -888,6 +932,35 @@ export interface components {
              */
             rate_limits: components["schemas"]["RateWindow"][];
         };
+        /**
+         * ActivityOut
+         * @description Events in the current window against the country's usual range for the category.
+         */
+        ActivityOut: {
+            /**
+             * Baseline
+             * @description Counts of the usable previous windows, latest first
+             */
+            baseline: number[];
+            /**
+             * Coverage
+             * @description Share of the current window the contributing sources were polled for; null when a source records no polling windows
+             */
+            coverage: number | null;
+            /** Observed */
+            observed: number;
+            /**
+             * Ratio
+             * @description observed / expected, when a range is stated
+             */
+            ratio: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "above_usual" | "within_usual" | "below_usual" | "insufficient_history" | "incomplete_coverage";
+            usual: components["schemas"]["UsualRangeOut"] | null;
+        };
         /** Answer */
         Answer: {
             /** Citations */
@@ -946,6 +1019,11 @@ export interface components {
         /** ApiResponse[CountryProfile] */
         ApiResponse_CountryProfile_: {
             data: components["schemas"]["CountryProfile"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[CountryRisk] */
+        ApiResponse_CountryRisk_: {
+            data: components["schemas"]["CountryRisk"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[EarthquakePage] */
@@ -1046,6 +1124,11 @@ export interface components {
         /** ApiResponse[RetryResult] */
         ApiResponse_RetryResult_: {
             data: components["schemas"]["RetryResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[RiskOverview] */
+        ApiResponse_RiskOverview_: {
+            data: components["schemas"]["RiskOverview"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[SavedScenario] */
@@ -1220,6 +1303,19 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** CategoryRisk */
+        CategoryRisk: {
+            activity: components["schemas"]["ActivityOut"];
+            /** Category */
+            category: string;
+            concentration: components["schemas"]["ConcentrationOut"];
+            severity: components["schemas"]["SeverityMixOut"];
+            /**
+             * Sources
+             * @description Sources that reported the counted events
+             */
+            sources: string[];
+        };
         /** CategoryTotal */
         CategoryTotal: {
             /** Category */
@@ -1343,6 +1439,21 @@ export interface components {
             name: string | null;
             /** Requests */
             requests: number;
+        };
+        /** ConcentrationOut */
+        ConcentrationOut: {
+            /**
+             * Country Events
+             * @description The country's events over the baseline and current windows
+             */
+            country_events: number;
+            /** Share */
+            share: number | null;
+            /**
+             * World Events
+             * @description All events in the category over the same period
+             */
+            world_events: number;
         };
         /** ConfidenceOut */
         ConfidenceOut: {
@@ -1607,6 +1718,32 @@ export interface components {
             method: components["schemas"]["CountryMethod"];
             /** Name */
             name: string | null;
+        };
+        /**
+         * CountryRisk
+         * @description Risk indicators for one country: what stored events show, with uncertainty. Not a
+         *     prediction, not a probability, no combined score.
+         */
+        CountryRisk: {
+            /**
+             * Baseline Start
+             * Format: date-time
+             */
+            baseline_start: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRisk"][];
+            country: components["schemas"]["CountryOut"];
+            dependencies: components["schemas"]["Unavailable"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Method Version */
+            method_version: string;
+            window: components["schemas"]["RiskWindow"];
         };
         /** CoverageWindow */
         CoverageWindow: {
@@ -3065,6 +3202,53 @@ export interface components {
             /** Requeued */
             requeued: number;
         };
+        /**
+         * RiskOverview
+         * @description Country and category pairs whose activity is above their usual range.
+         */
+        RiskOverview: {
+            /** Above Usual */
+            above_usual: components["schemas"]["RiskOverviewItem"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Method Version */
+            method_version: string;
+            /**
+             * States
+             * @description Country and category pairs per activity state
+             */
+            states: {
+                [key: string]: number;
+            };
+            window: components["schemas"]["RiskWindow"];
+        };
+        /** RiskOverviewItem */
+        RiskOverviewItem: {
+            activity: components["schemas"]["ActivityOut"];
+            /** Category */
+            category: string;
+            country: components["schemas"]["CountryOut"];
+        };
+        /** RiskWindow */
+        RiskWindow: {
+            /** Days */
+            days: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+        };
         /** RouteUsage */
         RouteUsage: {
             /** Requests */
@@ -3358,6 +3542,35 @@ export interface components {
          * @enum {string}
          */
         SeverityLevel: "unknown" | "minor" | "moderate" | "severe" | "extreme";
+        /** SeverityMixOut */
+        SeverityMixOut: {
+            /**
+             * Lower
+             * @description Wilson 90% interval
+             */
+            lower: number | null;
+            /**
+             * Rated
+             * @description Events with a known severity level
+             */
+            rated: number;
+            /** Severe Or Extreme */
+            severe_or_extreme: number;
+            /** Share */
+            share: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "stated" | "too_few_rated";
+            /**
+             * Unrated
+             * @description Events whose source gives no severity
+             */
+            unrated: number;
+            /** Upper */
+            upper: number | null;
+        };
         /** SeverityOut */
         SeverityOut: {
             level: components["schemas"]["SeverityLevel"];
@@ -3643,6 +3856,45 @@ export interface components {
             target_language: string;
             /** Text */
             text: string;
+        };
+        /** Unavailable */
+        Unavailable: {
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @default unavailable
+             * @constant
+             */
+            status: "unavailable";
+        };
+        /** UsualRangeOut */
+        UsualRangeOut: {
+            /**
+             * Distribution
+             * @enum {string}
+             */
+            distribution: "poisson" | "negative_binomial";
+            /**
+             * Expected
+             * @description Expected events per window from the baseline (smoothed mean)
+             */
+            expected: number;
+            /**
+             * Lower
+             * @description Lower end of the central 90% range
+             */
+            lower: number;
+            /**
+             * Upper
+             * @description Upper end of the central 90% range
+             */
+            upper: number;
+            /**
+             * Windows Used
+             * @description Previous windows the range was estimated from
+             */
+            windows_used: number;
         };
         /** WeatherDetails */
         WeatherDetails: {
@@ -5045,6 +5297,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ProviderStatus_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    country_risk_api_v1_risk_countries__code__get: {
+        parameters: {
+            query?: {
+                /** @description Length in days of the current window and of each baseline window: 7 or 30 */
+                window_days?: 7 | 30;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path: {
+                /** @description ISO 3166-1 code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CountryRisk_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    risk_overview_api_v1_risk_overview_get: {
+        parameters: {
+            query?: {
+                /** @description Length in days of the current window and of each baseline window: 7 or 30 */
+                window_days?: 7 | 30;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RiskOverview_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

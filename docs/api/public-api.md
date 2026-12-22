@@ -58,6 +58,7 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
 | `GET /stream/events` | Newly stored events as server-sent events |
 | `GET /analysis/...`, `POST /analysis/ask` | Evidence, correlations, impact graph, grounded Q&A |
 | `GET /scenarios/...`, `POST /scenarios/run` | Hypothetical scenario models (never forecasts) |
+| `GET /risk/countries/{code}`, `GET /risk/overview` | Descriptive risk indicators per country and category (`window_days` 7 or 30; never forecasts, [risk-intelligence.md](../architecture/risk-intelligence.md)) |
 
 Names used in the WorldNexus playbook map to these paths: "globe events" is
 `/events/points`, "sources" is `/providers`, "related events" is
