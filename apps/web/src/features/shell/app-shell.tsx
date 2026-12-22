@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { CountrySelector } from "./country-selector";
 import { globalSearchString } from "./global-filters";
 import { GlobalSearch, type SearchAction } from "./global-search";
+import { MobileSuggestion } from "./mobile-suggestion";
 import { NotificationPanel } from "./notification-panel";
 import { PreferencesMenu } from "./preferences-menu";
 import { sectionForPath, type Section } from "./section";
@@ -35,15 +36,18 @@ function readCollapsed(): boolean {
 interface AppShellProps {
   sections: readonly Section[];
   searchActions?: (query: string) => SearchAction[];
+  /** Extra controls at the end of the top bar (the desktop app's settings link). */
+  topBarActions?: ReactNode;
 }
 
 /**
  * The application frame: sidebar navigation (collapsible on desktop, icons
  * only on tablets, a drawer on phones), the top bar with search, global
  * filters, notifications and preferences, and the main content area where
- * routed pages render.
+ * routed pages render. On phone-width screens it also points to the mobile
+ * companion at /m (docs/frontend/mobile.md).
  */
-export function AppShell({ sections, searchActions }: AppShellProps) {
+export function AppShell({ sections, searchActions, topBarActions }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -87,6 +91,7 @@ export function AppShell({ sections, searchActions }: AppShellProps) {
       <TopBar
         sections={sections}
         searchActions={searchActions}
+        actions={topBarActions}
         onOpenMenu={() => {
           setMobileOpen(true);
         }}
@@ -144,6 +149,7 @@ export function AppShell({ sections, searchActions }: AppShellProps) {
         </Drawer>
 
         <div className="flex min-w-0 flex-1 flex-col">
+          <MobileSuggestion />
           <FilterBar className="md:hidden" />
           <main
             id="main"
@@ -164,10 +170,12 @@ export function AppShell({ sections, searchActions }: AppShellProps) {
 function TopBar({
   sections,
   searchActions,
+  actions,
   onOpenMenu,
 }: {
   sections: readonly Section[];
   searchActions: ((query: string) => SearchAction[]) | undefined;
+  actions: ReactNode;
   onOpenMenu: () => void;
 }) {
   const location = useLocation();
@@ -195,6 +203,7 @@ function TopBar({
       <div className="flex items-center gap-0.5">
         <NotificationPanel />
         <PreferencesMenu />
+        {actions}
       </div>
     </header>
   );

@@ -60,7 +60,11 @@ def _out(mention: ExtractedMention) -> EntityOut:
 
 
 def find_entities(
-    text: str, events: tuple[EventDigest, ...], extraction: Extraction | None = None
+    text: str,
+    events: tuple[EventDigest, ...],
+    extraction: Extraction | None = None,
+    *,
+    language: str | None = None,
 ) -> EntitiesOutput:
     """Pure: entities in ``text`` and those supplied with the record's events.
 
@@ -73,6 +77,7 @@ def find_entities(
             source_organizations=organizations,
             source_persons=persons,
             source_places=places,
+            language=language,
         )
     version = (
         f"{extraction.model_name}+{extraction.prompt_version}"
@@ -99,6 +104,7 @@ class EntityStage:
             normalized.text,
             context.events,
             interpreted.extraction if interpreted is not None else None,
+            language=normalized.language,
         )
         await ContentRepository(context.session).replace_entities(
             normalized.content_id,

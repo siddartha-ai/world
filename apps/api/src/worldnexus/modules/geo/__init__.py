@@ -4,6 +4,7 @@ Public interface for other modules (CLAUDE.md §3): import only what is listed h
 """
 
 from worldnexus.modules.geo.iso3166 import (
+    TRANSLATED_NAME_LANGUAGES,
     CountryMatch,
     CountryMatchKind,
     countries_in_text,
@@ -22,6 +23,7 @@ from worldnexus.modules.geo.service import (
 )
 
 __all__ = [
+    "TRANSLATED_NAME_LANGUAGES",
     "CountryMatch",
     "CountryMatchKind",
     "CountryOut",

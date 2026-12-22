@@ -57,6 +57,7 @@ class InterpretationStage:
             source_organizations=organizations,
             source_persons=persons,
             source_places=places,
+            language=normalized.language,
         )
         run_id = await ExtractionRepository(context.session).store(
             content_id=uuid.UUID(normalized.content_id),

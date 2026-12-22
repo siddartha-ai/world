@@ -16,12 +16,17 @@ Matching is deterministic and conservative:
   does not list (``Russia`` for the ``Russian Federation``). It is WorldNexus's
   own controlled vocabulary, like the event taxonomy, and every target must be
   an ISO code (checked by tests);
+- country names in the selected additional languages (``TRANSLATED_NAME_LANGUAGES``)
+  come from the ``iso-codes`` translations that ship with ``pycountry``, plus the
+  few common short names in ``COMMON_NAME_ALIASES_BY_LANGUAGE``; they are matched
+  only when the caller says the text is in that language (ADR-0039);
 - first-level United States subdivisions are recognized in place names
   because USGS writes US places as ``"<place>, CA"`` or ``"<place>, Alaska"``.
   A US outlying area with its own ISO 3166-1 code (Puerto Rico, Guam...)
   resolves to that code.
 """
 
+import gettext
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -54,12 +59,31 @@ COMMON_NAME_ALIASES: Final = MappingProxyType(
 )
 
 
+# Languages whose country names are matched in text that is in that language (ADR-0039).
+TRANSLATED_NAME_LANGUAGES: Final = ("es", "fr", "de", "pt", "it", "id")
+
+# Common short names the iso-codes translations do not list, per language.
+COMMON_NAME_ALIASES_BY_LANGUAGE: Final = MappingProxyType(
+    {
+        "es": MappingProxyType({"Rusia": "RU", "Gran Bretaña": "GB", "Birmania": "MM"}),
+        "fr": MappingProxyType({"Grande-Bretagne": "GB", "Birmanie": "MM"}),
+        "de": MappingProxyType(
+            {"Russland": "RU", "Großbritannien": "GB", "Weißrussland": "BY", "Birma": "MM"}
+        ),
+        "pt": MappingProxyType({"Rússia": "RU", "Irã": "IR", "Grã-Bretanha": "GB"}),
+        "it": MappingProxyType({"Gran Bretagna": "GB", "Birmania": "MM"}),
+        "id": MappingProxyType({"Rusia": "RU", "Tiongkok": "CN", "Inggris": "GB"}),
+    }
+)
+
+
 class CountryMatchKind(StrEnum):
     ALPHA2 = "alpha2"
     ALPHA3 = "alpha3"
     NUMERIC = "numeric"
     NAME = "name"  # an ISO name, official name or common name
     ALIAS = "alias"  # COMMON_NAME_ALIASES
+    TRANSLATED_NAME = "translated_name"  # a name in TRANSLATED_NAME_LANGUAGES
     US_SUBDIVISION = "us_subdivision"  # a US state or territory (USGS place names)
 
 
@@ -69,7 +93,9 @@ class CountryMatch:
 
     alpha2: str
     kind: CountryMatchKind
-    matched: str  # the text that matched, as written in the input
+    matched: str  # the matched name, as a name_key() for text matches
+    start: int | None = None  # where countries_in_text found it in the input
+    end: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,8 +194,12 @@ def resolve_place_country(place: str) -> CountryMatch | None:
     return None
 
 
-def countries_in_text(text: str) -> list[CountryMatch]:
+def countries_in_text(text: str, *, language: str | None = None) -> list[CountryMatch]:
     """Countries named in free text, in order of appearance (whole words only).
+
+    English names are always matched. When ``language`` is one of
+    ``TRANSLATED_NAME_LANGUAGES``, that language's names are matched too and win
+    where a name means different countries in the two languages.
 
     Codes are not looked for in text (``IN`` and ``US`` are words). The longest
     name wins where names overlap, so "Papua New Guinea" is not also "Guinea"
@@ -179,11 +209,36 @@ def countries_in_text(text: str) -> list[CountryMatch]:
     """
     if not text.strip():
         return []
-    pattern, table = _text_matcher()
+    pattern, table = _text_matcher(language if language in TRANSLATED_NAME_LANGUAGES else None)
+    folded, positions = _fold(text[:MAX_INPUT_LENGTH])
     return [
-        CountryMatch(table[match.group(1)][0], table[match.group(1)][1], match.group(1))
-        for match in pattern.finditer(name_key(text))
+        CountryMatch(
+            table[match.group(1)][0],
+            table[match.group(1)][1],
+            match.group(1),
+            positions[match.start(1)],
+            positions[match.end(1) - 1] + 1,
+        )
+        for match in pattern.finditer(folded)
     ]
+
+
+def _fold(text: str) -> tuple[str, list[int]]:
+    """``name_key(text)`` without the final strip, and each character's index in ``text``."""
+    out: list[str] = []
+    positions: list[int] = []
+    for index, char in enumerate(text):
+        decomposed = unicodedata.normalize("NFKD", char)
+        base = "".join(c for c in decomposed if not unicodedata.combining(c))
+        piece = base.casefold().replace("&", " and ")
+        for folded_char in piece:
+            if not ("0" <= folded_char <= "9" or "a" <= folded_char <= "z"):
+                folded_char = " "
+                if out and out[-1] == " ":
+                    continue
+            out.append(folded_char)
+            positions.append(index)
+    return "".join(out), positions
 
 
 # --- lookup tables, built once from pycountry ------------------------------------
@@ -283,8 +338,38 @@ def _us_subdivisions_by_name() -> dict[str, str]:
 
 
 @cache
-def _text_matcher() -> tuple[re.Pattern[str], dict[str, tuple[str, CountryMatchKind]]]:
+def _translated_names(language: str) -> dict[str, tuple[str, CountryMatchKind]]:
+    """Name key -> (alpha-2, kind) in ``language``. Ambiguous keys are left out."""
+    translation = gettext.translation("iso3166-1", pycountry.LOCALES_DIR, languages=[language])
+    candidates: dict[str, dict[int, set[str]]] = {}
+
+    def add(name: str, alpha2: str, priority: int) -> None:
+        if key := name_key(name):
+            candidates.setdefault(key, {}).setdefault(priority, set()).add(alpha2)
+
+    for country in pycountry.countries:
+        for attribute in ("name", "official_name", "common_name"):
+            value = getattr(country, attribute, None)
+            if isinstance(value, str):
+                for variant, priority in _name_variants(translation.gettext(value)):
+                    add(variant, country.alpha_2, priority)
+    for alias, alpha2 in COMMON_NAME_ALIASES_BY_LANGUAGE.get(language, {}).items():
+        add(alias, alpha2, 0)
+    names: dict[str, tuple[str, CountryMatchKind]] = {}
+    for key, by_priority in candidates.items():
+        best = by_priority[min(by_priority)]
+        if len(best) == 1:
+            names[key] = (next(iter(best)), CountryMatchKind.TRANSLATED_NAME)
+    return names
+
+
+@cache
+def _text_matcher(
+    language: str | None = None,
+) -> tuple[re.Pattern[str], dict[str, tuple[str, CountryMatchKind]]]:
     table = dict(_names())
+    if language is not None:
+        table.update(_translated_names(language))
     for key, alpha2 in _us_subdivisions_by_name().items():
         table.setdefault(key, (alpha2, CountryMatchKind.US_SUBDIVISION))
     alternatives = "|".join(re.escape(key) for key in sorted(table, key=len, reverse=True))
@@ -293,6 +378,8 @@ def _text_matcher() -> tuple[re.Pattern[str], dict[str, tuple[str, CountryMatchK
 
 __all__ = [
     "COMMON_NAME_ALIASES",
+    "COMMON_NAME_ALIASES_BY_LANGUAGE",
+    "TRANSLATED_NAME_LANGUAGES",
     "CountryMatch",
     "CountryMatchKind",
     "IsoCountry",

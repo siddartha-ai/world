@@ -14,7 +14,7 @@ cybersecurity intelligence and AI-powered event analysis, shown on a 3D globe.
 - Decisions: [docs/decisions/](docs/decisions/README.md)
 - Roadmap and current phase: [docs/roadmap.md](docs/roadmap.md)
 
-**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Global Overview dashboard, the event explorer, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server, the Python/TypeScript SDKs with the `worldnexus` CLI, the first security audit (docs/security/audit-2026-12.md), the automated test strategy with Playwright journeys, resilience tests and coverage reports (docs/testing.md) and production deployment with metrics, a performance benchmark and operations guides (docs/deployment/) done; v0.1.0 release prepared (docs/releases/).**
+**Current phase: Phase 1 (walking skeleton) in progress. Local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction, the grounded AI analyst, evidence/source verification and event correlation with the knowledge graph, country intelligence profiles, the Global Impact Graph, the events read API with the 3D globe, the Global Overview dashboard, the event explorer, the Scenario Lab, historical event replay, the public REST API (feeds, event stream, API keys, rate limits), the read-only MCP server, the Python/TypeScript SDKs with the `worldnexus` CLI, the first security audit (docs/security/audit-2026-12.md), the automated test strategy with Playwright journeys, resilience tests and coverage reports (docs/testing.md) and production deployment with metrics, a performance benchmark and operations guides (docs/deployment/) done; v0.1.0 release prepared (docs/releases/); the plugin system for providers, classifiers and map layers (docs/plugins/), multilingual intelligence (docs/architecture/multilingual.md), the mobile companion (docs/frontend/mobile.md), transparent risk indicators (docs/architecture/risk-intelligence.md) and the desktop app (docs/desktop/) done.**
 Update this line when the phase changes.
 
 ## 2. Non-negotiable rules
@@ -105,6 +105,8 @@ Update this line when the phase changes.
 | Frontend unit/component | Vitest + Testing Library | `apps/web/tests`, or colocated `*.test.tsx` |
 | MCP server (protocol, stdio) | Pytest | `apps/mcp/tests` |
 | SDKs and CLI | Pytest, Vitest | `sdks/python/tests`, `sdks/typescript/tests` |
+| Plugins | Pytest + `worldnexus.plugins.testing` | `plugins/<plugin>/tests` |
+| Desktop app | Vitest, Playwright (Electron) | `apps/desktop/tests` |
 | End-to-end | Playwright | `e2e/` (journeys in [docs/testing.md](docs/testing.md)) |
 
 - Integration tests use real PostGIS and Redis from `docker compose`, not mocks.
@@ -125,10 +127,13 @@ cp .env.example .env    # once; then set your own local password
 make dev                # build + start db, redis, api, web; waits for health checks
 make migrate            # alembic upgrade head
 make ingest SOURCE=usgs-earthquakes   # run ingestion for an enabled provider now
-make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead", ARGS=correlations)
+make analyze            # run the intelligence pipeline now (ARGS=status, ARGS="retry --dead", ARGS=correlations, ARGS=evaluate-multilingual)
 make apikey ARGS="create NAME"   # public API keys (ARGS=list, ARGS="revoke PREFIX")
+make risk               # evaluate the risk indicator method on the recorded USGS catalogue (ARGS="evaluate --window-days 7|30|90")
 make test-mcp           # MCP server tests (apps/mcp); also make lint-mcp, make format-mcp
 make test-sdk           # SDK + CLI tests (sdks/); also make lint-sdk, make format-sdk
+make test-plugins       # a plugin's tests (PLUGIN=multilingual-hazards); also make lint-plugins, format-plugins
+make test-desktop       # desktop app unit tests (apps/desktop); also make lint-desktop, format-desktop
 make coverage           # backend + frontend tests with coverage reports (apps/*/coverage/)
 make e2e                # Playwright journeys on a separate database seeded from recorded data
 make audit              # optional security scans (Bandit, pip-audit, pnpm audit, Gitleaks; needs internet)

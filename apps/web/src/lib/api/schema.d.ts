@@ -645,6 +645,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Installed plugins
+         * @description Every installed plugin and every id in ``PLUGINS_ENABLED``, with its state.
+         */
+        get: operations["list_plugins_api_v1_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/plugins/layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Map layers from active plugins
+         * @description Declarative event filters contributed by plugins. A layer naming a category
+         *     outside the taxonomy is left out (and logged).
+         */
+        get: operations["list_layers_api_v1_plugins_layers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/providers": {
         parameters: {
             query?: never;
@@ -680,6 +721,50 @@ export interface paths {
          * @description One provider's metadata, configuration state and health.
          */
         get: operations["get_provider_api_v1_providers__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/countries/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Risk indicators for a country
+         * @description Per category: activity against the usual range, severity mix and the country's
+         *     share of the category's events, each with its inputs and uncertainty. Dependencies
+         *     are unavailable (no connected source). No combined score.
+         */
+        get: operations["country_risk_api_v1_risk_countries__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/risk/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries with unusual activity
+         * @description Country and category pairs whose events in the latest window are above the range
+         *     usual for them over the previous eight windows, largest ratio first (at most 50),
+         *     and how many pairs are in each state.
+         */
+        get: operations["risk_overview_api_v1_risk_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -847,6 +932,35 @@ export interface components {
              */
             rate_limits: components["schemas"]["RateWindow"][];
         };
+        /**
+         * ActivityOut
+         * @description Events in the current window against the country's usual range for the category.
+         */
+        ActivityOut: {
+            /**
+             * Baseline
+             * @description Counts of the usable previous windows, latest first
+             */
+            baseline: number[];
+            /**
+             * Coverage
+             * @description Share of the current window the contributing sources were polled for; null when a source records no polling windows
+             */
+            coverage: number | null;
+            /** Observed */
+            observed: number;
+            /**
+             * Ratio
+             * @description observed / expected, when a range is stated
+             */
+            ratio: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "above_usual" | "within_usual" | "below_usual" | "insufficient_history" | "incomplete_coverage";
+            usual: components["schemas"]["UsualRangeOut"] | null;
+        };
         /** Answer */
         Answer: {
             /** Citations */
@@ -905,6 +1019,11 @@ export interface components {
         /** ApiResponse[CountryProfile] */
         ApiResponse_CountryProfile_: {
             data: components["schemas"]["CountryProfile"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[CountryRisk] */
+        ApiResponse_CountryRisk_: {
+            data: components["schemas"]["CountryRisk"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[EarthquakePage] */
@@ -977,6 +1096,11 @@ export interface components {
             data: components["schemas"]["PipelineHealth"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[PluginsOut] */
+        ApiResponse_PluginsOut_: {
+            data: components["schemas"]["PluginsOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[PointCollection] */
         ApiResponse_PointCollection_: {
             data: components["schemas"]["PointCollection"];
@@ -1000,6 +1124,11 @@ export interface components {
         /** ApiResponse[RetryResult] */
         ApiResponse_RetryResult_: {
             data: components["schemas"]["RetryResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[RiskOverview] */
+        ApiResponse_RiskOverview_: {
+            data: components["schemas"]["RiskOverview"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[SavedScenario] */
@@ -1060,6 +1189,12 @@ export interface components {
         ApiResponse_list_ImpactSeed__: {
             /** Data */
             data: components["schemas"]["ImpactSeed"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[list[LayerOut]] */
+        ApiResponse_list_LayerOut__: {
+            /** Data */
+            data: components["schemas"]["LayerOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[list[ProviderStatus]] */
@@ -1167,6 +1302,19 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** CategoryRisk */
+        CategoryRisk: {
+            activity: components["schemas"]["ActivityOut"];
+            /** Category */
+            category: string;
+            concentration: components["schemas"]["ConcentrationOut"];
+            severity: components["schemas"]["SeverityMixOut"];
+            /**
+             * Sources
+             * @description Sources that reported the counted events
+             */
+            sources: string[];
         };
         /** CategoryTotal */
         CategoryTotal: {
@@ -1291,6 +1439,21 @@ export interface components {
             name: string | null;
             /** Requests */
             requests: number;
+        };
+        /** ConcentrationOut */
+        ConcentrationOut: {
+            /**
+             * Country Events
+             * @description The country's events over the baseline and current windows
+             */
+            country_events: number;
+            /** Share */
+            share: number | null;
+            /**
+             * World Events
+             * @description All events in the category over the same period
+             */
+            world_events: number;
         };
         /** ConfidenceOut */
         ConfidenceOut: {
@@ -1556,6 +1719,32 @@ export interface components {
             /** Name */
             name: string | null;
         };
+        /**
+         * CountryRisk
+         * @description Risk indicators for one country: what stored events show, with uncertainty. Not a
+         *     prediction, not a probability, no combined score.
+         */
+        CountryRisk: {
+            /**
+             * Baseline Start
+             * Format: date-time
+             */
+            baseline_start: string;
+            /** Categories */
+            categories: components["schemas"]["CategoryRisk"][];
+            country: components["schemas"]["CountryOut"];
+            dependencies: components["schemas"]["Unavailable"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Method Version */
+            method_version: string;
+            window: components["schemas"]["RiskWindow"];
+        };
         /** CoverageWindow */
         CoverageWindow: {
             /**
@@ -1779,6 +1968,8 @@ export interface components {
             occurred_at: string;
             /** Occurred Until */
             occurred_until: string | null;
+            /** @description Set when the source reports the event from a non-English report */
+            original_language: components["schemas"]["OriginalLanguageOut"] | null;
             /**
              * Published At
              * @description When the source published the record that created the event (not when the event occurred); null if the source gives no publication time
@@ -1818,6 +2009,11 @@ export interface components {
              * @description Independent origins among the cited records: copies count once
              */
             origins: components["schemas"]["OriginOut"][];
+            /**
+             * Records
+             * @description Language of each cited record's original text, with any labelled machine translations
+             */
+            records?: components["schemas"]["RecordTextOut"][];
             /**
              * Reports
              * @description Distinct source records cited as evidence
@@ -2351,6 +2547,24 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "succeeded" | "failed" | "dead" | "superseded";
+        /** LayerOut */
+        LayerOut: {
+            /** Categories */
+            categories: string[];
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * @description Unique across plugins: <plugin>/<layer>
+             */
+            id: string;
+            /** Plugin */
+            plugin: string;
+            /** Severities */
+            severities: string[];
+            /** Title */
+            title: string;
+        };
         /** Liveness */
         Liveness: {
             /** Environment */
@@ -2460,6 +2674,25 @@ export interface components {
             /** Source Record Ids */
             source_record_ids: string[];
         };
+        /**
+         * OriginalLanguageOut
+         * @description The language of the report the source coded the event from, when the source says
+         *     so (GDELT Translingual, ADR-0039). The source's own translation, not WorldNexus's.
+         */
+        OriginalLanguageOut: {
+            /**
+             * Language
+             * @description BCP 47 tag, e.g. 'es'
+             */
+            language: string;
+            /** Language Name */
+            language_name: string | null;
+            /**
+             * Translated By
+             * @description Who machine-translated the report before WorldNexus received it, e.g. 'GDELT GT-SPA 1.0'
+             */
+            translated_by: string | null;
+        };
         /** PageInfo */
         PageInfo: {
             /** Limit */
@@ -2566,6 +2799,56 @@ export interface components {
              * @description ok | degraded (failures in the last hour) | stalled | idle
              */
             status: string;
+        };
+        /** PluginOut */
+        PluginOut: {
+            /** Api Version */
+            api_version: string | null;
+            /** Classifiers */
+            classifiers: string[];
+            /** Description */
+            description: string | null;
+            /** Homepage */
+            homepage: string | null;
+            /** Id */
+            id: string;
+            /** Layers */
+            layers: string[];
+            /** License */
+            license: string | null;
+            /** Name */
+            name: string | null;
+            /** Network Hosts */
+            network_hosts: string[];
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Providers
+             * @description Provider slugs it contributes
+             */
+            providers: string[];
+            /**
+             * Reason
+             * @description Why a plugin is not active, when known
+             */
+            reason: string | null;
+            /**
+             * State
+             * @description active | disabled | failed | missing
+             */
+            state: string;
+            /** Version */
+            version: string | null;
+        };
+        /** PluginsOut */
+        PluginsOut: {
+            /**
+             * Plugin Api Version
+             * @description The plugin API this server implements
+             */
+            plugin_api_version: string;
+            /** Plugins */
+            plugins: components["schemas"]["PluginOut"][];
         };
         /**
          * PointCollection
@@ -2842,6 +3125,27 @@ export interface components {
              */
             status: "ok" | "unavailable";
         };
+        /**
+         * RecordTextOut
+         * @description The language of a cited record's stored text, and its translations (ADR-0039).
+         *     Excerpts above are always quoted from the original text, never a translation.
+         */
+        RecordTextOut: {
+            /**
+             * Language
+             * @description BCP 47 tag identified from the text; und when unknown
+             */
+            language: string;
+            /** Language Name */
+            language_name: string | null;
+            /**
+             * Source Record Id
+             * Format: uuid
+             */
+            source_record_id: string;
+            /** Translations */
+            translations: components["schemas"]["TranslationOut"][];
+        };
         /** RelatedCountry */
         RelatedCountry: {
             /** Code */
@@ -2897,6 +3201,53 @@ export interface components {
         RetryResult: {
             /** Requeued */
             requeued: number;
+        };
+        /**
+         * RiskOverview
+         * @description Country and category pairs whose activity is above their usual range.
+         */
+        RiskOverview: {
+            /** Above Usual */
+            above_usual: components["schemas"]["RiskOverviewItem"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Limitations */
+            limitations: string[];
+            /** Method Version */
+            method_version: string;
+            /**
+             * States
+             * @description Country and category pairs per activity state
+             */
+            states: {
+                [key: string]: number;
+            };
+            window: components["schemas"]["RiskWindow"];
+        };
+        /** RiskOverviewItem */
+        RiskOverviewItem: {
+            activity: components["schemas"]["ActivityOut"];
+            /** Category */
+            category: string;
+            country: components["schemas"]["CountryOut"];
+        };
+        /** RiskWindow */
+        RiskWindow: {
+            /** Days */
+            days: number;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /** RouteUsage */
         RouteUsage: {
@@ -3191,6 +3542,35 @@ export interface components {
          * @enum {string}
          */
         SeverityLevel: "unknown" | "minor" | "moderate" | "severe" | "extreme";
+        /** SeverityMixOut */
+        SeverityMixOut: {
+            /**
+             * Lower
+             * @description Wilson 90% interval
+             */
+            lower: number | null;
+            /**
+             * Rated
+             * @description Events with a known severity level
+             */
+            rated: number;
+            /** Severe Or Extreme */
+            severe_or_extreme: number;
+            /** Share */
+            share: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "stated" | "too_few_rated";
+            /**
+             * Unrated
+             * @description Events whose source gives no severity
+             */
+            unrated: number;
+            /** Upper */
+            upper: number | null;
+        };
         /** SeverityOut */
         SeverityOut: {
             level: components["schemas"]["SeverityLevel"];
@@ -3435,6 +3815,86 @@ export interface components {
             date: string;
             /** Total */
             total: number;
+        };
+        /**
+         * TranslationOut
+         * @description A machine translation of a record's text (ADR-0039). Never evidence itself.
+         */
+        TranslationOut: {
+            /** Checks */
+            checks: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Label
+             * @default machine_translation
+             * @constant
+             */
+            label: "machine_translation";
+            /**
+             * Method
+             * @description model
+             */
+            method: string;
+            /** Model Name */
+            model_name: string;
+            /**
+             * Passed Checks
+             * @description False when a number was dropped, the length is implausible or the text came back unchanged
+             */
+            passed_checks: boolean;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Source Language */
+            source_language: string;
+            /** Target Language */
+            target_language: string;
+            /** Text */
+            text: string;
+        };
+        /** Unavailable */
+        Unavailable: {
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @default unavailable
+             * @constant
+             */
+            status: "unavailable";
+        };
+        /** UsualRangeOut */
+        UsualRangeOut: {
+            /**
+             * Distribution
+             * @enum {string}
+             */
+            distribution: "poisson" | "negative_binomial";
+            /**
+             * Expected
+             * @description Expected events per window from the baseline (smoothed mean)
+             */
+            expected: number;
+            /**
+             * Lower
+             * @description Lower end of the central 90% range
+             */
+            lower: number;
+            /**
+             * Upper
+             * @description Upper end of the central 90% range
+             */
+            upper: number;
+            /**
+             * Windows Used
+             * @description Previous windows the range was estimated from
+             */
+            windows_used: number;
         };
         /** WeatherDetails */
         WeatherDetails: {
@@ -4717,6 +5177,72 @@ export interface operations {
             };
         };
     };
+    list_plugins_api_v1_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_PluginsOut_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    list_layers_api_v1_plugins_layers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_list_LayerOut__"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     list_providers_api_v1_providers_get: {
         parameters: {
             query?: never;
@@ -4771,6 +5297,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_ProviderStatus_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    country_risk_api_v1_risk_countries__code__get: {
+        parameters: {
+            query?: {
+                /** @description Length in days of the current window and of each baseline window: 7 or 30 */
+                window_days?: 7 | 30;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path: {
+                /** @description ISO 3166-1 code */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CountryRisk_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    risk_overview_api_v1_risk_overview_get: {
+        parameters: {
+            query?: {
+                /** @description Length in days of the current window and of each baseline window: 7 or 30 */
+                window_days?: 7 | 30;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_RiskOverview_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

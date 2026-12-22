@@ -21,11 +21,13 @@ from worldnexus.modules.analysis.engine import (
     STAGES,
     configured_llm,
 )
+from worldnexus.modules.analysis.language import language_name
 from worldnexus.modules.analysis.models import JobStatus, ProcessingJob
 from worldnexus.modules.analysis.repository import (
     CursorRepository,
     JobRepository,
     StageRunRepository,
+    TranslationRepository,
     VerificationRepository,
 )
 from worldnexus.modules.analysis.schemas import (
@@ -39,9 +41,11 @@ from worldnexus.modules.analysis.schemas import (
     JobPage,
     OriginOut,
     PipelineHealth,
+    RecordTextOut,
     RetryResult,
     StageHealth,
     StageRunOut,
+    TranslationOut,
 )
 from worldnexus.modules.events import event_digests
 from worldnexus.modules.sources import record_keys_for_ids, record_snapshots
@@ -358,12 +362,35 @@ async def event_evidence(session: AsyncSession, event_id: uuid.UUID) -> EventEvi
     basis_order = {"source_reported": 0, "ai_inference": 1, "rule_derived": 2}
     out.sort(key=lambda c: (order.get(c.status, 9), basis_order.get(c.basis, 9)))
     assessed = [c.assessed_at for c in claims if c.assessed_at is not None]
+    texts = await TranslationRepository(session).for_records(sorted(record_ids))
     return EventEvidence(
         event_id=event_id,
         claims=out,
         origins=sorted(origins.values(), key=lambda o: (-len(o.source_record_ids), o.key)),
         reports=len(record_ids),
         assessed_at=max(assessed) if assessed else None,
+        records=[
+            RecordTextOut(
+                source_record_id=record_id,
+                language=content.language,
+                language_name=language_name(content.language),
+                translations=[
+                    TranslationOut(
+                        source_language=t.source_language,
+                        target_language=t.target_language,
+                        text=t.translated_text,
+                        method=t.method,
+                        model_name=t.model_name,
+                        prompt_version=t.prompt_version,
+                        passed_checks=t.passed,
+                        checks=dict(t.checks),
+                        created_at=t.created_at,
+                    )
+                    for t in translations
+                ],
+            )
+            for record_id, (content, translations) in sorted(texts.items())
+        ],
     )
 
 

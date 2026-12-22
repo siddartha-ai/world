@@ -4,7 +4,7 @@
 |---|---|
 | Owner / publisher | The GDELT Project |
 | Homepage | <https://www.gdeltproject.org/> |
-| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use |
+| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use. With `TRANSLINGUAL` on, also `.../gdeltv2/lastupdate-translation.txt`, `<ts>.translation.export.CSV.zip` and `<ts>.translation.mentions.CSV.zip` (GDELT Translingual, same terms) |
 | Domain / module | news-derived events (`modules/events/connectors/gdelt_events.py`), slug `gdelt-events` |
 | License | GDELT terms of use: "unlimited and unrestricted use" for "any academic, commercial, or governmental use of any kind without fee" |
 | Terms of use | <https://www.gdeltproject.org/about.html#termsofuse>. Reviewed 2026-12-18 |
@@ -12,9 +12,9 @@
 | Redistribution / display permitted? | Yes: "You may redistribute, rehost, republish, and mirror any of the GDELT datasets in any form" |
 | Attribution required | "any use or redistribution of the data must include a citation to the GDELT Project" and a link to <https://www.gdeltproject.org/>. WorldNexus shows "Event data from the GDELT Project (https://www.gdeltproject.org/)" |
 | Authentication | None |
-| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
+| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_TRANSLINGUAL` (default `false`), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
 | Access model | `open` |
-| Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 2 requests) |
+| Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 2 requests, 5 with Translingual) |
 | Polling interval | 15 minutes (GDELT publishes a new export every 15 minutes) |
 | Raw payload retention | Indefinite for now (one export row per record, ingested rows only); a retention policy is a Phase 2 roadmap item |
 | Source type (ADR-0027) | `aggregator`: GDELT codes events from other outlets' news coverage; its records are secondary reporting |
@@ -52,6 +52,28 @@ value. The article URL is kept as the record's `source_url` and as evidence.
   as `attributes.actor1_country_code` / `actor2_country_code` and normalized to ISO by
   enrichment; regional CAMEO codes (`AFR`, `EUR`…) stay unresolved.
 
+## GDELT Translingual (optional, ADR-0039)
+
+GDELT Translingual machine-translates news in 65 languages with its own engine
+(`GT-<LANG> 1.0`) and codes events from the translations into the same 61-column
+export, published every 15 minutes beside the English stream. With
+`PROVIDER_GDELT_EVENTS_TRANSLINGUAL=true` each run also reads that stream:
+
+- The translingual export is mapped exactly like the English one.
+- The matching mentions file (16 columns) gives, for each mention,
+  `MentionDocTranslationInfo`, e.g. `srclc:spa;eng:GT-SPA 1.0`. The row whose
+  `MentionIdentifier` is the event's `SOURCEURL` names the language of the article
+  the event was coded from. It is added to the raw payload under that column name
+  (the published export row is otherwise unchanged) and becomes
+  `attributes.source_language` (BCP 47, e.g. `es`) and
+  `attributes.source_translation` (`GDELT GT-SPA 1.0`).
+- The event description says the event was coded from a machine-translated
+  article in that language. WorldNexus does not translate or alter the article:
+  `source_url` and the evidence link point at the original. The event page shows
+  "Reported in Spanish (machine-translated by GDELT GT-SPA 1.0 before coding)".
+- Translingual rows have their own `GLOBALEVENTID`s and are grouped with English
+  codings of the same event by the deduplication engine like any other row.
+
 ## Notes
 
 - GDELT is machine-coded and noisy. The same real-world event is often coded
@@ -60,4 +82,5 @@ value. The article URL is kept as the record's `source_url` and as evidence.
   place and day, no conflicting actors) with the deterministic deduplication engine
   ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)).
 - Events can be dated before the file they appear in (articles about past events).
-- Recorded fixtures: `apps/api/tests/fixtures/gdelt-events/` (captured 2026-12-18).
+- Recorded fixtures: `apps/api/tests/fixtures/gdelt-events/` (English stream captured
+  2026-12-18, Translingual stream captured 2026-12-21).

@@ -1,0 +1,60 @@
+{
+  "name": "multilingual-v1",
+  "description": "SYNTHETIC multilingual evaluation set (ADR-0039). Hand-written; fictional towns and organisations; real country names. Not data.",
+  "cases": [
+    {"id": "en-1", "language": "en", "countries": ["JP"], "text": "FIXTURE: A strong earthquake struck the coast of Japan on Monday, and officials said the trains were stopped.", "reference_en": null, "tags": []},
+    {"id": "en-2", "language": "en", "countries": ["DE", "FR"], "text": "FIXTURE: Germany and France agreed on a new border plan after talks in the town of Fixtureburg.", "reference_en": null, "tags": []},
+    {"id": "en-3", "language": "en", "countries": ["CL"], "text": "FIXTURE: Floods have closed the main road in the south of Chile, the agency said.", "reference_en": null, "tags": []},
+    {"id": "en-4", "language": "en", "countries": ["KE", "UG"], "text": "FIXTURE: Kenya will send aid to Uganda, which was hit by heavy rain this week.", "reference_en": null, "tags": []},
+
+    {"id": "es-1", "language": "es", "countries": ["MX"], "text": "FIXTURE: Un terremoto de magnitud 6,2 sacudió el sur de México y dejó 14 heridos, según las autoridades.", "reference_en": "FIXTURE: A magnitude 6.2 earthquake shook southern Mexico and left 14 injured, according to the authorities.", "tags": []},
+    {"id": "es-2", "language": "es", "countries": ["DE", "US"], "text": "FIXTURE: Alemania y Estados Unidos firmaron un acuerdo comercial que entrará en vigor en 2027.", "reference_en": "FIXTURE: Germany and the United States signed a trade agreement that will enter into force in 2027.", "tags": []},
+    {"id": "es-3", "language": "es", "countries": ["AR", "CL"], "text": "FIXTURE: Los incendios en la frontera entre Argentina y Chile obligaron a evacuar a 300 familias.", "reference_en": "FIXTURE: The fires on the border between Argentina and Chile forced 300 families to evacuate.", "tags": []},
+    {"id": "es-4", "language": "es", "countries": ["RU", "UA"], "text": "FIXTURE: Rusia y Ucrania intercambiaron 90 prisioneros, dijo el ministerio de Fixturia.", "reference_en": "FIXTURE: Russia and Ukraine exchanged 90 prisoners, said the Fixturia ministry.", "tags": []},
+    {"id": "es-5", "language": "es", "countries": ["PE"], "text": "FIXTURE: La sequía en el norte del Perú ha reducido la cosecha de café por segundo año.", "reference_en": "FIXTURE: The drought in northern Peru has reduced the coffee harvest for the second year.", "tags": []},
+
+    {"id": "fr-1", "language": "fr", "countries": ["SN"], "text": "FIXTURE: Les inondations au Sénégal ont touché 2 000 foyers selon la protection civile.", "reference_en": "FIXTURE: The floods in Senegal have affected 2,000 households according to civil protection.", "tags": []},
+    {"id": "fr-2", "language": "fr", "countries": ["DE", "GB"], "text": "FIXTURE: L'Allemagne et le Royaume-Uni ont annoncé une aide de 40 millions d'euros.", "reference_en": "FIXTURE: Germany and the United Kingdom announced aid of 40 million euros.", "tags": []},
+    {"id": "fr-3", "language": "fr", "countries": ["CI", "ML"], "text": "FIXTURE: La Côte d'Ivoire a fermé sa frontière avec le Mali pendant 48 heures.", "reference_en": "FIXTURE: Côte d'Ivoire closed its border with Mali for 48 hours.", "tags": []},
+    {"id": "fr-4", "language": "fr", "countries": ["CN"], "text": "FIXTURE: Une explosion dans une usine chimique en Chine a fait 7 morts, selon les médias.", "reference_en": "FIXTURE: An explosion at a chemical plant in China killed 7 people, according to the media.", "tags": []},
+    {"id": "fr-5", "language": "fr", "countries": ["HT"], "text": "FIXTURE: Le cyclone a frappé Haïti dans la nuit et les secours sont arrivés au matin.", "reference_en": "FIXTURE: The cyclone struck Haiti during the night and rescuers arrived in the morning.", "tags": []},
+
+    {"id": "de-1", "language": "de", "countries": ["AT"], "text": "FIXTURE: In Österreich wurden nach dem Hochwasser 250 Menschen in Sicherheit gebracht.", "reference_en": "FIXTURE: In Austria, 250 people were brought to safety after the flood.", "tags": []},
+    {"id": "de-2", "language": "de", "countries": ["RU", "TR"], "text": "FIXTURE: Russland und die Türkei haben über die Gaslieferungen für 2027 verhandelt.", "reference_en": "FIXTURE: Russia and Turkey have negotiated over gas deliveries for 2027.", "tags": []},
+    {"id": "de-3", "language": "de", "countries": ["CH"], "text": "FIXTURE: Ein Lawinenabgang in der Schweiz hat die Straße nach Fixturdorf für drei Tage gesperrt.", "reference_en": "FIXTURE: An avalanche in Switzerland has closed the road to Fixturdorf for three days.", "tags": []},
+    {"id": "de-4", "language": "de", "countries": ["PL", "CZ"], "text": "FIXTURE: Polen und Tschechien wollen die Grenzkontrollen ab dem 1. März beenden.", "reference_en": "FIXTURE: Poland and Czechia want to end border controls from 1 March.", "tags": []},
+    {"id": "de-5", "language": "de", "countries": ["SY"], "text": "FIXTURE: Die Hilfsorganisation teilte mit, dass in Syrien 12 Lastwagen angekommen sind.", "reference_en": "FIXTURE: The aid organisation said that 12 trucks have arrived in Syria.", "tags": []},
+
+    {"id": "pt-1", "language": "pt", "countries": ["BR"], "text": "FIXTURE: As chuvas no sul do Brasil deixaram 35 mil pessoas desalojadas, segundo a defesa civil.", "reference_en": "FIXTURE: The rains in southern Brazil left 35 thousand people displaced, according to civil defence.", "tags": []},
+    {"id": "pt-2", "language": "pt", "countries": ["MZ"], "text": "FIXTURE: O ciclone atingiu Moçambique e destruiu 400 casas na província de Fixtura.", "reference_en": "FIXTURE: The cyclone hit Mozambique and destroyed 400 houses in Fixtura province.", "tags": []},
+    {"id": "pt-3", "language": "pt", "countries": ["IR", "RU"], "text": "FIXTURE: O Irã e a Rússia assinaram um acordo de energia que não foi divulgado.", "reference_en": "FIXTURE: Iran and Russia signed an energy agreement that was not disclosed.", "tags": []},
+    {"id": "pt-4", "language": "pt", "countries": ["AO"], "text": "FIXTURE: Em Angola, o preço do combustível subiu pela terceira vez este ano.", "reference_en": "FIXTURE: In Angola, the price of fuel rose for the third time this year.", "tags": []},
+    {"id": "pt-5", "language": "pt", "countries": ["PT", "ES"], "text": "FIXTURE: Portugal e Espanha vão partilhar meios aéreos para combater os incêndios.", "reference_en": "FIXTURE: Portugal and Spain will share aerial resources to fight the fires.", "tags": []},
+
+    {"id": "it-1", "language": "it", "countries": ["DE", "CN"], "text": "FIXTURE: La Germania e la Cina hanno firmato un accordo per la fornitura di 30 treni.", "reference_en": "FIXTURE: Germany and China have signed an agreement for the supply of 30 trains.", "tags": []},
+    {"id": "it-2", "language": "it", "countries": ["GR"], "text": "FIXTURE: Un incendio vicino ad Atene ha costretto alla fuga gli abitanti di due villaggi della Grecia.", "reference_en": "FIXTURE: A fire near Athens forced the residents of two villages in Greece to flee.", "tags": []},
+    {"id": "it-3", "language": "it", "countries": ["LY"], "text": "FIXTURE: Secondo la guardia costiera, sono state soccorse 85 persone al largo della Libia.", "reference_en": "FIXTURE: According to the coast guard, 85 people were rescued off Libya.", "tags": []},
+    {"id": "it-4", "language": "it", "countries": ["MX", "US"], "text": "FIXTURE: Il Messico e gli Stati Uniti discutono di nuovo dei dazi sull'acciaio.", "reference_en": "FIXTURE: Mexico and the United States are again discussing steel tariffs.", "tags": []},
+    {"id": "it-5", "language": "it", "countries": ["TR"], "text": "FIXTURE: La scossa è stata avvertita in tutta la Turchia orientale, ma non ci sono danni.", "reference_en": "FIXTURE: The tremor was felt across eastern Turkey, but there is no damage.", "tags": []},
+
+    {"id": "id-1", "language": "id", "countries": ["ID"], "text": "FIXTURE: Gempa bumi yang terjadi di Indonesia pada hari Senin telah merusak 120 rumah, menurut polisi.", "reference_en": "FIXTURE: The earthquake that occurred in Indonesia on Monday has damaged 120 houses, according to the police.", "tags": []},
+    {"id": "id-2", "language": "id", "countries": ["CN", "US"], "text": "FIXTURE: Tiongkok dan Amerika Serikat akan bertemu untuk membahas tarif yang baru.", "reference_en": "FIXTURE: China and the United States will meet to discuss the new tariffs.", "tags": []},
+    {"id": "id-3", "language": "id", "countries": ["MY"], "text": "FIXTURE: Banjir di Malaysia telah memaksa 5.000 orang untuk mengungsi dari rumah mereka.", "reference_en": "FIXTURE: Floods in Malaysia have forced 5,000 people to evacuate their homes.", "tags": []},
+    {"id": "id-4", "language": "id", "countries": ["JP"], "text": "FIXTURE: Pemerintah Jepang mengatakan bahwa harga beras sudah naik selama tiga bulan.", "reference_en": "FIXTURE: The Japanese government said that the price of rice has risen for three months.", "tags": ["demonym"]},
+    {"id": "id-5", "language": "id", "countries": ["PH"], "text": "FIXTURE: Topan itu menghantam Filipina dan juga merusak jaringan listrik di pulau tersebut.", "reference_en": "FIXTURE: The typhoon hit the Philippines and also damaged the power grid on the island.", "tags": []},
+
+    {"id": "ru-1", "language": "ru", "countries": [], "text": "FIXTURE: Наводнение затронуло 40 домов, и это подтвердили местные власти.", "reference_en": "FIXTURE: The flood affected 40 houses, and the local authorities confirmed this.", "tags": []},
+    {"id": "ru-2", "language": "ru", "countries": [], "text": "FIXTURE: Власти сообщили, что дорога была закрыта из-за снегопада.", "reference_en": "FIXTURE: The authorities said that the road was closed because of snowfall.", "tags": []},
+    {"id": "uk-1", "language": "uk", "countries": [], "text": "FIXTURE: Повінь пошкодила 40 будинків, це підтвердила місцева влада.", "reference_en": "FIXTURE: The flood damaged 40 houses, the local authorities confirmed this.", "tags": []},
+    {"id": "uk-2", "language": "uk", "countries": [], "text": "FIXTURE: Влада повідомила, що дорогу було закрито через снігопад.", "reference_en": "FIXTURE: The authorities reported that the road was closed because of snowfall.", "tags": []},
+    {"id": "ko-1", "language": "ko", "countries": [], "text": "FIXTURE: 남부 지역에 폭우가 내려 200명이 대피했다고 당국이 밝혔다.", "reference_en": "FIXTURE: Heavy rain fell in the southern region and 200 people were evacuated, the authorities said.", "tags": []},
+    {"id": "ko-2", "language": "ko", "countries": [], "text": "FIXTURE: 정부는 다음 달부터 전기 요금을 인상한다고 발표했다.", "reference_en": "FIXTURE: The government announced that it will raise electricity rates from next month.", "tags": []},
+    {"id": "ja-1", "language": "ja", "countries": [], "text": "FIXTURE: 地震の影響で、新幹線が3時間止まりました。", "reference_en": "FIXTURE: Because of the earthquake, the bullet train was stopped for 3 hours.", "tags": []},
+    {"id": "ja-2", "language": "ja", "countries": [], "text": "FIXTURE: 政府は来月から電気料金を上げると発表しました。", "reference_en": "FIXTURE: The government announced that it will raise electricity rates from next month.", "tags": []},
+
+    {"id": "und-1", "language": "und", "countries": [], "text": "FIXTURE: Fixtureville Riverton Bay", "reference_en": null, "tags": ["no_signal"]},
+    {"id": "und-2", "language": "und", "countries": ["CL"], "text": "FIXTURE: M 5.1 - 20 km W of Fixtura, Chile", "reference_en": null, "tags": ["no_signal"]},
+    {"id": "und-3", "language": "und", "countries": [], "text": "FIXTURE: 政府宣布下个月提高电价。", "reference_en": "FIXTURE: The government announced it will raise electricity prices next month.", "tags": ["ambiguous_script"]},
+    {"id": "und-4", "language": "und", "countries": [], "text": "FIXTURE: أعلنت الحكومة رفع أسعار الكهرباء الشهر المقبل.", "reference_en": "FIXTURE: The government announced raising electricity prices next month.", "tags": ["ambiguous_script"]}
+  ]
+}

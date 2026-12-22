@@ -67,7 +67,9 @@ and retry dead jobs with `make analyze ARGS="retry --dead"`. It needs no
 language model; to try one, set the `ANALYSIS_LLM_*` variables in `.env`
 (`ANALYSIS_LLM_EXTRACTION=true` for categories, entities and statements).
 `make analyze ARGS=evaluate` scores extraction on the synthetic evaluation set
-([extraction-evaluation.md](architecture/extraction-evaluation.md)).
+([extraction-evaluation.md](architecture/extraction-evaluation.md)), and
+`make analyze ARGS=evaluate-multilingual` scores language identification and
+country names in other languages ([multilingual.md](architecture/multilingual.md)).
 The AI Intelligence page (`/ai-intelligence`) answers questions from those
 stored passages; without a model it quotes the best matches, and with
 `ANALYSIS_LLM_ANALYST=true` the configured model writes cited answers
@@ -113,11 +115,13 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make openapi` | Print the OpenAPI document (JSON) to stdout |
 | `make api-client` | Regenerate the web app's typed API client (`apps/web/src/lib/api/openapi.json` and `schema.d.ts`) and the SDKs' snapshot and TypeScript types (`sdks/openapi.json`, `sdks/typescript/src/schema.ts`) from the backend. Run it after changing an API route or schema |
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
-| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=correlations`) |
+| `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=evaluate-multilingual`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`; [public-api.md](api/public-api.md)) |
+| `make risk` | Evaluate the risk indicator method on the recorded USGS catalogue (`ARGS="evaluate --window-days 7\|30\|90"`; [risk-intelligence.md](architecture/risk-intelligence.md)) |
 | `make test-mcp` / `make lint-mcp` / `make format-mcp` | Test, lint or format the MCP server in `apps/mcp` ([mcp.md](api/mcp.md)); test and lint are part of `make test` and `make lint` |
 | `make audit` | Optional security scans with pinned versions: Bandit, pip-audit, pnpm audit, Gitleaks. Needs internet ([audit-2026-12.md](security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` / `make format-sdk` | Test, lint or format the Python and TypeScript SDKs and the CLI in `sdks/` ([sdks.md](api/sdks.md)); test and lint are part of `make test` and `make lint` |
+| `make test-desktop` / `make lint-desktop` / `make format-desktop` | Test, lint or format the desktop app in `apps/desktop` ([desktop](desktop/README.md)); test and lint are part of `make test` and `make lint` |
 | `make coverage` | Like `make test-api` and `make test-web`, with coverage reports: `apps/api/coverage/html/index.html` (+ `coverage.xml`) and `apps/web/coverage/index.html` (+ `lcov.info`). Rebuild the api image first if it predates this target (`docker compose build api`) |
 | `make e2e` | Recreate the separate `<POSTGRES_DB>_e2e` database from the recorded GDELT export, start `api-e2e` and `web-e2e` on it and run the Playwright journeys in Microsoft's Playwright image; your development data is untouched ([testing.md](testing.md), [e2e/README.md](../e2e/README.md)) |
 | `make test-live` | Optional: one real request to each provider, checks it still parses (needs internet, spends quota; never part of `make test`) |

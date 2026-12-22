@@ -111,6 +111,7 @@ version, one deployable image, several process roles.
 | `beat` | `celery -A worldnexus.workers.celery_app beat` | Schedules periodic ingestion jobs (single instance) **(implemented: one entry per enabled event provider, plus `analysis:pipeline`)** |
 | `mcp` | `worldnexus-mcp` (separate package `apps/mcp`, stdio) | Optional read-only MCP server for AI assistants; a client of the public API with no database access, started by the assistant (compose profile `tools`) **(implemented, ADR-0035, [mcp.md](../api/mcp.md))** |
 | `web` | Vite dev server (dev) / static files served by Caddy (prod) | Browser application **(implemented: dev server in docker-compose.yml; production image with Caddy as HTTPS reverse proxy, ADR-0037)** |
+| `desktop` | Electron app (separate package `apps/desktop`, on the user's computer) | Optional desktop client: the same web build in a window, `/api` forwarded to a configured server with the API key from the OS credential store, native notifications, update notices **(implemented, ADR-0042, [desktop](../desktop/README.md))** |
 | `db` | `imresamu/postgis:18-3.6-trixie` (multi-arch, [ADR-0015](../decisions/0015-local-dev-environment.md)) | PostgreSQL 18 with PostGIS **(implemented in docker-compose.yml)** |
 | `redis` | `redis:8.12-alpine` | Celery broker and result backend, cache, distributed locks **(implemented in docker-compose.yml)** |
 
@@ -148,8 +149,9 @@ their routes, services and tasks still arrive with their phase:
 | `weather` | Observations, forecasts, weather alerts | 4 |
 | `markets` | Instruments, indicators, time series | 5 |
 | `cyber` | Vulnerabilities (CVE), advisories, exploited-in-the-wild flags | 6 |
-| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md); evidence and source verification with independent origins, labels and claim history, ADR-0027, [evidence-verification.md](evidence-verification.md); cross-category event correlation with labels, explanations, expiry and a knowledge graph API and view, ADR-0028, [event-correlation.md](event-correlation.md); country intelligence profiles with sourced sections, timelines and comparison, ADR-0030, [country-profiles.md](country-profiles.md); the Global Impact Graph of events, countries, organizations and industries with evidence classes and progressive loading, ADR-0031, [impact-graph.md](impact-graph.md))** | 7 |
+| `analysis` | AI summaries, clustering, correlation, Q&A with citations **(implemented: processing pipeline with rule-based classification, entities, relationships, evidence passages and cited summaries; optional model interface; admin API; ADR-0024, [intelligence-pipeline.md](intelligence-pipeline.md); AI-assisted extraction with verification and an evaluation set, ADR-0025, [extraction-evaluation.md](extraction-evaluation.md); grounded Q&A analyst with validated citations, ADR-0026, [ai-analyst.md](ai-analyst.md); evidence and source verification with independent origins, labels and claim history, ADR-0027, [evidence-verification.md](evidence-verification.md); cross-category event correlation with labels, explanations, expiry and a knowledge graph API and view, ADR-0028, [event-correlation.md](event-correlation.md); country intelligence profiles with sourced sections, timelines and comparison, ADR-0030, [country-profiles.md](country-profiles.md); the Global Impact Graph of events, countries, organizations and industries with evidence classes and progressive loading, ADR-0031, [impact-graph.md](impact-graph.md); multilingual intelligence with language identification, country names in six more languages and optional labelled machine translations kept apart from the original, ADR-0039, [multilingual.md](multilingual.md))** | 7 |
 | `scenarios` | Hypothetical what-if scenarios from deterministic, versioned models, kept apart from observations **(implemented: five models, best/base/worst cases, sensitivity, saved reproducible runs, ADR-0032, [scenario-lab.md](scenario-lab.md))** | 7 |
+| `risk` | Descriptive risk indicators from stored events, never forecasts **(implemented: activity against a usual range with source coverage, severity mix with intervals, concentration, dependencies reported unavailable, evaluated on a recorded USGS catalogue, ADR-0041, [risk-intelligence.md](risk-intelligence.md))** | 7 |
 | `identity` | Users, API keys, roles (only once there is something to protect) **(implemented: optional public API keys, hashed, with per-key limits and revocation, ADR-0034, [public-api.md](../api/public-api.md))** | 8 |
 
 Cross-cutting, non-domain code lives outside `modules/`:
@@ -159,6 +161,10 @@ Cross-cutting, non-domain code lives outside `modules/`:
   dependencies) and the versioned routers (`api/v1/`) that include module routers
 - `db/`: engine and session factories, declarative base, naming conventions
 - `workers/`: Celery application factory and beat schedule registration **(implemented, ADR-0020)**
+- `plugins/`: the plugin API and host: manifests, compatibility, permissions,
+  opt-in loading, guarded classifiers and a testing kit. Imports nothing from
+  `modules/`; the `sources` registry and the `analysis` classification stage
+  use it **(implemented, [ADR-0038](../decisions/0038-plugin-system.md), [plugins](../plugins/README.md))**
 
 ### 4.2 Module internal layout
 
@@ -431,6 +437,17 @@ goes through hooks that wrap the generated client.
 - An accessible, non-WebGL list/table view of the same data is always available. **(implemented: the overview's List view)**
 - Performance decisions: [docs/frontend/globe.md](../frontend/globe.md).
 
+### 6.4 Mobile companion
+
+**(implemented: ADR-0040, [mobile.md](../frontend/mobile.md))** Phones get a
+separate layout at `/m` (`features/mobile`): its own shell with a bottom tab
+bar and pages for the feed, event details, a simplified SVG globe (`d3-geo`,
+no WebGL), countries, saved watchlists, alerts and search. It reuses the API
+hooks, the event detail view and the design tokens, not the desktop layouts.
+Watchlists and alert state stay in the browser; an optional service worker,
+registered for `/m/` only, displays watchlist notifications and does nothing
+else.
+
 ---
 
 ## 7. Cross-cutting concerns
@@ -522,6 +539,7 @@ worldnexus/
 │   │   ├── alembic/         # migrations (single history)
 │   │   └── tests/{unit,integration}/
 │   ├── mcp/                 # read-only MCP server over the public API (ADR-0035)
+│   ├── desktop/             # Electron desktop client around the web build (ADR-0042)
 │   └── web/                 # React + TypeScript + Vite frontend
 │       ├── src/{app,components/ui,features,lib,styles}/
 │       ├── public/

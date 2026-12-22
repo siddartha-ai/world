@@ -46,3 +46,8 @@
 - **Fixtures:** real responses recorded on 2026-12-20 are replayed by the
   contract tests; a labelled synthetic feed covers hand-written edge cases.
   Record newer ones with `make record-fixtures` (see `apps/api/tests/fixtures/usgs-earthquakes/README.md`).
+- **Risk evaluation catalogue:** the FDSN event web service
+  (`https://earthquake.usgs.gov/fdsnws/event/1/query`, CSV, M5.5+, 2016–2025) was
+  queried once on 2026-12-22 for the risk indicator backtest (ADR-0041). The
+  response is stored unchanged (gzipped) in `apps/api/tests/fixtures/risk_eval/`
+  with a capture note; it is not polled and not ingested as events.

@@ -180,6 +180,18 @@ class ConfidenceOut(BaseModel):
     assessed_at: datetime
 
 
+class OriginalLanguageOut(BaseModel):
+    """The language of the report the source coded the event from, when the source says
+    so (GDELT Translingual, ADR-0039). The source's own translation, not WorldNexus's."""
+
+    language: str = Field(description="BCP 47 tag, e.g. 'es'")
+    language_name: str | None
+    translated_by: str | None = Field(
+        description="Who machine-translated the report before WorldNexus received it,"
+        " e.g. 'GDELT GT-SPA 1.0'"
+    )
+
+
 class EventDetail(EventSummary):
     """One event with everything stored about it."""
 
@@ -190,6 +202,9 @@ class EventDetail(EventSummary):
     locations: list[LocationOut]
     evidence: list[EventEvidenceOut]
     source_records: list[SourceRecordOut]
+    original_language: OriginalLanguageOut | None = Field(
+        description="Set when the source reports the event from a non-English report"
+    )
 
 
 # --- timeline and replay (ADR-0033) -------------------------------------------------
