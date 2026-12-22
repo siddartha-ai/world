@@ -1,62 +1,203 @@
-# WorldNexus
+<div align="center">
 
-**An open-source global intelligence platform.** WorldNexus brings together
-global events, news, geospatial data, weather, financial information and
-cybersecurity intelligence on an interactive 3D globe, with AI-assisted
-analysis that always cites its sources.
+# 🌍 WorldNexus
 
-> **Project status: Phase 1, walking skeleton (in progress).** The local
-> development environment runs: PostGIS, Redis, a FastAPI backend with health
-> endpoints and migrations, the initial database schema
-> ([database.md](docs/architecture/database.md)), the canonical event format
-> ([canonical-events.md](docs/architecture/canonical-events.md)), the external
-> data provider framework with a provider status endpoint
-> ([providers.md](docs/providers.md)), the first ingestion pipeline (GDELT
-> events, USGS earthquakes, Open-Meteo forecasts, run by Celery workers;
-> [data sources](docs/data-sources/README.md)), event enrichment and
-> deterministic deduplication ([enrichment.md](docs/architecture/enrichment.md)),
-> the intelligence processing pipeline (classification, entities, relationships,
-> evidence passages and cited summaries; optional language models;
-> [intelligence-pipeline.md](docs/architecture/intelligence-pipeline.md)),
-> AI-assisted extraction with a measured evaluation set
-> ([extraction-evaluation.md](docs/architecture/extraction-evaluation.md)),
-> a grounded AI analyst that answers questions from stored records with
-> citations and limitations ([ai-analyst.md](docs/architecture/ai-analyst.md)),
-> an evidence and source verification engine (claims, supporting and
-> contradicting evidence, independent origins, labels and history;
-> [evidence-verification.md](docs/architecture/evidence-verification.md)),
-> event correlation across categories with labelled, explained relationships
-> and a knowledge graph view
-> ([event-correlation.md](docs/architecture/event-correlation.md)),
-> country intelligence profiles with sourced sections, timelines and comparison
-> ([country-profiles.md](docs/architecture/country-profiles.md)),
-> the Global Impact Graph linking events to countries, organizations,
-> industries and each other with labelled evidence
-> ([impact-graph.md](docs/architecture/impact-graph.md)),
-> a Scenario Lab of transparent, deterministic what-if models whose results
-> are always labelled hypothetical
-> ([scenario-lab.md](docs/architecture/scenario-lab.md)),
-> a historical replay of stored events with a density timeline that marks
-> source polling gaps, globe playback, period comparison and CSV export
-> ([historical-replay.md](docs/architecture/historical-replay.md)),
-> a public REST API with feeds, an event stream, optional API keys and rate
-> limits ([public-api.md](docs/api/public-api.md)),
-> a read-only MCP server so AI assistants can query WorldNexus
-> ([mcp.md](docs/api/mcp.md)),
-> Python and TypeScript SDKs and a `worldnexus` command-line tool
-> ([sdks.md](docs/api/sdks.md)),
-> and a React + Vite frontend shell with its design system (tokens, themes,
-> severity scale and accessible components;
-> [design-system.md](docs/frontend/design-system.md)). Providers are off until you enable them. See the [roadmap](docs/roadmap.md).
+**Open-source global intelligence on a 3D globe. Every fact cited, nothing invented.**
 
-## Principles
+Live world events, an AI analyst that shows its sources, a knowledge graph of
+how events connect, what-if scenarios and history replay, all self-hosted with
+one `make dev`.
 
-- **Every datum is attributable.** Source, link and fetch time on every record.
-- **No invented data.** WorldNexus never fabricates or simulates live information.
-- **AI output is labelled and cited.** Interpretation is kept apart from facts.
-- **Simple to run and to change.** One modular monolith, one `docker compose up`.
+[![CI](https://github.com/siddartha-ai/world/actions/workflows/ci.yml/badge.svg)](https://github.com/siddartha-ai/world/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/siddartha-ai/world?include_prereleases)](https://github.com/siddartha-ai/world/releases)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](apps/api)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](apps/web)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](apps/api)
+[![PostGIS](https://img.shields.io/badge/PostgreSQL%20%2B%20PostGIS-4169E1?logo=postgresql&logoColor=white)](docs/architecture/database.md)
+[![MCP server](https://img.shields.io/badge/MCP-server-7C3AED)](docs/api/mcp.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![GitHub stars](https://img.shields.io/github/stars/siddartha-ai/world?style=social)](https://github.com/siddartha-ai/world/stargazers)
 
-## Tech stack
+[Quick start](#-quick-start) · [Features](#-features) · [Use it from code](#-use-it-from-code-and-ai-assistants) · [Architecture](docs/architecture/ARCHITECTURE.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+
+<img src="docs/assets/readme/overview.jpg" alt="WorldNexus Global Overview: a 3D globe with event markers from the GDELT 2.0 Event Database, category counts, a timeline and a latest-events feed" width="100%">
+
+<sub>The Global Overview running locally on real events ingested from the GDELT 2.0 Event Database.</sub>
+
+</div>
+
+---
+
+## Why WorldNexus?
+
+Most "world monitor" dashboards either hide where their numbers come from or
+let an AI make things up. WorldNexus is built the other way round:
+
+- 🧾 **Every datum is attributable.** Source, link and fetch time travel with every record, all the way to the UI.
+- 🚫 **No invented data.** If a source is not connected, the screen says so. Nothing is simulated or "filled in".
+- 🤖 **AI that cites, or stays quiet.** The analyst answers only from stored records, quotes them, and says what it could not establish. It works without any model at all.
+- 🧱 **Simple to run and change.** One modular monolith, one `docker compose`, strict types end to end, 42 architecture decision records explaining every choice.
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="middle">
+
+### 🌐 Global Overview
+A WebGL globe of what is happening now: drag to spin it, click a marker for
+the event and its source. Category and severity filters, a clickable
+timeline, saved watchlists and a non-WebGL list view for accessibility.
+
+</td>
+<td width="50%"><img src="docs/assets/readme/globe.gif" alt="The WorldNexus globe rotating, with event markers from the GDELT 2.0 Event Database"></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🤖 Grounded AI analyst
+Ask "What is happening in Iran?" and get quoted passages with citations,
+publication dates and limitations. Plug in a language model for written
+summaries, or run it with none.
+
+</td>
+<td width="50%" valign="top">
+
+### 🕸️ Global Impact Graph
+How an event relates to countries, organizations, industries and other events.
+Every edge says whether a source states it, a rule inferred it, or it is only
+a hypothesis.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/assets/readme/ai-analyst.jpg" alt="AI analyst answering with quoted, cited passages"></td>
+<td><img src="docs/assets/readme/impact-graph.jpg" alt="Impact Graph with labelled evidence edges (fixture data)"></td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🧪 Scenario Lab
+Transparent, deterministic what-if models (shipping disruption and more) with
+best, base and worst cases and a sensitivity table. Always labelled
+hypothetical, never a forecast.
+
+</td>
+<td width="50%" valign="top">
+
+### ⏪ Historical Replay
+Play back how events unfolded, with a density timeline that marks the periods
+no source polled, globe playback, period comparison and CSV export.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/assets/readme/scenario-lab.jpg" alt="Scenario Lab shipping route disruption model"></td>
+<td><img src="docs/assets/readme/historical-replay.jpg" alt="Historical Replay timeline with source coverage markers"></td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### 🔎 Event explorer
+Full-text search with filters across every stored event, and detail pages
+with evidence and related reports.
+
+</td>
+<td width="50%" valign="top">
+
+### 🏳️ Country intelligence
+Sourced country profiles built only from stored events: counts, lists and
+timelines, each with its sources. Compare up to four side by side.
+
+</td>
+</tr>
+<tr>
+<td><img src="docs/assets/readme/explorer.jpg" alt="Live Intelligence event explorer"></td>
+<td><img src="docs/assets/readme/countries.jpg" alt="Country Intelligence map of countries with events"></td>
+</tr>
+</table>
+
+<sub>The Impact Graph screenshot uses labelled `FIXTURE` records from the test suite; the others show real GDELT data.</sub>
+
+**Also inside:**
+
+- 🧩 **Plugins** for new data providers, event classifiers and map layers, with declared permissions ([plugins](docs/plugins/README.md))
+- 🌐 **Multilingual intelligence**: finds and matches reporting in other languages, with optional translation that never replaces the original text ([multilingual](docs/architecture/multilingual.md))
+- 📈 **Risk indicators**: descriptive, evaluated comparisons of a country's recent record with its own past; not forecasts, no single score ([risk indicators](docs/architecture/risk-intelligence.md))
+- 📱 **Mobile companion** at `/m`, a phone layout of its own ([mobile](docs/frontend/mobile.md))
+- 🖥️ **Desktop app** for macOS, Windows and Linux that keeps your API key in the OS credential store ([desktop](docs/desktop/README.md))
+- An intelligence pipeline (classification, entities, relationships, evidence passages), evidence and source verification, cross-category event correlation, enrichment and deduplication
+- A public REST API with an event stream, API keys and rate limits, and a production deployment with automatic HTTPS and Prometheus metrics
+
+## 🚀 Quick start
+
+You need Git, `make` and Docker with Compose v2 (Docker Desktop works,
+including Apple Silicon). Everything else runs in containers.
+
+```bash
+git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus
+cp .env.example .env        # then set your own local password in .env
+make dev                    # builds and starts everything, waits until healthy
+make migrate                # applies database migrations
+```
+
+Open **http://localhost:5173** for the app and
+**http://localhost:8000/api/v1/docs** for the interactive API docs.
+
+Data sources are off until you turn them on. To see the globe fill up with
+real events, set `PROVIDER_GDELT_EVENTS_ENABLED=true` in `.env` and run:
+
+```bash
+make ingest SOURCE=gdelt-events
+```
+
+Full guide, ports and troubleshooting: [docs/development.md](docs/development.md).
+
+## 🧑‍💻 Use it from code and AI assistants
+
+**Command line**
+
+```bash
+pip install ./sdks/python
+worldnexus events search flood --country IN --since 7d
+worldnexus earthquakes --min-magnitude 5 --since 24h
+```
+
+**Python**
+
+```python
+from worldnexus_sdk import WorldNexus
+
+with WorldNexus("http://localhost:8000") as client:
+    for event in client.events.search("earthquake", countries=["JP"]).items:
+        print(event.title, event.severity.level)
+```
+
+**AI assistants (MCP).** A read-only [MCP server](docs/api/mcp.md) lets Claude
+and other MCP clients query your WorldNexus instance, with source attribution
+on every result.
+
+A TypeScript SDK, the [public REST API](docs/api/public-api.md) and a
+server-sent event stream are documented in [docs/api](docs/api/sdks.md).
+
+## 📡 Data sources
+
+| Source | What it adds | Notes |
+|---|---|---|
+| [GDELT 2.0 Event Database](docs/data-sources/gdelt-events.md) | Machine-coded world events from news coverage | No key, every 15 minutes |
+| [USGS earthquakes](docs/data-sources/usgs-earthquakes.md) | Real-time earthquakes | No key |
+| [Open-Meteo](docs/data-sources/open-meteo.md) | Weather forecasts | No key, non-commercial use |
+
+Every source is documented (license, terms, attribution, rate limits) before
+its connector merges. Want another one? See
+[adding a provider](docs/providers.md) and the
+[data source policy](docs/data-sources/README.md).
+
+## 🏗️ Tech stack
 
 | Area | Choice |
 |---|---|
@@ -66,37 +207,24 @@ analysis that always cites its sources.
 | Data | PostgreSQL 18 + PostGIS (3.6 locally, see ADR-0015), SQLAlchemy 2, Alembic |
 | Background work | Celery + Redis |
 | Testing | Pytest, Vitest, Playwright |
-| Local environment | Docker Compose |
+| Deployment | Docker Compose, Caddy (automatic HTTPS), Prometheus metrics |
 
 Why each was chosen: [docs/decisions](docs/decisions/README.md).
-
-## Repository layout
 
 ```
 apps/api/      Python backend (FastAPI + Celery), package `worldnexus`
 apps/web/      React + TypeScript frontend
-e2e/           Playwright end-to-end tests
+apps/mcp/      Read-only MCP server
+apps/desktop/  Desktop app (Electron) for macOS, Windows and Linux
+sdks/          Python and TypeScript SDKs, `worldnexus` CLI
+e2e/           Playwright end-to-end journeys
 docs/          Architecture, ADRs, roadmap, data-source notes
 infra/         Dockerfiles, Caddyfile and database init scripts
 scripts/       Operator scripts (backup, restore)
 ```
 
-Full structure and rationale: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
-
-## Getting started
-
-Prerequisites: Git, `make`, and Docker with Compose v2 (Docker Desktop on
-macOS, including Apple Silicon). Everything else runs in containers.
-
-```bash
-git clone https://github.com/siddartha-ai/world.git worldnexus
-cd worldnexus
-cp .env.example .env        # then set your own local password in .env
-make dev                    # build and start db, redis, api, worker, beat, web; waits until healthy
-make migrate                # apply database migrations
-```
-
-Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API).
+<details>
+<summary><b>All <code>make</code> commands</b></summary>
 
 | Command | What it does |
 |---|---|
@@ -111,15 +239,14 @@ Then open http://localhost:5173 (web) and http://localhost:8000/api/v1/docs (API
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`) |
 | `make risk` | Evaluate the risk indicator method on the recorded USGS catalogue (`ARGS="evaluate --window-days 7\|30\|90"`) |
 | `make test-mcp` / `make lint-mcp` | Test / lint the MCP server in `apps/mcp` (both also run in `make test` / `make lint`) |
-| `make audit` | Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet; [audit report](docs/security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` | Test / lint the Python and TypeScript SDKs and the CLI in `sdks/` (both also run in `make test` / `make lint`) |
 | `make test-desktop` / `make lint-desktop` | Test / lint the desktop app in `apps/desktop` ([docs/desktop](docs/desktop/README.md); both also run in `make test` / `make lint`) |
+| `make audit` | Optional security scans: Bandit, pip-audit, pnpm audit, Gitleaks (needs internet; [audit report](docs/security/audit-2026-12.md)) |
 | `make coverage` | Backend and frontend tests with coverage reports in `apps/api/coverage/` and `apps/web/coverage/` |
 | `make e2e` | Playwright end-to-end journeys on a separate database seeded from recorded data ([testing.md](docs/testing.md)) |
 | `make down` | Stop containers (data volumes are kept) |
 
-Full installation guide, ports and troubleshooting:
-[docs/development.md](docs/development.md).
+</details>
 
 ### Deploying
 
@@ -128,25 +255,48 @@ Full installation guide, ports and troubleshooting:
 Guides for a VPS and for managed hosting, plus backups, restore and rollback:
 [docs/deployment](docs/deployment/README.md).
 
-## Documentation
+## 🗺️ Project status
 
-- [Local development](docs/development.md)
-- [Testing strategy](docs/testing.md)
-- [Deployment and operations](docs/deployment/README.md)
-- [Architecture](docs/architecture/ARCHITECTURE.md)
-- [Architecture decision records](docs/decisions/README.md)
-- [Frontend design system](docs/frontend/design-system.md)
-- [Roadmap](docs/roadmap.md)
-- [Data source policy](docs/data-sources/README.md)
-- [Engineering instructions (CLAUDE.md)](CLAUDE.md)
+**Phase 1 (walking skeleton) is in progress.** Everything shown above runs
+today. The domain sections marked "Soon" in the sidebar (finance, cyber,
+maritime and others) come in later phases, each with its own documented data
+sources. See the [roadmap](docs/roadmap.md) for what is done and what is next.
 
-## Contributing
+Deep dives: [canonical events](docs/architecture/canonical-events.md) ·
+[ingestion and providers](docs/providers.md) ·
+[enrichment](docs/architecture/enrichment.md) ·
+[intelligence pipeline](docs/architecture/intelligence-pipeline.md) ·
+[extraction evaluation](docs/architecture/extraction-evaluation.md) ·
+[AI analyst](docs/architecture/ai-analyst.md) ·
+[evidence verification](docs/architecture/evidence-verification.md) ·
+[event correlation](docs/architecture/event-correlation.md) ·
+[country profiles](docs/architecture/country-profiles.md) ·
+[impact graph](docs/architecture/impact-graph.md) ·
+[scenario lab](docs/architecture/scenario-lab.md) ·
+[historical replay](docs/architecture/historical-replay.md) ·
+[design system](docs/frontend/design-system.md) ·
+[testing](docs/testing.md) ·
+[engineering instructions (CLAUDE.md)](CLAUDE.md)
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
-follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a vulnerability,
-see [SECURITY.md](SECURITY.md); please do not open a public issue.
+New here? Start at the [documentation index](docs/README.md), the
+[v0.1.0 release notes](docs/releases/v0.1.0.md) and the [changelog](CHANGELOG.md).
 
-## License
+## 🤝 Contributing
+
+Contributions of every size are welcome: a new data source or
+[plugin](docs/plugins/contributor-guide.md), a bug fix, a translation of the
+docs or a better screenshot. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md), look for issues labelled
+[`good first issue`](https://github.com/siddartha-ai/world/labels/good%20first%20issue),
+read the [community guide](docs/community/README.md) for where to ask
+questions, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a
+vulnerability, see [SECURITY.md](SECURITY.md) rather than opening a public
+issue.
+
+**If WorldNexus is useful or interesting to you, a ⭐ on GitHub helps other
+people find it.**
+
+## 📄 License
 
 WorldNexus code is licensed under the [Apache License 2.0](LICENSE). Data
 retrieved from third-party sources remains subject to each source's own terms,
