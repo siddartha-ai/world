@@ -12,6 +12,10 @@ region level. Each such row is one raw record, keyed by ``GLOBALEVENTID``,
 whose payload is the row as published with the codebook's column names.
 GDELT often codes one real-world event several times from different articles;
 those rows have different ids and are not merged here.
+
+For the rows kept, the matching Global Knowledge Graph file is read for the
+videos embedded in their source articles (``VIDEO_LINKS``). That file is
+optional: without it the events are the same, only without video links.
 """
 
 import csv
@@ -19,6 +23,8 @@ import hashlib
 import io
 import re
 import zipfile
+import zlib
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final
 
@@ -27,6 +33,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from worldnexus.modules.events.connectors._common import http_url_or_none, origin, record_key
 from worldnexus.modules.events.schemas import CanonicalEvent
+from worldnexus.modules.events.videos import MAX_VIDEOS, VIDEO_LINKS_ATTRIBUTE, video_urls
 from worldnexus.modules.sources import (
     AccessModel,
     AccessPolicy,
@@ -36,6 +43,7 @@ from worldnexus.modules.sources import (
     InvalidResponseError,
     NormalizationError,
     ProviderDomain,
+    ProviderError,
     ProviderHTTPError,
     ProviderKind,
     ProviderMetadata,
@@ -84,6 +92,16 @@ MENTION_COLUMNS: Final = (
 _TRANSLATION_INFO: Final = re.compile(
     r"^srclc:(?P<lang>[a-z]{3});eng:(?P<engine>[A-Za-z0-9 .-]{1,40})$"
 )
+
+# GDELT 2.0 Global Knowledge Graph (codebook 2.1): only the article's address and the
+# videos found in it are read. GDELT separates the videos with semicolons.
+GKG_COLUMN_COUNT: Final = 27
+GKG_DOCUMENT_COLUMN: Final = 4  # V2DOCUMENTIDENTIFIER
+GKG_VIDEOS_COLUMN: Final = 21  # V2SOCIALVIDEOEMBEDS
+VIDEOS_FIELD: Final = "V2SOCIALVIDEOEMBEDS"
+# A video on more articles than this in one 15-minute file is a site-wide player
+# (some sites put the same videos on every page), not part of the article.
+MAX_ARTICLES_PER_VIDEO: Final = 2
 
 # GDELT 2.0 Event Database codebook, export file columns in order.
 COLUMNS: Final = (
@@ -181,6 +199,9 @@ class GdeltEventsSettings(ProviderSettings):
     # PROVIDER_GDELT_EVENTS_TRANSLINGUAL: also read GDELT Translingual, events
     # coded from news in 65 languages that GDELT machine-translated (ADR-0039).
     translingual: bool = False
+    # PROVIDER_GDELT_EVENTS_VIDEO_LINKS: also read the Global Knowledge Graph file
+    # (3 to 6 MB every 15 minutes) for videos embedded in the source articles.
+    video_links: bool = True
 
 
 def source_language(translation_info: str) -> tuple[str, str] | None:
@@ -228,6 +249,8 @@ class _Row(BaseModel):
     SOURCEURL: str = Field(max_length=MAX_FIELD_LENGTH)
     # Present on translingual records only: the mention row's translation info.
     MentionDocTranslationInfo: str = Field(default="", max_length=100)
+    # Present when the source article embeds videos: their addresses, as GDELT lists them.
+    V2SOCIALVIDEOEMBEDS: str = Field(default="", max_length=MAX_FIELD_LENGTH)
 
 
 def _language_name(tag: str) -> str:
@@ -286,12 +309,73 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
 
     async def fetch(self, window: FetchWindow) -> list[RawRecord]:
         records, reached = await self._fetch_stream(window, translingual=False)
+        english = len(records)
         if self.settings.translingual:
             translated, translated_from = await self._fetch_stream(window, translingual=True)
             records.extend(translated)
             reached = max(reached, translated_from)
         self.covers_from(reached)
+        if self.settings.video_links:  # last, so it never takes request budget from events
+            records[:english] = await self._with_videos(records[:english])
         return records
+
+    async def _with_videos(self, records: list[RawRecord]) -> list[RawRecord]:
+        """The records, with the videos of their source articles added to the payload.
+
+        Optional data: any failure is logged and leaves the remaining records as they are.
+        """
+        stamps = {record.published_at for record in records if record.published_at is not None}
+        videos: dict[str, str] = {}
+        for stamp in sorted(stamps, reverse=True):
+            name = f"{stamp:%Y%m%d%H%M%S}.gkg.csv.zip"
+            try:
+                content = await self._download(name, None)
+                if content is not None:
+                    videos |= self._article_videos(name, content)
+            except ProviderError as exc:
+                self.logger.warning(
+                    "gdelt video links unavailable",
+                    extra={"fields": {"provider": self.slug, "file": name, "error": exc.code}},
+                )
+                break
+        found: list[RawRecord] = []
+        for record in records:
+            payload = record.payload
+            if isinstance(payload, dict) and payload["SOURCEURL"] in videos:
+                payload = {**payload, VIDEOS_FIELD: videos[payload["SOURCEURL"]]}
+                record = record.model_copy(update={"payload": payload})
+            found.append(record)
+        return found
+
+    def _article_videos(self, name: str, content: bytes) -> dict[str, str]:
+        """Article URL -> its embedded videos (GDELT's entries), from a GKG file."""
+        text = self._unzip(name, content).decode("utf-8", errors="replace")
+        embeds: dict[str, dict[str, str]] = {}  # article -> {video page: entry}
+        for line_number, line in enumerate(text.split("\n"), start=1):
+            if not line:
+                continue
+            fields = line.split("\t")
+            if len(fields) != GKG_COLUMN_COUNT:
+                raise InvalidResponseError(
+                    self.slug,
+                    f"{name} line {line_number} has {len(fields)} columns, "
+                    f"expected {GKG_COLUMN_COUNT}",
+                )
+            article = embeds.setdefault(fields[GKG_DOCUMENT_COLUMN], {})
+            for entry in fields[GKG_VIDEOS_COLUMN].split(";"):
+                for url in video_urls([entry]):
+                    article.setdefault(url, entry)
+        articles_per_video = Counter(url for article in embeds.values() for url in article)
+        found: dict[str, str] = {}
+        for document, article in embeds.items():
+            kept = [
+                entry
+                for url, entry in article.items()
+                if articles_per_video[url] <= MAX_ARTICLES_PER_VIDEO
+            ]
+            if kept:
+                found[document] = ";".join(kept[:MAX_VIDEOS])
+        return found
 
     async def _fetch_stream(
         self, window: FetchWindow, *, translingual: bool
@@ -419,7 +503,8 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             )
         return records
 
-    def _rows(self, name: str, content: bytes, columns: tuple[str, ...]) -> list[dict[str, str]]:
+    def _unzip(self, name: str, content: bytes) -> bytes:
+        """The single file inside a GDELT zip, size-limited."""
         try:
             archive = zipfile.ZipFile(io.BytesIO(content))
         except zipfile.BadZipFile as exc:
@@ -430,10 +515,18 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             raise InvalidResponseError(self.slug, f"{name} must contain exactly {expected}")
         if members[0].file_size > MAX_UNZIPPED_BYTES:
             raise InvalidResponseError(self.slug, f"{expected} is larger than allowed")
-        with archive.open(members[0]) as handle:
-            data = handle.read(MAX_UNZIPPED_BYTES + 1)
+        try:
+            with archive.open(members[0]) as handle:
+                data = handle.read(MAX_UNZIPPED_BYTES + 1)
+        except (zipfile.BadZipFile, zlib.error) as exc:
+            raise InvalidResponseError(self.slug, f"{name} is damaged") from exc
         if len(data) > MAX_UNZIPPED_BYTES:
             raise InvalidResponseError(self.slug, f"{expected} is larger than allowed")
+        return data
+
+    def _rows(self, name: str, content: bytes, columns: tuple[str, ...]) -> list[dict[str, str]]:
+        data = self._unzip(name, content)
+        expected = name.removesuffix(".zip")
         try:
             text = data.decode("utf-8")
         except UnicodeDecodeError as exc:
@@ -510,6 +603,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             # Translingual records: the source article's language and GDELT's engine.
             "source_language": translated[0] if translated else None,
             "source_translation": f"GDELT {translated[1]}" if translated else None,
+            VIDEO_LINKS_ATTRIBUTE: video_urls(row.V2SOCIALVIDEOEMBEDS.split(";")) or None,
         }
         return CanonicalEvent.model_validate(
             {

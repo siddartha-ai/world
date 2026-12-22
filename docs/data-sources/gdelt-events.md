@@ -4,7 +4,7 @@
 |---|---|
 | Owner / publisher | The GDELT Project |
 | Homepage | <https://www.gdeltproject.org/> |
-| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use. With `TRANSLINGUAL` on, also `.../gdeltv2/lastupdate-translation.txt`, `<ts>.translation.export.CSV.zip` and `<ts>.translation.mentions.CSV.zip` (GDELT Translingual, same terms) |
+| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use. With `TRANSLINGUAL` on, also `.../gdeltv2/lastupdate-translation.txt`, `<ts>.translation.export.CSV.zip` and `<ts>.translation.mentions.CSV.zip` (GDELT Translingual, same terms). With `VIDEO_LINKS` on (the default), also `<ts>.gkg.csv.zip` (Global Knowledge Graph, same terms) |
 | Domain / module | news-derived events (`modules/events/connectors/gdelt_events.py`), slug `gdelt-events` |
 | License | GDELT terms of use: "unlimited and unrestricted use" for "any academic, commercial, or governmental use of any kind without fee" |
 | Terms of use | <https://www.gdeltproject.org/about.html#termsofuse>. Reviewed 2026-12-18 |
@@ -12,9 +12,9 @@
 | Redistribution / display permitted? | Yes: "You may redistribute, rehost, republish, and mirror any of the GDELT datasets in any form" |
 | Attribution required | "any use or redistribution of the data must include a citation to the GDELT Project" and a link to <https://www.gdeltproject.org/>. WorldNexus shows "Event data from the GDELT Project (https://www.gdeltproject.org/)" |
 | Authentication | None |
-| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_TRANSLINGUAL` (default `false`), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
+| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_TRANSLINGUAL` (default `false`), `_VIDEO_LINKS` (default `true`), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
 | Access model | `open` |
-| Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 2 requests, 5 with Translingual) |
+| Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 3 requests, 6 with Translingual) |
 | Polling interval | 15 minutes (GDELT publishes a new export every 15 minutes) |
 | Raw payload retention | Indefinite for now (one export row per record, ingested rows only); a retention policy is a Phase 2 roadmap item |
 | Source type (ADR-0027) | `aggregator`: GDELT codes events from other outlets' news coverage; its records are secondary reporting |
@@ -73,6 +73,36 @@ export, published every 15 minutes beside the English stream. With
   "Reported in Spanish (machine-translated by GDELT GT-SPA 1.0 before coding)".
 - Translingual rows have their own `GLOBALEVENTID`s and are grouped with English
   codings of the same event by the deduplication engine like any other row.
+
+## Article videos (`VIDEO_LINKS`)
+
+GDELT's Global Knowledge Graph (GKG 2.1) lists, for each article it read, the
+YouTube, Dailymotion and Vimeo URLs found in it (`V2SOCIALVIDEOEMBEDS`). It is
+published every 15 minutes beside the export, 3 to 6 MB zipped. After the events
+are read, the run reads the GKG file of each export that gave records:
+
+- Rows are matched to events by exact article URL (`V2DOCUMENTIDENTIFIER` =
+  `SOURCEURL`). English stream only.
+- Only addresses of a single video count (`events/videos.py`); channel links,
+  playlists, thumbnails, player scripts and fragments are dropped. At most 5 a
+  record.
+- A video on more than 2 articles of one file is a site-wide player and is
+  dropped. In the files checked on 2026-12-22 one news network had the same four
+  videos on every page. A site-wide player seen on only one or two articles in a
+  file still gets through, so the page says a video may be about something else.
+- The kept entries are added to the raw payload as `V2SOCIALVIDEOEMBEDS` and the
+  videos' public pages become `attributes.article_videos`, returned as
+  `article_videos` by `GET /api/v1/events/{id}`. They are links the article
+  chose, **not evidence** for the event, and are never used in enrichment,
+  verification or deduplication.
+- The file is optional: if it is missing, broken or slow, the failure is logged
+  and the events are stored without video links.
+- WorldNexus stores and shows links only. It never downloads, embeds or plays a
+  video, so opening an event contacts no video site.
+
+Most articles embed no single video, so most events have no such link. The event
+page also offers Google Videos and YouTube *searches* for every event; those are
+built in the browser from the title and date and are labelled as unchecked.
 
 ## Notes
 

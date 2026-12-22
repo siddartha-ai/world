@@ -192,6 +192,17 @@ class OriginalLanguageOut(BaseModel):
     )
 
 
+VideoPlatform = Literal["YouTube", "Dailymotion", "Vimeo"]
+
+
+class VideoLinkOut(BaseModel):
+    """A video embedded in the news article the source coded the event from. The article
+    chose it; it may cover a wider or different subject and is not evidence for the event."""
+
+    platform: VideoPlatform
+    url: str = Field(description="The video's public page on the platform")
+
+
 class EventDetail(EventSummary):
     """One event with everything stored about it."""
 
@@ -204,6 +215,10 @@ class EventDetail(EventSummary):
     source_records: list[SourceRecordOut]
     original_language: OriginalLanguageOut | None = Field(
         description="Set when the source reports the event from a non-English report"
+    )
+    article_videos: list[VideoLinkOut] = Field(
+        description="Videos embedded in the news article the event was coded from, as listed "
+        "by the source (GDELT); usually empty. Not confirmed to show the event"
     )
 
 

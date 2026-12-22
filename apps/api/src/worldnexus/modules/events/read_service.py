@@ -56,6 +56,7 @@ from worldnexus.modules.events.read_schemas import (
 )
 from worldnexus.modules.events.repository import BoundingBox
 from worldnexus.modules.events.taxonomy import TAXONOMY, CategoryCode
+from worldnexus.modules.events.videos import article_videos
 from worldnexus.modules.geo import alpha2_by_country_ids, country_ids_by_alpha2, country_name
 from worldnexus.modules.sources import (
     RecordProvenance,
@@ -408,6 +409,7 @@ async def get_event(session: AsyncSession, event_id: uuid.UUID) -> EventDetail:
             for e in sorted(event.evidence, key=lambda e: e.created_at)
         ],
         original_language=original_language(event.attributes),
+        article_videos=article_videos(event.attributes),
         source_records=[
             SourceRecordOut(
                 role=link.role,
