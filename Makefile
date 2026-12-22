@@ -15,7 +15,7 @@ SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
-	lint-sdk format format-api format-web format-mcp format-sdk test-plugins lint-plugins format-plugins audit coverage e2e openapi api-client check-env ingest analyze apikey test-live record-fixtures
+	lint-sdk format format-api format-web format-mcp format-sdk test-plugins lint-plugins format-plugins audit coverage e2e openapi api-client check-env ingest analyze risk apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -139,6 +139,9 @@ ingest: migrate ## Ingest providers now: make ingest SOURCE=usgs-earthquakes (or
 
 analyze: migrate ## Run the intelligence pipeline now: make analyze (or ARGS=status, ARGS="retry --dead", ARGS=evaluate, ARGS=evaluate-multilingual)
 	$(API_RUN) python -m worldnexus.analyze $(if $(ARGS),$(ARGS),run)
+
+risk: ## Backtest the risk indicators: make risk (recorded USGS catalog; ARGS="evaluate --window-days 7", ARGS="evaluate --database")
+	$(API_RUN) python -m worldnexus.risk $(if $(ARGS),$(ARGS),evaluate)
 
 apikey: migrate ## Manage public API keys: make apikey ARGS="create my-app" (or ARGS=list, ARGS="revoke PREFIX")
 	$(API_RUN) python -m worldnexus.apikeys $(if $(ARGS),$(ARGS),list)

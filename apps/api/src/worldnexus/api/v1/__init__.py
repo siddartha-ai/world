@@ -19,6 +19,7 @@ from worldnexus.modules.analysis import router as analysis_router
 from worldnexus.modules.events import feeds_router
 from worldnexus.modules.events import router as events_router
 from worldnexus.modules.geo import router as geo_router
+from worldnexus.modules.risk import router as risk_router
 from worldnexus.modules.scenarios import router as scenarios_router
 from worldnexus.modules.sources import router as sources_router
 
@@ -41,6 +42,7 @@ limited.include_router(correlation_router.router)
 limited.include_router(country_router.router)
 limited.include_router(impact_router.router)
 limited.include_router(scenarios_router.router)
+limited.include_router(risk_router.router)
 limited.include_router(geo_router.router)
 limited.include_router(events_router.router)
 limited.include_router(feeds_router.router)

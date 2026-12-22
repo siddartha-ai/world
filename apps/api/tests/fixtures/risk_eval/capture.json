@@ -1,0 +1,17 @@
+{
+  "source": "usgs-earthquakes (USGS FDSN event web service)",
+  "captured_at": "2026-12-22T05:59:44+00:00",
+  "note": "Recorded real response (ADR-0010), stored gzip-compressed and otherwise unchanged. Used only by the risk indicator backtest (docs/architecture/risk-intelligence.md); no connector reads it.",
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2016-01-01&endtime=2026-01-01&minmagnitude=5.5&orderby=time-asc&eventtype=earthquake",
+      "status": 200,
+      "content_type": "text/csv; charset=utf-8",
+      "file": "usgs-m5.5-2016-2025.csv.gz",
+      "bytes": 843911,
+      "rows": 4582,
+      "sha256": "96fde097d259d479cf46b3b0c11f3ec97d707e19679af2730ccb8724de5a9843"
+    }
+  ]
+}

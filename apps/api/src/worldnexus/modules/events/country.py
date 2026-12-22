@@ -7,13 +7,14 @@ estimates or scores anything: it counts and lists stored events.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.modules.events.country_repository import CountryRepository
 from worldnexus.modules.events.digests import EventDigest, event_digests
+from worldnexus.modules.sources import record_sources
 
 MAX_COUNTRY_EVENTS: Final = 50
 MAX_RELATED_NAMES: Final = 25
@@ -91,6 +92,57 @@ async def country_related(
     return countries, organizations
 
 
+@dataclass(frozen=True, slots=True)
+class WindowCount:
+    """Events of one country and category first reported by one source in one window
+    (index 0 is the window ending at ``end``, 1 the one before, and so on)."""
+
+    country: str
+    category: str
+    source: str | None
+    index: int
+    events: int
+
+
+async def window_counts(
+    session: AsyncSession,
+    *,
+    end: datetime,
+    window: timedelta,
+    windows: int,
+    code: str | None = None,
+) -> list[WindowCount]:
+    """Counts per country, category, origin source and window, for risk indicators."""
+    rows = await CountryRepository(session).window_counts(
+        None if code is None else _code(code),
+        end=end,
+        window=window,
+        windows=windows,
+        record_sources=record_sources(),
+    )
+    return [WindowCount(*row) for row in rows]
+
+
+async def country_severity_counts(
+    session: AsyncSession, code: str, *, start: datetime, end: datetime
+) -> list[tuple[str, str, int]]:
+    """(category, severity level, events) for the country's events in [start, end)."""
+    return await CountryRepository(session).severity_counts(_code(code), start, end)
+
+
+async def category_totals(
+    session: AsyncSession, *, start: datetime, end: datetime
+) -> dict[str, int]:
+    """Events per top-level category in [start, end), wherever they happened."""
+    return await CountryRepository(session).category_totals(start, end)
+
+
+async def source_first_occurrences(session: AsyncSession) -> dict[str, datetime]:
+    """Per source slug, when its earliest stored event occurred: before that, a source
+    without recorded polling windows cannot be assumed to have been watching."""
+    return await CountryRepository(session).first_occurrence_by_source(record_sources())
+
+
 async def categories_with_events(session: AsyncSession) -> set[str]:
     """Top-level categories any connected source has produced events for."""
     return await CountryRepository(session).categories_with_events()
@@ -107,10 +159,15 @@ __all__ = [
     "MAX_COUNTRY_EVENTS",
     "CategoryActivity",
     "CountryActivity",
+    "WindowCount",
     "categories_with_events",
+    "category_totals",
     "country_activity",
     "country_category_activity",
     "country_daily_counts",
     "country_events",
     "country_related",
+    "country_severity_counts",
+    "source_first_occurrences",
+    "window_counts",
 ]

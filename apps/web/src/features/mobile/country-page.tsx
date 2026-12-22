@@ -13,6 +13,7 @@ import {
   type ProfileSection,
 } from "@/features/countries";
 import { useWatchlists } from "@/features/overview";
+import { CountryRiskCard } from "@/features/risk";
 import { ApiError } from "@/lib/api";
 import { formatInteger, formatRelative } from "@/lib/format";
 import { isSeverityLevel } from "@/lib/severity";
@@ -103,6 +104,7 @@ export function MobileCountryPage() {
               <CategoryBars rows={profile.data.overview.by_category} />
             </section>
           ) : null}
+          <CountryRiskCard code={upper} />
           <section aria-labelledby="sections" className="flex flex-col gap-2">
             <h2 id="sections" className="type-heading text-foreground">
               Topics

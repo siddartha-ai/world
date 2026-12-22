@@ -61,6 +61,78 @@
         "title": "AccessOut",
         "type": "object"
       },
+      "ActivityOut": {
+        "description": "Events in the current window against the country's usual range for the category.",
+        "properties": {
+          "baseline": {
+            "description": "Counts of the usable previous windows, latest first",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Baseline",
+            "type": "array"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of the current window the contributing sources were polled for; null when a source records no polling windows",
+            "title": "Coverage"
+          },
+          "observed": {
+            "title": "Observed",
+            "type": "integer"
+          },
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "observed / expected, when a range is stated",
+            "title": "Ratio"
+          },
+          "state": {
+            "enum": [
+              "above_usual",
+              "within_usual",
+              "below_usual",
+              "insufficient_history",
+              "incomplete_coverage"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "usual": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsualRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "observed",
+          "usual",
+          "ratio",
+          "coverage",
+          "baseline"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
       "Answer": {
         "properties": {
           "citations": {
@@ -239,6 +311,22 @@
           "meta"
         ],
         "title": "ApiResponse[CountryProfile]",
+        "type": "object"
+      },
+      "ApiResponse_CountryRisk_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CountryRisk"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[CountryRisk]",
         "type": "object"
       },
       "ApiResponse_EarthquakePage_": {
@@ -559,6 +647,22 @@
           "meta"
         ],
         "title": "ApiResponse[RetryResult]",
+        "type": "object"
+      },
+      "ApiResponse_RiskOverview_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RiskOverview"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[RiskOverview]",
         "type": "object"
       },
       "ApiResponse_SavedScenario_": {
@@ -1046,6 +1150,40 @@
         "title": "CategoryRef",
         "type": "object"
       },
+      "CategoryRisk": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityOut"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "concentration": {
+            "$ref": "#/components/schemas/ConcentrationOut"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SeverityMixOut"
+          },
+          "sources": {
+            "description": "Sources that reported the counted events",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "sources",
+          "activity",
+          "severity",
+          "concentration"
+        ],
+        "title": "CategoryRisk",
+        "type": "object"
+      },
       "CategoryTotal": {
         "properties": {
           "category": {
@@ -1405,6 +1543,38 @@
           "requests"
         ],
         "title": "ClientUsage",
+        "type": "object"
+      },
+      "ConcentrationOut": {
+        "properties": {
+          "country_events": {
+            "description": "The country's events over the baseline and current windows",
+            "title": "Country Events",
+            "type": "integer"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "world_events": {
+            "description": "All events in the category over the same period",
+            "title": "World Events",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country_events",
+          "world_events",
+          "share"
+        ],
+        "title": "ConcentrationOut",
         "type": "object"
       },
       "ConfidenceOut": {
@@ -2037,6 +2207,60 @@
           "method"
         ],
         "title": "CountryRefOut",
+        "type": "object"
+      },
+      "CountryRisk": {
+        "description": "Risk indicators for one country: what stored events show, with uncertainty. Not a\nprediction, not a probability, no combined score.",
+        "properties": {
+          "baseline_start": {
+            "format": "date-time",
+            "title": "Baseline Start",
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryRisk"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "country": {
+            "$ref": "#/components/schemas/CountryOut"
+          },
+          "dependencies": {
+            "$ref": "#/components/schemas/Unavailable"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method_version": {
+            "title": "Method Version",
+            "type": "string"
+          },
+          "window": {
+            "$ref": "#/components/schemas/RiskWindow"
+          }
+        },
+        "required": [
+          "country",
+          "method_version",
+          "generated_at",
+          "window",
+          "baseline_start",
+          "categories",
+          "dependencies",
+          "limitations"
+        ],
+        "title": "CountryRisk",
         "type": "object"
       },
       "CoverageWindow": {
@@ -5702,6 +5926,101 @@
         "title": "RetryResult",
         "type": "object"
       },
+      "RiskOverview": {
+        "description": "Country and category pairs whose activity is above their usual range.",
+        "properties": {
+          "above_usual": {
+            "items": {
+              "$ref": "#/components/schemas/RiskOverviewItem"
+            },
+            "title": "Above Usual",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method_version": {
+            "title": "Method Version",
+            "type": "string"
+          },
+          "states": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Country and category pairs per activity state",
+            "title": "States",
+            "type": "object"
+          },
+          "window": {
+            "$ref": "#/components/schemas/RiskWindow"
+          }
+        },
+        "required": [
+          "method_version",
+          "generated_at",
+          "window",
+          "states",
+          "above_usual",
+          "limitations"
+        ],
+        "title": "RiskOverview",
+        "type": "object"
+      },
+      "RiskOverviewItem": {
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/ActivityOut"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "country": {
+            "$ref": "#/components/schemas/CountryOut"
+          }
+        },
+        "required": [
+          "country",
+          "category",
+          "activity"
+        ],
+        "title": "RiskOverviewItem",
+        "type": "object"
+      },
+      "RiskWindow": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "days"
+        ],
+        "title": "RiskWindow",
+        "type": "object"
+      },
       "RouteUsage": {
         "properties": {
           "requests": {
@@ -6394,6 +6713,77 @@
         "title": "SeverityLevel",
         "type": "string"
       },
+      "SeverityMixOut": {
+        "properties": {
+          "lower": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wilson 90% interval",
+            "title": "Lower"
+          },
+          "rated": {
+            "description": "Events with a known severity level",
+            "title": "Rated",
+            "type": "integer"
+          },
+          "severe_or_extreme": {
+            "title": "Severe Or Extreme",
+            "type": "integer"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "state": {
+            "enum": [
+              "stated",
+              "too_few_rated"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unrated": {
+            "description": "Events whose source gives no severity",
+            "title": "Unrated",
+            "type": "integer"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "state",
+          "rated",
+          "severe_or_extreme",
+          "unrated",
+          "share",
+          "lower",
+          "upper"
+        ],
+        "title": "SeverityMixOut",
+        "type": "object"
+      },
       "SeverityOut": {
         "properties": {
           "level": {
@@ -7005,6 +7395,66 @@
           "created_at"
         ],
         "title": "TranslationOut",
+        "type": "object"
+      },
+      "Unavailable": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "const": "unavailable",
+            "default": "unavailable",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "Unavailable",
+        "type": "object"
+      },
+      "UsualRangeOut": {
+        "properties": {
+          "distribution": {
+            "enum": [
+              "poisson",
+              "negative_binomial"
+            ],
+            "title": "Distribution",
+            "type": "string"
+          },
+          "expected": {
+            "description": "Expected events per window from the baseline (smoothed mean)",
+            "title": "Expected",
+            "type": "number"
+          },
+          "lower": {
+            "description": "Lower end of the central 90% range",
+            "title": "Lower",
+            "type": "integer"
+          },
+          "upper": {
+            "description": "Upper end of the central 90% range",
+            "title": "Upper",
+            "type": "integer"
+          },
+          "windows_used": {
+            "description": "Previous windows the range was estimated from",
+            "title": "Windows Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected",
+          "lower",
+          "upper",
+          "distribution",
+          "windows_used"
+        ],
+        "title": "UsualRangeOut",
         "type": "object"
       },
       "WeatherDetails": {
@@ -10831,6 +11281,159 @@
         "summary": "Get one provider",
         "tags": [
           "providers"
+        ]
+      }
+    },
+    "/api/v1/risk/countries/{code}": {
+      "get": {
+        "description": "Per category: activity against the usual range, severity mix and the country's\nshare of the category's events, each with its inputs and uncertainty. Dependencies\nare unavailable (no connected source). No combined score.",
+        "operationId": "country_risk_api_v1_risk_countries__code__get",
+        "parameters": [
+          {
+            "description": "ISO 3166-1 code",
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "description": "ISO 3166-1 code",
+              "maxLength": 3,
+              "minLength": 2,
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Length in days of the current window and of each baseline window: 7 or 30",
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "Length in days of the current window and of each baseline window: 7 or 30",
+              "enum": [
+                7,
+                30
+              ],
+              "title": "Window Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CountryRisk_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Risk indicators for a country",
+        "tags": [
+          "risk"
+        ]
+      }
+    },
+    "/api/v1/risk/overview": {
+      "get": {
+        "description": "Country and category pairs whose events in the latest window are above the range\nusual for them over the previous eight windows, largest ratio first (at most 50),\nand how many pairs are in each state.",
+        "operationId": "risk_overview_api_v1_risk_overview_get",
+        "parameters": [
+          {
+            "description": "Length in days of the current window and of each baseline window: 7 or 30",
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "Length in days of the current window and of each baseline window: 7 or 30",
+              "enum": [
+                7,
+                30
+              ],
+              "title": "Window Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RiskOverview_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Countries with unusual activity",
+        "tags": [
+          "risk"
         ]
       }
     },
