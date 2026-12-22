@@ -87,6 +87,8 @@ note.
 - Bulgarian, Belarusian, Kyrgyz, Macedonian and Mongolian text was labelled
   Russian or Ukrainian; it is now `und-Cyrl` (normalization `n3`, so stored
   records are analysed again once).
+- Statement extraction took quadratic time on long runs of capital letters in
+  source text (WN-SEC-01 follow-up).
 - Control characters U+0080–U+009F in source text are removed from event
   titles, descriptions and place names. Events stored earlier change when their
   source next updates them.

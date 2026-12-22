@@ -17,11 +17,12 @@ from worldnexus.modules.analysis.statement_rules import attribution, key_stateme
 
 @pytest.mark.parametrize(
     "hostile",
-    ["A" * 5000 + " x", "A'" * 2500 + " x", "Ab" * 2500 + "1", ("Big " * 1500) + "x"],
+    ["A" * 20000 + " x", "A'" * 10000 + " x", "Ab" * 10000 + "1", ("Big " * 5000) + "x"],
 )
 def test_wn_sec_01_attribution_regex_is_linear_on_untrusted_text(hostile: str) -> None:
     """WN-SEC-01: a run of capitals made the attribution regex backtrack
-    exponentially (40 characters took seconds), stalling the analysis worker."""
+    exponentially (40 characters took seconds), stalling the analysis worker. The first
+    fix was still quadratic (a second for 5,000 capitals), hence the longer input here."""
     started = time.perf_counter()
     attribution(hostile)
     key_statements(hostile)
