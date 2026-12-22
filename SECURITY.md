@@ -80,9 +80,9 @@ for rate limiting (WN-SEC-09).
   as data in AI prompts and MCP results.
 - Request bodies are size-limited and every public route is rate-limited.
 - Dependencies are pinned through lockfiles. `make audit` runs Bandit,
-  pip-audit, pnpm audit and Gitleaks (pinned versions; needs internet). There is
-  no CI yet, so maintainers run it before merging dependency changes and before
-  releases.
+  pip-audit, pnpm audit and Gitleaks (pinned versions; needs internet).
+  GitHub Actions runs it on every pull request, on `main` and weekly
+  (`.github/workflows/audit.yml`).
 - Security fixes ship with regression tests
   (`apps/api/tests/unit/test_security_regressions.py`,
   `apps/web/tests/security.test.ts`).

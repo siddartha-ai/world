@@ -26,7 +26,7 @@ has a native arm64 build. Give Docker Desktop at least 4 GB of memory.
 ```bash
 git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
-cp .env.example .env    # then edit .env and set your own POSTGRES_PASSWORD
+cp -n .env.example .env # then edit .env and set your own POSTGRES_PASSWORD
                         # (URL-safe characters only; also update DATABASE_URL to match)
 make dev                # builds images, starts db, redis, api, worker, beat, web; waits until healthy
 make migrate            # applies database migrations
@@ -121,6 +121,9 @@ and no CORS change is needed.
 4. On the phone, connected to the same Wi-Fi (not mobile data, not a guest
    network that isolates devices), open `http://<that address>:5173`.
 
+Browsers allow device notifications and "Copy link" only over HTTPS or on
+`localhost`, so neither works at this address; the app says so.
+
 Anyone on that network can open the dev app while it runs this way. Run
 `make dev` again to go back to local-only.
 
@@ -169,7 +172,7 @@ data).
 
 More problems and fixes: [troubleshooting.md](troubleshooting.md).
 
-- **`Missing .env`**: run `cp .env.example .env`.
+- **`Missing .env`**: run `cp -n .env.example .env`.
 - **`db` never becomes healthy after an interrupted first start**: the very
   first start initializes the database. If it was interrupted, the volume can
   be left without the `worldnexus` database, and the health check reports that.

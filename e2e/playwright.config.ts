@@ -24,6 +24,9 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     viewport: { width: 1440, height: 900 },
+    // Full Chromium in headless mode. Playwright's default, the smaller headless shell,
+    // reports notifications as blocked even when the permission is granted.
+    channel: "chromium",
     launchOptions: {
       executablePath,
       // Software WebGL, so the 3D globe renders in headless Chromium without a GPU.

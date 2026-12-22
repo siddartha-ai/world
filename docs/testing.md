@@ -22,6 +22,11 @@ and nobody reports a suite as passing without running it.
 | Live smoke (optional) | Pytest, one real request per provider | `apps/api/tests/live` | `make test-live` |
 | Read API benchmark (optional) | Synthetic events in a separate database | `apps/api/tests/perf/benchmark.py` | `uv run python -m tests.perf.benchmark` ([performance.md](deployment/performance.md)) |
 
+GitHub Actions ([ci.yml](../.github/workflows/ci.yml)) runs `make lint`,
+`make test` and `make e2e` on every pull request and push to `main`; a failed
+browser run keeps its report as an artifact. A second workflow
+([audit.yml](../.github/workflows/audit.yml)) runs `make audit`, also weekly.
+
 `make test` runs every suite except end to end and live. `make coverage` runs
 the backend and frontend suites with coverage reports (below).
 
@@ -127,10 +132,6 @@ branches.
 - Browsers other than Chromium, and phone layouts, end to end.
 - End-to-end runs with a language model configured (model mode is covered by
   backend tests with fixture model responses only).
-- End-to-end journeys in CI: the GitHub Actions workflow
-  ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) runs `make lint`
-  and `make test` on every pull request and push to `main`; `make e2e` still
-  runs locally only.
 - The production stack (`docker-compose.prod.yml`) has no automated test; it
   was verified by hand from a clean checkout (steps in
   [deployment/vps.md](deployment/vps.md)).

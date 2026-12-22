@@ -71,6 +71,8 @@ note.
 - **Briefing tools** for plugins (plugin API 1.1, permission
   `analyze_events`): findings about a briefing's events, shown with the plugin
   that made them. Plugins built for 1.0 still load.
+- CI runs the Playwright journeys and, in a separate workflow that also runs
+  weekly, the security scans of `make audit`.
 - `make dev-lan` starts the development stack with the web app reachable from
   phones on the same Wi-Fi ([development.md](docs/development.md)).
 - `GET /api/v1/events` accepts `first_seen_after`: events first stored after a
@@ -89,6 +91,14 @@ note.
   opened the rest of that day's reports never alerted, and forecasts stayed
   "new" however often the list was opened. Alerts now count events by when
   they arrived.
+- **Saving a watchlist** failed silently when the app was opened over plain HTTP
+  at anything but `localhost`, such as a phone using `make dev-lan`. "Copy link"
+  now says there that it cannot copy, and the alerts page says why
+  notifications are off.
+- **`make dev-lan` on macOS** started everything, then failed with a shell
+  syntax error instead of printing the phone's link. `make dev` and
+  `make dev-lan` also say what to do when a port is taken, and the setup steps
+  use `cp -n`, which keeps an existing `.env`.
 - **Notification taps** did nothing when the open page was the mobile feed or
   a desktop page; they now open the alerts.
 - Bulgarian, Belarusian, Kyrgyz, Macedonian and Mongolian text was labelled

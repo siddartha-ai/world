@@ -30,6 +30,12 @@ jobs:
           cp .env.example .env
           sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/' .env
           sed -i 's/change-me-locally/ci-only-password/' .env
+      - name: Makefile recipes parse in macOS's shell (bash 3.2)
+        run: |
+          set -o pipefail
+          make --dry-run dev dev-lan down test lint format e2e coverage audit openapi api-client \
+            ingest analyze risk apikey test-live record-fixtures \
+            | docker run --rm --interactive bash:3.2 bash -n
       - name: Build images
         run: docker compose --profile tools build
       - name: make lint
@@ -53,3 +59,31 @@ jobs:
       - name: Stop containers
         if: always()
         run: docker compose --profile tools down -v
+
+  e2e:
+    name: Browser journeys (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env from the example
+        run: |
+          cp .env.example .env
+          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/' .env
+          sed -i 's/change-me-locally/ci-only-password/' .env
+      - name: Build images
+        run: docker compose --profile e2e build
+      - name: make e2e
+        run: make e2e
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+      - name: Stop containers
+        if: always()
+        run: docker compose --profile e2e down -v

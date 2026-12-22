@@ -140,7 +140,7 @@ including Apple Silicon). Everything else runs in containers.
 
 ```bash
 git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus
-cp .env.example .env        # then set your own local password in .env
+cp -n .env.example .env     # then set your own local password in .env
 make dev                    # builds and starts everything, waits until healthy
 make migrate                # applies database migrations
 ```
@@ -258,7 +258,7 @@ Guides for a VPS and for managed hosting, plus backups, restore and rollback:
 
 ## 🗺️ Project status
 
-**Phase 1 (walking skeleton) is in progress.** Everything shown above runs
+**Phase 1 (walking skeleton) is done; Phase 2 (events core) is in progress.** Everything shown above runs
 today. The domain sections marked "Soon" in the sidebar (finance, cyber,
 maritime and others) come in later phases, each with its own documented data
 sources. See the [roadmap](docs/roadmap.md) for what is done and what is next.
