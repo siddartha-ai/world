@@ -93,3 +93,7 @@ export const MobileAlertsPage = lazy(() =>
 export const MobileSearchPage = lazy(() =>
   import("@/features/mobile").then((m) => ({ default: m.MobileSearchPage })),
 );
+
+export const DesktopSettingsPage = lazy(() =>
+  import("@/features/desktop").then((m) => ({ default: m.DesktopSettingsPage })),
+);

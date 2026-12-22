@@ -1,0 +1,48 @@
+{
+  "name": "worldnexus-desktop",
+  "productName": "WorldNexus",
+  "desktopName": "worldnexus.desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WorldNexus desktop client",
+  "license": "Apache-2.0",
+  "author": "WorldNexus contributors",
+  "homepage": "https://github.com/siddartha-ai/world",
+  "main": "dist/main/main.js",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "worldnexus": {
+    "releasesApi": "https://api.github.com/repos/siddartha-ai/world/releases/latest",
+    "releasesPage": "https://github.com/siddartha-ai/world/releases"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build:web": "pnpm --dir ../web build",
+    "start": "pnpm build && electron .",
+    "test": "vitest run",
+    "test:e2e": "pnpm build && playwright test",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "package": "pnpm build && electron-builder --config electron-builder.yml",
+    "smoke:packaged": "node tests/smoke-packaged.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}

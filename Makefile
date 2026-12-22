@@ -12,10 +12,11 @@ PLUGIN ?= multilingual-hazards
 PLUGINS_RUN := $(COMPOSE) run --rm --no-deps --user root -v "$(CURDIR)/plugins:/plugins" \
 	-w /plugins/$(PLUGIN) -e PYTHONPATH=src api
 SDK_TS_RUN := $(COMPOSE) run --rm --no-deps sdk-typescript
+DESKTOP_RUN := $(COMPOSE) run --rm --no-deps desktop
 
 .DEFAULT_GOAL := help
 .PHONY: help dev down logs ps migrate test test-api test-web test-mcp test-sdk lint lint-api lint-web lint-mcp \
-	lint-sdk format format-api format-web format-mcp format-sdk test-plugins lint-plugins format-plugins audit coverage e2e openapi api-client check-env ingest analyze risk apikey test-live record-fixtures
+	lint-sdk format format-api format-web format-mcp format-sdk test-desktop lint-desktop format-desktop test-plugins lint-plugins format-plugins audit coverage e2e openapi api-client check-env ingest analyze risk apikey test-live record-fixtures
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -44,7 +45,7 @@ migrate: check-env ## Apply database migrations (alembic upgrade head)
 	$(COMPOSE) up --detach --wait db
 	$(API_RUN) alembic upgrade head
 
-test: test-api test-web test-mcp test-sdk test-plugins ## Run backend (unit + integration), frontend, MCP server, SDK and plugin tests
+test: test-api test-web test-mcp test-sdk test-plugins test-desktop ## Run backend (unit + integration), frontend, MCP server, SDK, plugin and desktop tests
 
 test-api: migrate
 	$(COMPOSE) up --detach --wait redis
@@ -60,6 +61,9 @@ test-sdk: check-env
 	$(SDK_PY_RUN) pytest
 	$(SDK_TS_RUN) pnpm test
 
+test-desktop: check-env ## Desktop app unit tests (apps/desktop; the Electron journey runs on a desktop, docs/desktop/README.md)
+	$(DESKTOP_RUN) pnpm test
+
 test-plugins: check-env ## Tests of a plugin in plugins/ (PLUGIN=multilingual-hazards)
 	$(PLUGINS_RUN) pytest
 
@@ -74,7 +78,7 @@ e2e: migrate ## Playwright journeys on a separate database seeded from recorded 
 	$(COMPOSE) --profile e2e run --rm e2e; status=$$?; \
 	$(COMPOSE) --profile e2e rm --stop --force api-e2e web-e2e >/dev/null; exit $$status
 
-lint: lint-api lint-web lint-mcp lint-sdk lint-plugins ## Lint, format-check and type-check backend, frontend, MCP server, SDKs and plugins
+lint: lint-api lint-web lint-mcp lint-sdk lint-plugins lint-desktop ## Lint, format-check and type-check backend, frontend, MCP server, SDKs, plugins and desktop app
 
 lint-api: check-env
 	$(API_RUN) sh -c "ruff check . && ruff format --check . && mypy"
@@ -89,10 +93,13 @@ lint-sdk: check-env
 	$(SDK_PY_RUN) sh -c "ruff check . && ruff format --check . && mypy"
 	$(SDK_TS_RUN) sh -c "pnpm format:check && pnpm typecheck"
 
+lint-desktop: check-env
+	$(DESKTOP_RUN) sh -c "pnpm lint && pnpm format:check && pnpm typecheck"
+
 lint-plugins: check-env
 	$(PLUGINS_RUN) sh -c "ruff check . && ruff format --check . && mypy"
 
-format: format-api format-web format-mcp format-sdk format-plugins ## Auto-format Python (Ruff) and TypeScript (Prettier) code
+format: format-api format-web format-mcp format-sdk format-plugins format-desktop ## Auto-format Python (Ruff) and TypeScript (Prettier) code
 
 format-api: check-env
 	$(API_RUN) sh -c "ruff check --fix . && ruff format ."
@@ -109,6 +116,9 @@ format-sdk: check-env
 
 format-plugins: check-env
 	$(PLUGINS_RUN) sh -c "ruff check --fix . && ruff format ."
+
+format-desktop: check-env
+	$(DESKTOP_RUN) pnpm format
 
 # Pinned scanner versions for `make audit` (docs/security/audit-2026-12.md).
 BANDIT := uvx --from bandit==1.9.4 bandit

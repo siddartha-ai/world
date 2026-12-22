@@ -85,6 +85,7 @@ clients never call third-party sources directly. Details:
 | [Risk indicators](architecture/risk-intelligence.md) | Descriptive indicators, method, limitations and evaluation |
 | [Historical replay](architecture/historical-replay.md) | Timeline, coverage and export |
 | [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md), [mobile companion](frontend/mobile.md) | Frontend |
+| [Desktop app](desktop/README.md) | Electron client: settings, keychain, notifications, packaging and releases |
 
 ## Project
 
