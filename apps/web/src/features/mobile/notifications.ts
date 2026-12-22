@@ -9,7 +9,7 @@ import type { WatchlistAlert } from "./api";
  * installed page): there is no push server, so a closed app gets nothing.
  */
 
-export type NotificationSupport = NotificationPermission | "unsupported";
+export type NotificationSupport = NotificationPermission | "unsupported" | "insecure";
 
 const store = createLocalStore(NOTIFY_STORAGE_KEY, (raw) => raw === "true");
 const WORKER_URL = "/notification-sw.js";
@@ -35,9 +35,9 @@ async function show(body: string, tag: string) {
 }
 
 function currentSupport(): NotificationSupport {
-  return typeof window !== "undefined" && "Notification" in window
-    ? window.Notification.permission
-    : "unsupported";
+  if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
+  // Browsers refuse notifications on plain HTTP pages, such as a LAN address.
+  return window.isSecureContext ? window.Notification.permission : "insecure";
 }
 
 export function useDeviceNotifications() {

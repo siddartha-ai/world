@@ -2,6 +2,11 @@ import { Check, Link2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
+/** Browsers offer the clipboard only on HTTPS and localhost: elsewhere this rejects. */
+async function copy(text: string): Promise<void> {
+  await navigator.clipboard.writeText(text);
+}
+
 /** Copies `url` to the clipboard and says so for a moment (and to screen readers). */
 export function CopyLinkButton({ url }: { url: string }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -20,7 +25,7 @@ export function CopyLinkButton({ url }: { url: string }) {
         size="sm"
         variant="outline"
         onClick={() => {
-          void navigator.clipboard.writeText(url).then(
+          void copy(url).then(
             () => {
               setState("copied");
             },

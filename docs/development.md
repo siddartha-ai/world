@@ -121,6 +121,9 @@ and no CORS change is needed.
 4. On the phone, connected to the same Wi-Fi (not mobile data, not a guest
    network that isolates devices), open `http://<that address>:5173`.
 
+Browsers allow device notifications and "Copy link" only over HTTPS or on
+`localhost`, so neither works at this address; the app says so.
+
 Anyone on that network can open the dev app while it runs this way. Run
 `make dev` again to go back to local-only.
 

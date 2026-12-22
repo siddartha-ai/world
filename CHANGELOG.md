@@ -91,6 +91,10 @@ note.
   opened the rest of that day's reports never alerted, and forecasts stayed
   "new" however often the list was opened. Alerts now count events by when
   they arrived.
+- **Saving a watchlist** failed silently when the app was opened over plain HTTP
+  at anything but `localhost`, such as a phone using `make dev-lan`. "Copy link"
+  now says there that it cannot copy, and the alerts page says why
+  notifications are off.
 - **Notification taps** did nothing when the open page was the mobile feed or
   a desktop page; they now open the alerts.
 - Bulgarian, Belarusian, Kyrgyz, Macedonian and Mongolian text was labelled

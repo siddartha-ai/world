@@ -79,6 +79,8 @@ permission; once granted, a watchlist whose count grows shows a notification
   settings) changes nothing else.
 - If permission is blocked, the page says how to allow it; if the browser has
   no Notification API, it says that.
+- Browsers only allow notifications over HTTPS or on `localhost`. At a plain
+  HTTP address (`make dev-lan`) the page says so; everything else works.
 
 ## Performance on lower-powered devices
 
