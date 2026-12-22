@@ -63,10 +63,25 @@ export type MarkerInfo =
       maxSeverity: SeverityLevel;
     };
 
-const BASE_RADIUS = 0.35;
+const BASE_RADIUS = 0.55;
+const RECENT_MS = 3_600_000;
 
 function severityAltitude(level: SeverityLevel): number {
-  return 0.01 + SEVERITY_RANK[level] * 0.012;
+  return 0.04 + SEVERITY_RANK[level] * 0.055;
+}
+
+/** Zoomed in (smaller cells), markers cover less ground so neighbors stay apart. */
+function zoomScale(cellSize: number): number {
+  if (cellSize >= 4) return 1;
+  if (cellSize >= 2) return 0.7;
+  return cellSize >= 1 ? 0.45 : 0.25;
+}
+
+/** Ripples mark what is new or serious: the hour before `time`, or severe and extreme events. */
+function pulses(point: EventPoint, time: number): boolean {
+  if (SEVERITY_RANK[point.severity] >= SEVERITY_RANK.severe) return true;
+  const age = time - Date.parse(point.occurredAt);
+  return age >= 0 && age <= RECENT_MS;
 }
 
 function dominant(points: readonly EventPoint[]): string {
@@ -92,16 +107,19 @@ function maxSeverity(points: readonly EventPoint[]): SeverityLevel {
 
 /**
  * Globe markers for the points at a clustering cell size. Color shows the
- * category (the most common one for a cluster), height shows severity, and
- * a cluster's radius grows with the log of its size.
+ * category (the most common one for a cluster), beam height shows severity,
+ * a cluster's radius grows with the log of its size, and ripples mark events
+ * that are recent as of `time` (epoch ms) or severe.
  */
 export function buildMarkers(
   points: readonly EventPoint[],
   cellSize: number,
   colorOf: (category: string) => string,
+  time: number,
 ): { markers: GlobeMarker[]; info: Map<string, MarkerInfo> } {
   const markers: GlobeMarker[] = [];
   const info = new Map<string, MarkerInfo>();
+  const base = BASE_RADIUS * zoomScale(cellSize);
   for (const group of aggregate(points, cellSize)) {
     if (group.kind === "single") {
       const p = group.item;
@@ -110,8 +128,9 @@ export function buildMarkers(
         lat: p.lat,
         lon: p.lon,
         color: colorOf(p.category),
-        radius: BASE_RADIUS,
+        radius: base,
         altitude: severityAltitude(p.severity),
+        pulse: pulses(p, time),
       });
       info.set(p.id, { kind: "event", point: p });
     } else {
@@ -122,8 +141,9 @@ export function buildMarkers(
         lat: group.lat,
         lon: group.lon,
         color: colorOf(category),
-        radius: BASE_RADIUS * (1 + Math.log2(group.items.length) * 0.6),
+        radius: base * (1 + Math.log2(group.items.length) * 0.6),
         altitude: severityAltitude(severity),
+        pulse: group.items.some((p) => pulses(p, time)),
       });
       info.set(group.id, {
         kind: "cluster",
@@ -136,4 +156,13 @@ export function buildMarkers(
     }
   }
   return { markers, info };
+}
+
+/** The marker that stands for an event: its own, or the cluster it is in. */
+export function markerIdOf(info: ReadonlyMap<string, MarkerInfo>, eventId: string | null) {
+  if (eventId === null || info.has(eventId)) return eventId;
+  for (const [id, marker] of info) {
+    if (marker.kind === "cluster" && marker.points.some((p) => p.id === eventId)) return id;
+  }
+  return null;
 }

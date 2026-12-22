@@ -83,6 +83,16 @@
   --chart-grid: #1c2434;
   --chart-axis: #3a465c;
 
+  /* The 3D globe: sea, land fill and land dots by night and day, borders, air, stars. */
+  --globe-ocean: #080e1a;
+  --globe-ocean-day: #0f1f3a;
+  --globe-land: #141e31;
+  --globe-dot: #2c3b55;
+  --globe-dot-day: #637da3;
+  --globe-border: #50668a;
+  --globe-atmosphere: #4d9bff;
+  --globe-star: #cfe0ff;
+
   /* Elevation: only floating layers (popovers, dialogs, drawers) cast shadows. */
   --elevation-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
   --elevation-popover: 0 6px 16px -4px rgb(0 0 0 / 0.55);
@@ -149,6 +159,15 @@
   --chart-8: #ec4647;
   --chart-grid: #e4e8ee;
   --chart-axis: #b8c1ce;
+
+  --globe-ocean: #b9c9e0;
+  --globe-ocean-day: #e2edfa;
+  --globe-land: #ccd9ea;
+  --globe-dot: #7f95b5;
+  --globe-dot-day: #5c82b8;
+  --globe-border: #8ba0be;
+  --globe-atmosphere: #7fb0f5;
+  --globe-star: #a7b2c2;
 
   --elevation-overlay: 0 12px 32px -8px rgb(16 24 39 / 0.22), 0 0 0 1px rgb(16 24 39 / 0.06);
   --elevation-popover: 0 6px 16px -4px rgb(16 24 39 / 0.18);

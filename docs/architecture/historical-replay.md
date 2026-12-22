@@ -58,7 +58,8 @@ attribution. Headers: `X-Total-Count` (matching records), `X-Export-Truncated`
 - Controls: previous, play/pause, next, a keyboard-operable position slider.
   Playback stops at the last step.
 - Map: the globe with the step's points (or everything up to the step),
-  clustered as on the overview; a list fallback without WebGL.
+  clustered as on the overview and lit as the sun stood at the end of the
+  step; a list fallback without WebGL.
 - Events in this step: occurred and published time side by side, a link to
   the event's relationships in the Impact Graph, and the event drawer.
 - Compare: a second period's totals per category against the first, with the

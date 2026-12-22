@@ -56,6 +56,10 @@ exposed it to the browser.
   TopoJSON package (ISC; Natural Earth is public domain), decoded by
   **topojson-client 3.1** (ISC). No raster textures are downloaded, so the
   globe has no third-party runtime requests and adapts to the theme.
+- **Own drawing layers** (amended 2026-12-22): globe.gl keeps the camera, the
+  render loop and picking; `globe-scene.ts` draws the sphere with real day and
+  night, dotted land, borders, atmosphere and glowing markers with its own
+  shaders. No new dependency. See [globe.md](../frontend/globe.md).
 - **Client-side clustering by zoom.** Markers are grouped into a latitude
   aware grid whose cell size follows the camera altitude (8°, 4°, 2°, 1°,
   then none). The API caps the globe at 5,000 points (10,000 maximum) and
