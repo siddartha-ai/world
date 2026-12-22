@@ -56,3 +56,40 @@ export const SavedScenarioPage = lazy(() =>
 export const ReplayPage = lazy(() =>
   import("@/features/replay").then((m) => ({ default: m.ReplayPage })),
 );
+
+/* The mobile companion (/m): its own layout and pages, one chunk per page. */
+export const MobileShell = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileShell })),
+);
+
+export const MobileFeedPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileFeedPage })),
+);
+
+export const MobileEventPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileEventPage })),
+);
+
+export const MobileMapPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileMapPage })),
+);
+
+export const MobileCountriesPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileCountriesPage })),
+);
+
+export const MobileCountryPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileCountryPage })),
+);
+
+export const MobileSavedPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileSavedPage })),
+);
+
+export const MobileAlertsPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileAlertsPage })),
+);
+
+export const MobileSearchPage = lazy(() =>
+  import("@/features/mobile").then((m) => ({ default: m.MobileSearchPage })),
+);

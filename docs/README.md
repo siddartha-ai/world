@@ -83,7 +83,7 @@ clients never call third-party sources directly. Details:
 | [Impact graph](architecture/impact-graph.md) | Events, countries, organizations and industries |
 | [Scenario Lab](architecture/scenario-lab.md) | Deterministic what-if models |
 | [Historical replay](architecture/historical-replay.md) | Timeline, coverage and export |
-| [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md) | Frontend |
+| [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md), [mobile companion](frontend/mobile.md) | Frontend |
 
 ## Project
 
