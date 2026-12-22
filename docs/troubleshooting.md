@@ -8,7 +8,7 @@ what to do. If yours is not here, ask in
 ## Installing and starting
 
 **`make: *** Missing .env`**
-: Run `cp .env.example .env` and set `POSTGRES_PASSWORD` (and the same
+: Run `cp -n .env.example .env` and set `POSTGRES_PASSWORD` (and the same
   password in `DATABASE_URL`).
 
 **`Cannot connect to the Docker daemon`**
@@ -17,8 +17,8 @@ what to do. If yours is not here, ask in
 
 **`port is already allocated` / `address already in use`**
 : Another program uses 5432, 6379, 8000 or 5173 (often a local PostgreSQL or
-  Redis). Set `POSTGRES_PORT`, `REDIS_PORT`, `API_PORT` or `WEB_PORT` in `.env`,
-  update `DATABASE_URL`, `REDIS_URL` and `CORS_ALLOW_ORIGINS` to match, and run
+  Redis, for example from Homebrew). Set `POSTGRES_PORT` (such as 5433),
+  `REDIS_PORT`, `API_PORT` or `WEB_PORT` to a free port in `.env`, update `DATABASE_URL`, `REDIS_URL` and `CORS_ALLOW_ORIGINS` to match, and run
   `make dev` again.
 
 **`make dev` waits, then a service is `unhealthy`**

@@ -1,7 +1,7 @@
 # Production deployment of WorldNexus on one host (ADR-0037).
 #
-#   cp .env.production.example .env.production   # stack secrets, domain (compose only)
-#   cp .env.app.example .env.app                   # application settings (backend containers)
+#   cp -n .env.production.example .env.production   # stack secrets, domain (compose only)
+#   cp -n .env.app.example .env.app                   # application settings (backend containers)
 #   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
 #
 # The two files are kept apart on purpose: .env.production holds the database

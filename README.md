@@ -140,7 +140,7 @@ including Apple Silicon). Everything else runs in containers.
 
 ```bash
 git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus
-cp .env.example .env        # then set your own local password in .env
+cp -n .env.example .env     # then set your own local password in .env
 make dev                    # builds and starts everything, waits until healthy
 make migrate                # applies database migrations
 ```

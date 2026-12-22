@@ -95,6 +95,10 @@ note.
   at anything but `localhost`, such as a phone using `make dev-lan`. "Copy link"
   now says there that it cannot copy, and the alerts page says why
   notifications are off.
+- **`make dev-lan` on macOS** started everything, then failed with a shell
+  syntax error instead of printing the phone's link. `make dev` and
+  `make dev-lan` also say what to do when a port is taken, and the setup steps
+  use `cp -n`, which keeps an existing `.env`.
 - **Notification taps** did nothing when the open page was the mobile feed or
   a desktop page; they now open the alerts.
 - Bulgarian, Belarusian, Kyrgyz, Macedonian and Mongolian text was labelled

@@ -30,6 +30,12 @@ jobs:
           cp .env.example .env
           sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/' .env
           sed -i 's/change-me-locally/ci-only-password/' .env
+      - name: Makefile recipes parse in macOS's shell (bash 3.2)
+        run: |
+          set -o pipefail
+          make --dry-run dev dev-lan down test lint format e2e coverage audit openapi api-client \
+            ingest analyze risk apikey test-live record-fixtures \
+            | docker run --rm --interactive bash:3.2 bash -n
       - name: Build images
         run: docker compose --profile tools build
       - name: make lint
