@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SeverityBadge } from "@/components/severity";
 import { formatCoordinates } from "@/features/events";
-import { cellSizeForAltitude, GlobeView, type FlyTo } from "@/features/globe";
-import { formatDateTime, formatInteger } from "@/lib/format";
+import { cellSizeForAltitude, GlobeView, INITIAL_ALTITUDE, type FlyTo } from "@/features/globe";
+import { formatDateTime, formatInteger, formatShortDateTime } from "@/lib/format";
 import { useReducedMotion } from "@/lib/preferences";
-import { buildMarkers, type EventPoint, type MarkerInfo } from "./markers";
+import { buildMarkers, markerIdOf, type EventPoint, type MarkerInfo } from "./markers";
 import { useGlobeColors } from "./use-globe-colors";
 
 interface GlobePanelProps {
@@ -13,13 +13,27 @@ interface GlobePanelProps {
   onSelect: (id: string) => void;
   categoryName: (slug: string) => string;
   flyTo: FlyTo | null;
+  /** The moment shown (epoch ms), for replays. Defaults to now, kept current. */
+  at?: number;
   /** Layered over the globe: loading, empty and error states. */
   overlay?: ReactNode;
   /** Shown instead of the globe when WebGL is unavailable. */
   fallback: ReactNode;
 }
 
-const INITIAL_ALTITUDE = 2.4;
+/** The current time, refreshed every minute: the sun moves a quarter degree in that time. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNow(Date.now());
+    }, 60_000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+  return now;
+}
 
 /**
  * Dashboard glue around GlobeView: turns event points into clustered markers
@@ -31,10 +45,13 @@ export function GlobePanel({
   onSelect,
   categoryName,
   flyTo,
+  at,
   overlay,
   fallback,
 }: GlobePanelProps) {
   const reducedMotion = useReducedMotion();
+  const now = useNow();
+  const time = at ?? now;
   const { colors, colorOf } = useGlobeColors();
   const [cellSize, setCellSize] = useState(() => cellSizeForAltitude(INITIAL_ALTITUDE));
   const [target, setTarget] = useState<FlyTo | null>(flyTo);
@@ -46,8 +63,8 @@ export function GlobePanel({
   }
 
   const { markers, info } = useMemo(
-    () => buildMarkers(points, cellSize, colorOf),
-    [points, cellSize, colorOf],
+    () => buildMarkers(points, cellSize, colorOf, time),
+    [points, cellSize, colorOf, time],
   );
 
   function onMarkerClick(id: string) {
@@ -69,8 +86,9 @@ export function GlobePanel({
         className="absolute inset-0"
         label={`Globe showing ${formatInteger(points.length)} events`}
         markers={markers}
-        selectedId={selectedId}
+        selectedId={markerIdOf(info, selectedId)}
         colors={colors}
+        time={time}
         reducedMotion={reducedMotion}
         onMarkerClick={onMarkerClick}
         onAltitudeChange={(altitude) => {
@@ -80,6 +98,14 @@ export function GlobePanel({
         renderTooltip={(id) => <MarkerTooltip info={info.get(id)} categoryName={categoryName} />}
         fallback={fallback}
       />
+      <ul
+        aria-label="How to read the globe"
+        className="pointer-events-none absolute bottom-2 left-2 flex flex-col rounded-sm bg-overlay/75 px-2 py-1 type-small text-foreground-muted"
+      >
+        <li>Beam height: severity</li>
+        <li>Ripples: past hour, or severe</li>
+        <li>Day and night at {formatShortDateTime(time)}</li>
+      </ul>
       {overlay}
     </div>
   );

@@ -1,7 +1,7 @@
 # Natural Earth country outlines (via world-atlas)
 
 Reference geometry, not a feed: bundled with the web app and drawn as the
-globe's country outlines. No connector and no runtime network requests.
+globe's country outlines and dotted land. No connector and no runtime network requests.
 
 | Field | Value |
 |---|---|

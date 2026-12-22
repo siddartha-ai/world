@@ -1,11 +1,15 @@
 import type { GlobeInstance } from "globe.gl";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { GlobeScene } from "./globe-scene";
 import { supportsWebGL } from "./webgl";
 
 /*
- * The 3D globe: a thin React wrapper around globe.gl (Three.js). It renders
- * the plain markers it is given and reports interaction; it never fetches
+ * The 3D globe: a thin React wrapper around globe.gl (Three.js), which
+ * handles the camera and picking, and our own layers (globe-scene.ts), which
+ * do the drawing. It renders the plain markers it is given and reports interaction; it never fetches
  * data or owns dashboard state (ARCHITECTURE.md §6.3). Performance choices
  * are documented in docs/frontend/globe.md.
  */
@@ -18,17 +22,28 @@ export interface GlobeMarker {
   color: string;
   /** Marker radius in degrees of arc. */
   radius: number;
-  /** Marker height in globe radii. */
+  /** Height of the marker's light beam in globe radii. */
   altitude: number;
+  /** Draws ripples around the marker. The caller decides, and explains, what they mean. */
+  pulse?: boolean;
 }
 
 export interface GlobeColors {
   background: string;
+  /** Sea by night and by day. */
   ocean: string;
+  oceanDay: string;
+  /** Fill under the land dots. */
   land: string;
+  /** Land dots by night and by day. */
+  dot: string;
+  dotDay: string;
   border: string;
   atmosphere: string;
+  star: string;
   selection: string;
+  /** Glows add light on a dark theme and tint a light one; stars show on dark only. */
+  dark: boolean;
 }
 
 export interface FlyTo {
@@ -37,12 +52,16 @@ export interface FlyTo {
   altitude: number;
   /** Change it to fly again to the same place. */
   key: string | number;
+  /** Whole-world views may keep turning; anything closer stops to stay on target. */
+  keepRotating?: boolean;
 }
 
 export interface GlobeViewProps {
   markers: readonly GlobeMarker[];
   selectedId?: string | null;
   colors: GlobeColors;
+  /** The moment (epoch ms) whose real day and night the globe shows. */
+  time: number;
   reducedMotion: boolean;
   onMarkerClick?: (id: string) => void;
   onMarkerHover?: (id: string | null) => void;
@@ -60,8 +79,14 @@ export interface GlobeViewProps {
 
 /** Device pixel ratio cap: 4K-class backing stores cost far more than they show. */
 export const MAX_PIXEL_RATIO = 2;
+/** Camera altitude before any zoom, in globe radii: the whole globe with a little sky. */
+export const INITIAL_ALTITUDE = 1.85;
 const TRANSITION_MS = 600;
 const KEY_ROTATE_DEG = 10;
+/** Pick targets are a little larger than the drawn core, for easier aiming. */
+const PICK_SCALE = 1.5;
+/** Practically invisible, but not fully transparent: globe.gl hides those from picking. */
+const PICK_COLOR = "rgba(128,128,128,0.004)";
 
 interface Hover {
   id: string;
@@ -77,6 +102,7 @@ export function GlobeView({
   markers,
   selectedId = null,
   colors,
+  time,
   reducedMotion,
   onMarkerClick,
   onMarkerHover,
@@ -90,10 +116,18 @@ export function GlobeView({
   const containerRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<GlobeInstance | null>(null);
+  const sceneRef = useRef<GlobeScene | null>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const [webgl] = useState(supportsWebGL);
   const [ready, setReady] = useState(false);
   const [hover, setHover] = useState<Hover | null>(null);
+  const [rotating, setRotating] = useState(() => !flyTo || flyTo.keepRotating === true);
+  const [pointerOver, setPointerOver] = useState(false);
+  const [lastFlyKey, setLastFlyKey] = useState(flyTo?.key);
+  if (flyTo && flyTo.key !== lastFlyKey) {
+    setLastFlyKey(flyTo.key);
+    if (!flyTo.keepRotating) setRotating(false);
+  }
 
   // Latest callbacks, read from globe.gl handlers without re-binding them.
   const handlers = useRef({ onMarkerClick, onMarkerHover, onAltitudeChange });
@@ -107,34 +141,42 @@ export function GlobeView({
     if (!webgl || !mount) return;
     let disposed = false;
     let instance: GlobeInstance | null = null;
+    let scene: GlobeScene | null = null;
 
     void Promise.all([
       import("globe.gl"),
-      import("three"),
+      import("./globe-scene"),
       import("topojson-client"),
       import("world-atlas/countries-110m.json"),
-    ]).then(([{ default: Globe }, three, topojson, atlas]) => {
+    ]).then(([{ default: Globe }, { createGlobeScene }, topojson, atlas]) => {
       if (disposed) return;
-      const countries = topojson.feature(atlas.default, atlas.default.objects.countries);
+      const { countries, land } = atlas.default.objects;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+      scene = createGlobeScene(
+        topojson.feature(atlas.default, land),
+        topojson.mesh(atlas.default, countries),
+        pixelRatio,
+      );
       const globe = new Globe(mount, {
         rendererConfig: { antialias: true, alpha: false, powerPreference: "default" },
         animateIn: false,
       });
       instance = globe;
-      globe.renderer().setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+      globe.renderer().setPixelRatio(pixelRatio);
       globe
         .width(mount.clientWidth)
         .height(mount.clientHeight)
-        .showGraticules(true)
-        .globeMaterial(new three.MeshPhongMaterial({ shininess: 0 }))
-        .polygonsData("features" in countries ? countries.features : [])
-        .polygonSideColor(() => "rgba(0,0,0,0)")
-        .polygonAltitude(0.004)
-        .polygonsTransitionDuration(0)
+        .showGraticules(false)
+        .showAtmosphere(false)
+        .globeCurvatureResolution(2)
+        .globeMaterial(scene.sphere)
         .pointLat("lat")
         .pointLng("lon")
         .pointResolution(8)
         .pointsMerge(false)
+        .pointColor(() => PICK_COLOR)
+        .pointRadius((m: object) => (m as GlobeMarker).radius * PICK_SCALE)
+        .pointAltitude((m: object) => (m as GlobeMarker).altitude)
         .onPointHover((point) => {
           const marker = markerOf(point);
           mount.style.cursor = marker ? "pointer" : "";
@@ -148,14 +190,16 @@ export function GlobeView({
         .onZoom((pov) => {
           handlers.current.onAltitudeChange?.(pov.altitude);
         });
+      globe.scene().add(scene.layers);
       const controls = globe.controls();
       controls.autoRotateSpeed = 0.25;
       // Stop drifting once the user takes control.
       controls.addEventListener("start", () => {
-        controls.autoRotate = false;
+        setRotating(false);
       });
-      globe.pointOfView({ lat: 20, lng: 10, altitude: 2.4 }, 0);
+      globe.pointOfView({ lat: 20, lng: 10, altitude: INITIAL_ALTITUDE }, 0);
       globeRef.current = globe;
+      sceneRef.current = scene;
       setReady(true);
     });
 
@@ -165,9 +209,11 @@ export function GlobeView({
         const renderer = instance.renderer();
         instance.pauseAnimation();
         instance._destructor();
+        scene?.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         globeRef.current = null;
+        sceneRef.current = null;
       }
       mount.replaceChildren();
     };
@@ -181,50 +227,44 @@ export function GlobeView({
 
   // Colors follow the theme.
   useEffect(() => {
-    const globe = globeRef.current;
-    if (!ready || !globe) return;
-    globe
-      .backgroundColor(colors.background)
-      .atmosphereColor(colors.atmosphere)
-      .atmosphereAltitude(0.12)
-      .polygonCapColor(() => colors.land)
-      .polygonStrokeColor(() => colors.border);
-    const material = globe.globeMaterial() as { color?: { set: (c: string) => void } };
-    material.color?.set(colors.ocean);
+    if (!ready) return;
+    globeRef.current?.backgroundColor(colors.background);
+    sceneRef.current?.setColors(colors);
   }, [ready, colors]);
+
+  // Day and night.
+  useEffect(() => {
+    if (ready) sceneRef.current?.setTime(time);
+  }, [ready, time]);
 
   // Motion preference.
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
-    const controls = globe.controls();
-    controls.autoRotate = !reducedMotion;
-    controls.enableDamping = !reducedMotion;
-    globe.pointsTransitionDuration(reducedMotion ? 0 : 250);
+    globe.controls().enableDamping = !reducedMotion;
+    globe.pointsTransitionDuration(0);
+    sceneRef.current?.setMotion(!reducedMotion);
   }, [ready, reducedMotion]);
 
-  // Markers and selection.
+  // Rotation waits while the pointer is over the globe, so markers hold still to be clicked.
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe) return;
-    globe
-      .pointColor((m: object) => {
-        const marker = m as GlobeMarker;
-        return marker.id === selectedId ? colors.selection : marker.color;
-      })
-      .pointRadius((m: object) => {
-        const marker = m as GlobeMarker;
-        return marker.id === selectedId ? marker.radius * 1.6 : marker.radius;
-      })
-      .pointAltitude((m: object) => (m as GlobeMarker).altitude)
-      .pointsData([...markers]);
-  }, [ready, markers, selectedId, colors.selection]);
+    globe.controls().autoRotate = rotating && !reducedMotion && !pointerOver;
+  }, [ready, rotating, reducedMotion, pointerOver]);
+
+  // Markers and selection.
+  useEffect(() => {
+    if (ready) sceneRef.current?.setMarkers(markers, selectedId);
+  }, [ready, markers, selectedId]);
+  useEffect(() => {
+    if (ready) globeRef.current?.pointsData([...markers]);
+  }, [ready, markers]);
 
   // Camera moves requested by the page (region filters, selections).
   useEffect(() => {
     const globe = globeRef.current;
     if (!ready || !globe || !flyTo) return;
-    globe.controls().autoRotate = false;
     globe.pointOfView(
       { lat: flyTo.lat, lng: flyTo.lon, altitude: flyTo.altitude },
       reducedMotion ? 0 : TRANSITION_MS,
@@ -300,7 +340,7 @@ export function GlobeView({
         return;
     }
     event.preventDefault();
-    globe.controls().autoRotate = false;
+    setRotating(false);
     globe.pointOfView(next, reducedMotion ? 0 : 200);
     if (next.altitude !== pov.altitude) handlers.current.onAltitudeChange?.(next.altitude);
   }
@@ -339,7 +379,31 @@ export function GlobeView({
       <p id="globe-keys" className="sr-only">
         Use the arrow keys to rotate, plus and minus to zoom. The list view shows the same events.
       </p>
-      <div ref={mountRef} className="absolute inset-0" data-testid="globe-mount" />
+      <div
+        ref={mountRef}
+        className="absolute inset-0"
+        data-testid="globe-mount"
+        onPointerEnter={() => {
+          setPointerOver(true);
+        }}
+        onPointerLeave={() => {
+          setPointerOver(false);
+        }}
+      />
+      {ready && !reducedMotion ? (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          className="absolute right-2 bottom-2"
+          aria-label={rotating ? "Pause rotation" : "Resume rotation"}
+          title={rotating ? "Pause rotation" : "Resume rotation"}
+          onClick={() => {
+            setRotating(!rotating);
+          }}
+        >
+          {rotating ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        </Button>
+      ) : null}
       {hover && renderTooltip ? (
         <div
           role="tooltip"

@@ -7,6 +7,7 @@ export {
 } from "./clustering";
 export {
   GlobeView,
+  INITIAL_ALTITUDE,
   MAX_PIXEL_RATIO,
   type FlyTo,
   type GlobeColors,

@@ -109,6 +109,13 @@ reach **4.5:1 on every surface** in both themes (tested).
 Use the accent sparingly: one primary button per view, the active item,
 links. It is not a decoration color.
 
+### Globe
+
+`globe-ocean`, `globe-ocean-day`, `globe-land`, `globe-dot`, `globe-dot-day`,
+`globe-border`, `globe-atmosphere` and `globe-star` are read only by the 3D
+globe's shaders ([globe.md](globe.md)); do not use them for UI. They stay muted
+so the category colors on top of them stand out.
+
 ### Application status
 
 For the state of the application and its data sources (a provider is

@@ -16,7 +16,7 @@ const WORLD: Region = {
   id: "world",
   label: "Whole world",
   bbox: null,
-  view: { lat: 20, lon: 10, altitude: 2.4 },
+  view: { lat: 20, lon: 10, altitude: 1.85 },
 };
 
 export const REGIONS: readonly Region[] = [

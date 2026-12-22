@@ -8,9 +8,27 @@ import { expect, type Locator, type Page } from "@playwright/test";
  */
 export const CAPTURED_AT = new Date("2026-12-18T12:00:00Z");
 
-/** Open `path` with the browser clock set to the capture day. */
+/**
+ * Open `path` with the browser clock set to the capture day.
+ *
+ * The fake clock also replaces requestAnimationFrame with a plain 60 Hz timer, which
+ * does not wait for the previous frame. Software WebGL draws a few frames a second, so
+ * the globe's frames would pile up until a screenshot or a click takes minutes. Keep
+ * the browser's own frame callbacks, which wait.
+ */
 export async function openAtCaptureTime(page: Page, path: string): Promise<void> {
+  await page.addInitScript(() => {
+    const frames = {
+      requestAnimationFrame: window.requestAnimationFrame.bind(window),
+      cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
+    };
+    Object.defineProperty(window, "nativeFrames", { value: frames });
+  });
   await page.clock.install({ time: CAPTURED_AT });
+  // Init scripts run in the order they were added: this one follows the clock's.
+  await page.addInitScript(() => {
+    Object.assign(window, (window as unknown as { nativeFrames: object }).nativeFrames);
+  });
   await page.goto(path);
   await page.clock.resume();
 }

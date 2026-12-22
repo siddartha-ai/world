@@ -261,6 +261,7 @@ export function ReplayPage() {
               onSelect={setSelected}
               categoryName={categoryName}
               flyTo={null}
+              at={bucket ? Date.parse(bucket.end) : undefined}
               fallback={
                 <EmptyState
                   kind="unavailable"
