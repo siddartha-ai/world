@@ -170,4 +170,24 @@ describe("local store", () => {
     expect(b.result.current).toBe(1);
     expect(window.localStorage.getItem("test.store")).toBe("1");
   });
+
+  it("keeps the new value for this visit when storage is full", () => {
+    window.localStorage.setItem("test.full", "1");
+    const store = createLocalStore("test.full", (raw) => (raw ? (JSON.parse(raw) as number) : 0));
+    const hook = renderHook(() => useLocalStore(store));
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    act(() => {
+      store.set((n) => n + 1);
+    });
+    expect(hook.result.current).toBe(2);
+    full.mockRestore();
+    // A later write that fits is persisted again.
+    act(() => {
+      store.set((n) => n + 1);
+    });
+    expect(hook.result.current).toBe(3);
+    expect(window.localStorage.getItem("test.full")).toBe("3");
+  });
 });

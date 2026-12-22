@@ -22,12 +22,14 @@ self.addEventListener("notificationclick", (event) => {
   const target = new URL("/m/alerts", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
-      for (const client of windows) {
-        if (new URL(client.url).origin === self.location.origin && "focus" in client) {
-          return client.navigate(target).then((c) => (c ?? client).focus());
-        }
-      }
-      return self.clients.openWindow(target);
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (!open) return self.clients.openWindow(target);
+      // A worker may only navigate pages it controls (under /m/). The feed at /m and the
+      // desktop pages are not, and navigate() rejects there: open the alerts page instead.
+      return open.navigate(target).then(
+        (client) => (client ?? open).focus(),
+        () => self.clients.openWindow(target),
+      );
     }),
   );
 });

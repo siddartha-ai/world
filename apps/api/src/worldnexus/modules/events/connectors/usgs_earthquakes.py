@@ -11,6 +11,7 @@ the magnitude is kept as the native value and never turned into a score.
 """
 
 import re
+from datetime import timedelta
 from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -67,6 +68,14 @@ Feed = Literal[
     "all_week",
     "all_month",
 ]
+
+# How far back each feed reaches, by the last part of its name.
+_FEED_PERIODS: Final = {
+    "hour": timedelta(hours=1),
+    "day": timedelta(days=1),
+    "week": timedelta(days=7),
+    "month": timedelta(days=30),
+}
 
 # USGS PAGER alert level -> canonical severity level (both are four-step scales
 # of expected impact; PAGER is USGS's own statement of severity).
@@ -184,13 +193,17 @@ class UsgsEarthquakesProvider(BaseProvider[CanonicalEvent | None]):
     )
 
     @property
-    def feed_url(self) -> str:
+    def feed(self) -> str:
         settings = self.config.settings
-        feed = settings.feed if isinstance(settings, UsgsEarthquakesSettings) else "2.5_day"
-        return FEED_URL.format(feed=feed)
+        return settings.feed if isinstance(settings, UsgsEarthquakesSettings) else "2.5_day"
+
+    @property
+    def feed_url(self) -> str:
+        return FEED_URL.format(feed=self.feed)
 
     async def fetch(self, window: FetchWindow) -> list[RawRecord]:
         # The feeds cover a fixed rolling period; ``window`` does not narrow them.
+        self.covers_from(self.now() - _FEED_PERIODS[self.feed.rsplit("_", 1)[1]])
         collection = await self.http.get_model(self.feed_url, _FeatureCollection)
         if collection.metadata.count != len(collection.features):
             raise InvalidResponseError(

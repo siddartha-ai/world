@@ -96,7 +96,7 @@ def _rule_error(code: CanonicalRuleCode, message: str, **context: object) -> Pyd
 
 # --- reusable field types ------------------------------------------------------
 
-_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 
 
 def _clean_text(value: str) -> str:

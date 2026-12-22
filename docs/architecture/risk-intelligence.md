@@ -67,7 +67,8 @@ These are returned with every response and shown in the views:
 - The usual range comes from the previous eight windows. A long-term trend or a
   newly connected source shifts it.
 - Windows polled for less than 80% of the time are left out. When a source
-  records no polling windows, coverage is unknown.
+  records no polling windows, coverage is unknown. A run after downtime counts
+  only for the period its answer reached back to.
 - Events placed in several countries count for each of them.
 - There is no combined score.
 - No dependency indicator exists, because no connected source provides trade,

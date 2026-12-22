@@ -285,17 +285,24 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         return settings if isinstance(settings, GdeltEventsSettings) else GdeltEventsSettings()
 
     async def fetch(self, window: FetchWindow) -> list[RawRecord]:
-        records = await self._fetch_stream(window, translingual=False)
+        records, reached = await self._fetch_stream(window, translingual=False)
         if self.settings.translingual:
-            records.extend(await self._fetch_stream(window, translingual=True))
+            translated, translated_from = await self._fetch_stream(window, translingual=True)
+            records.extend(translated)
+            reached = max(reached, translated_from)
+        self.covers_from(reached)
         return records
 
-    async def _fetch_stream(self, window: FetchWindow, *, translingual: bool) -> list[RawRecord]:
+    async def _fetch_stream(
+        self, window: FetchWindow, *, translingual: bool
+    ) -> tuple[list[RawRecord], datetime]:
+        """A stream's records and the start of the oldest 15-minute file read."""
         latest = await self._latest_files(translingual=translingual)
         latest_ts = latest["export"][1]
         infix = ".translation" if translingual else ""
         records: list[RawRecord] = []
-        for stamp in self._files_to_fetch(latest_ts, window):
+        stamps = self._files_to_fetch(latest_ts, window)
+        for stamp in stamps:
             name = f"{stamp:%Y%m%d%H%M%S}{infix}.export.CSV.zip"
             content = await self._download(name, latest.get("export"))
             if content is None:
@@ -307,7 +314,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
                 if mentions is not None:
                     languages = self._translation_info(mentions_name, mentions)
             records.extend(self._records(name, content, languages, translingual=translingual))
-        return records
+        return records, stamps[0] - INTERVAL
 
     async def _download(
         self, name: str, latest: tuple[str, datetime, int, str] | None
