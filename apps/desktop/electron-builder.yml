@@ -1,0 +1,61 @@
+# Packaging for macOS, Windows and Linux (docs/desktop/README.md, ADR-0042).
+# Run from apps/desktop after `pnpm build:web`: `pnpm package` (current OS),
+# or `pnpm package --mac`, `--win`, `--linux`.
+appId: org.worldnexus.desktop
+productName: WorldNexus
+copyright: Copyright WorldNexus contributors. Licensed under Apache-2.0.
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - package.json
+  - "!**/*.map"
+extraResources:
+  # The built web app (apps/web/dist), served at worldnexus://app/.
+  - from: ../web/dist
+    to: web
+    filter: ["**/*"]
+asar: true
+# Harden the Electron binary: no running as plain Node.js, no NODE_OPTIONS or
+# --inspect, only the signed-off app.asar may load, checked for integrity.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+# No auto-update feed yet: releases are announced in the app and installed by
+# the user (ADR-0042).
+publish: null
+mac:
+  category: public.app-category.news
+  target:
+    - target: dmg
+      arch: [universal]
+    - target: zip
+      arch: [universal]
+  hardenedRuntime: true
+  # Signing and notarization use CSC_LINK / CSC_KEY_PASSWORD and APPLE_ID /
+  # APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID from the release environment.
+  notarize: false
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+linux:
+  category: Network
+  syncDesktopName: true
+  synopsis: Global events, news and geospatial intelligence
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
+  maintainer: WorldNexus contributors

@@ -47,6 +47,7 @@ Template: [0000-template.md](0000-template.md).
 | [0039](0039-multilingual-intelligence.md) | Multilingual event intelligence | Accepted |
 | [0040](0040-mobile-companion.md) | Mobile companion experience | Accepted |
 | [0041](0041-risk-indicators.md) | Transparent risk indicators | Accepted |
+| [0042](0042-desktop-application.md) | Desktop application with Electron | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

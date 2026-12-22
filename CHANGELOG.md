@@ -37,6 +37,14 @@ note.
   desktop shell offers it on phone-width screens. `d3-geo` is now a direct
   web dependency.
 
+- **Desktop app** (`apps/desktop`, ADR-0042,
+  [docs/desktop](docs/desktop/README.md)): an Electron client for macOS,
+  Windows and Linux around the same web app, connected to a server you set;
+  API key in the OS credential store and never exposed to pages; native
+  notifications for watchlist alerts; daily update notices; Desktop settings
+  page at `/desktop`; packaging with electron-builder; `make test-desktop`,
+  `make lint-desktop`, `make format-desktop`.
+
 - **Risk indicators** (ADR-0041,
   [risk-intelligence.md](docs/architecture/risk-intelligence.md)):
   descriptive, per country and category: activity against a usual range from

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- WorldNexus app icon: the wordmark globe (apps/web app-shell.tsx) on the
+       dark background, colours from apps/web/src/styles/tokens.css. -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#0d121c"/>
+  <g transform="translate(512 512) scale(42) translate(-8 -8)" fill="none" stroke="#6aa5f2" stroke-linecap="round">
+    <circle cx="8" cy="8" r="6.5" stroke-width="1.1"/>
+    <ellipse cx="8" cy="8" rx="2.75" ry="6.5" stroke-width="0.8"/>
+    <path d="M1.5 8h13" stroke-width="0.8"/>
+  </g>
+</svg>

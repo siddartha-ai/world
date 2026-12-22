@@ -36,6 +36,8 @@ function readCollapsed(): boolean {
 interface AppShellProps {
   sections: readonly Section[];
   searchActions?: (query: string) => SearchAction[];
+  /** Extra controls at the end of the top bar (the desktop app's settings link). */
+  topBarActions?: ReactNode;
 }
 
 /**
@@ -45,7 +47,7 @@ interface AppShellProps {
  * routed pages render. On phone-width screens it also points to the mobile
  * companion at /m (docs/frontend/mobile.md).
  */
-export function AppShell({ sections, searchActions }: AppShellProps) {
+export function AppShell({ sections, searchActions, topBarActions }: AppShellProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
@@ -89,6 +91,7 @@ export function AppShell({ sections, searchActions }: AppShellProps) {
       <TopBar
         sections={sections}
         searchActions={searchActions}
+        actions={topBarActions}
         onOpenMenu={() => {
           setMobileOpen(true);
         }}
@@ -167,10 +170,12 @@ export function AppShell({ sections, searchActions }: AppShellProps) {
 function TopBar({
   sections,
   searchActions,
+  actions,
   onOpenMenu,
 }: {
   sections: readonly Section[];
   searchActions: ((query: string) => SearchAction[]) | undefined;
+  actions: ReactNode;
   onOpenMenu: () => void;
 }) {
   const location = useLocation();
@@ -198,6 +203,7 @@ function TopBar({
       <div className="flex items-center gap-0.5">
         <NotificationPanel />
         <PreferencesMenu />
+        {actions}
       </div>
     </header>
   );
