@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Last updated | 2026-12-18 |
-| Current phase | **Phase 1 in progress** (local dev environment, API foundation, initial database schema, canonical event format, provider framework, first ingestion pipeline, event enrichment/deduplication, the frontend design system, the application shell, the intelligence processing pipeline, AI-assisted extraction and the events read API with the 3D globe, the Global Overview dashboard and the event explorer, the public API, MCP server, SDKs, security audit, test strategy and production deployment done) |
+| Last updated | 2026-12-22 |
+| Current phase | **Phase 1 in progress**: every walking-skeleton item is done except Playwright, secret scanning and dependency audits in CI. Much of phases 2, 7 and 8 was pulled forward at the project owner's request; the lists below mark what is done |
 
 Each phase delivers a usable, tested increment and ends only when its exit
 criteria are met **and verified by actually running the checks**. Modules are

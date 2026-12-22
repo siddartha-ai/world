@@ -33,14 +33,14 @@ most common source languages were Spanish, Russian, Ukrainian, Korean and French
 
 ## Language identification
 
-`analysis/language.py`, run by the normalization stage (`n2`). The result is
+`analysis/language.py`, run by the normalization stage (`n3`). The result is
 stored in `analysis_record_content.language` as a BCP 47 tag; the stage output
 also keeps the confidence and the method.
 
 | Text | Result | How |
 |---|---|---|
 | Hangul, kana, Greek, Hebrew, Bengali, Georgian, Thai... (one-language scripts) | `ko`, `ja`, `el`, `he`, `bn`, `ka`, `th`... | script share (at least 60% of letters) |
-| Cyrillic | `ru` or `uk` when a letter or function word only one of them has appears, else `und-Cyrl` | letters `ы э ъ ё` vs `і ї є ґ`, short word lists |
+| Cyrillic | `ru` or `uk` when a letter or function word only one of them has appears; `und-Cyrl` otherwise, for text with letters of both (Belarusian) and for text with a letter outside both alphabets (Kazakh, Kyrgyz, Mongolian, Serbian, Macedonian) | letters `ы э ё` vs `і ї є ґ`, short word lists |
 | Han without kana, Arabic, Devanagari | `und-Hani`, `und-Arab`, `und-Deva` | shared by several languages: never guessed |
 | Latin | `en`, `es`, `fr`, `de`, `pt`, `it`, `id`, or `und` | function words; a word in n lists counts 1/n for each; confidence = margin x strength, at least 0.50 |
 | Fewer than 3 letters, or no function words | `und` | nothing to see |

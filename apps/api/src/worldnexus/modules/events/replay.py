@@ -86,7 +86,7 @@ def bucket_coverage(start: datetime, end: datetime, sources: list[SourceCoverage
             cursor = hi
     if covered >= end - start:
         return "covered"
-    if any(s.windowless for s in sources):
+    if any(s.unknown_at(start) for s in sources):
         return "unknown"
     return "partial" if covered > timedelta() else "not_covered"
 

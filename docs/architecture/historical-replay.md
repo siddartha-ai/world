@@ -30,10 +30,14 @@ filters regardless of period, and `sources[]` with merged polling windows.
 | `covered` | The bucket lies entirely inside the polling window of a finished ingestion run |
 | `partial` | Polling windows cover part of it |
 | `not_covered` | No recorded polling window overlaps it |
-| `unknown` | Not fully covered, and some source has finished runs with no recorded window |
+| `unknown` | Not fully covered, and some source has a later finished run that recorded no window (first runs before 2026-12-22) |
 
 Polling windows come from `sources_ingestion_run.window_start/window_end`
-of succeeded and partial runs (`sources.ingestion_coverage`).
+of succeeded and partial runs (`sources.ingestion_coverage`). A run records only
+the period the source's answer reached back to (`covers_from`,
+[providers.md](../providers.md)): after three days without a worker, GDELT
+catches up on its newest files and the USGS daily feed holds one day, so the
+rest of those three days stays `not_covered`.
 
 ### Export
 

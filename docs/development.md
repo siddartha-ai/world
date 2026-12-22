@@ -103,6 +103,27 @@ When `make dev` returns, open:
 All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 `REDIS_PORT`, `API_PORT` and `WEB_PORT` in `.env`.
 
+### Opening the app from a phone on the same Wi-Fi
+
+`make dev-lan` starts the same stack but publishes the web port on all network
+interfaces (`WEB_BIND_ADDRESS=0.0.0.0`) and prints the URL to open, for example
+`http://192.168.1.20:5173`. The browser only talks to the Vite dev server: the
+app calls the API at the page's own origin (`/api/...`) and Vite proxies it to
+the `api` service, so the API, database and Redis stay bound to `127.0.0.1`
+and no CORS change is needed.
+
+1. Run `make dev-lan` on the computer.
+2. Find its Wi-Fi address if the printed one is missing: `ipconfig getifaddr en0`
+   on macOS (`en1` on some Macs), `hostname -I` on Linux.
+3. If macOS asks whether Docker (or "com.docker.backend") may accept incoming
+   network connections, choose **Allow**. If you missed it, allow Docker under
+   System Settings → Network → Firewall → Options.
+4. On the phone, connected to the same Wi-Fi (not mobile data, not a guest
+   network that isolates devices), open `http://<that address>:5173`.
+
+Anyone on that network can open the dev app while it runs this way. Run
+`make dev` again to go back to local-only.
+
 ## 3. Commands
 
 | Command | What it does |

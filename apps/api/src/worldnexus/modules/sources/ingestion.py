@@ -122,6 +122,7 @@ async def finish_ingestion_run(
     session: AsyncSession,
     run_id: uuid.UUID,
     *,
+    window_start: datetime | None = None,
     fetched: int,
     created: int,
     updated: int,
@@ -129,12 +130,17 @@ async def finish_ingestion_run(
     stats: dict[str, int],
     error_message: str | None = None,
 ) -> str:
-    """Close a run: ``failed`` with an error, else ``partial`` if anything was quarantined."""
+    """Close a run: ``failed`` with an error, else ``partial`` if anything was quarantined.
+
+    ``window_start`` replaces the requested start with where the source's answer began,
+    which is later after a gap longer than the source reaches back."""
     runs = IngestionRunRepository(session)
     run = await runs.get(run_id)
     if run is None:
         msg = f"ingestion run {run_id} does not exist"
         raise LookupError(msg)
+    if window_start is not None:
+        run.window_start = window_start
     if error_message is not None:
         status = RunStatus.FAILED
     elif quarantined:
@@ -237,13 +243,23 @@ def _summary(run: IngestionRun) -> RunSummary:
 @dataclass(frozen=True, slots=True)
 class SourceCoverage:
     """When a source was polled for data inside a period (ADR-0033): the merged fetch
-    windows of its finished runs. ``windowless`` is true when some of its runs recorded no
-    window, so its coverage cannot be stated."""
+    windows of its finished runs. Runs that recorded no window start (every source's first
+    run, before providers reported how far back they reach) leave coverage unknown up to
+    ``unknown_until``; later runs state theirs."""
 
     slug: str
     name: str
     windows: list[tuple[datetime, datetime]]
-    windowless: bool
+    unknown_until: datetime | None = None
+
+    @property
+    def windowless(self) -> bool:
+        """Some runs recorded no window."""
+        return self.unknown_until is not None
+
+    def unknown_at(self, moment: datetime) -> bool:
+        """Whether coverage at ``moment`` cannot be stated."""
+        return self.unknown_until is not None and moment < self.unknown_until
 
 
 def _merge(windows: Sequence[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
@@ -265,8 +281,8 @@ async def ingestion_coverage(
     windows: dict[uuid.UUID, list[tuple[datetime, datetime]]] = {}
     for source_id, window_start, window_end in await runs.finished_windows(start, end):
         windows.setdefault(source_id, []).append((max(window_start, start), min(window_end, end)))
-    windowless = set(await runs.sources_with_unwindowed_runs())
-    ids = sorted(set(windows) | windowless)
+    unknown = await runs.unwindowed_until()
+    ids = sorted(set(windows) | set(unknown))
     sources = {s.id: s for s in await SourceRepository(session).list_by_ids(ids)} if ids else {}
     return sorted(
         (
@@ -274,7 +290,7 @@ async def ingestion_coverage(
                 slug=source.slug,
                 name=source.name,
                 windows=_merge(windows.get(source_id, [])),
-                windowless=source_id in windowless,
+                unknown_until=unknown.get(source_id),
             )
             for source_id in ids
             if (source := sources.get(source_id)) is not None

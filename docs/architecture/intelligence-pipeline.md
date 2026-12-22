@@ -32,7 +32,7 @@ rule-based and deterministic.
 - **Key:** `(source_record_id, content_hash, pipeline_version)`, unique.
   Enqueueing the same content twice does nothing; a changed record or a new
   `PIPELINE_VERSION` gets a new job. `PIPELINE_VERSION` is `p1-` plus every
-  stage version, e.g. `p1-x1-n2-z1-i1c1r3f1p1-k3-t2-d1-l1-v1-s1-y1-r1`.
+  stage version, e.g. `p1-x1-n3-z1-i1c1r3f1p1-k3-t2-d1-l1-v1-s1-y1-r1`.
 - **Change feed:** a cursor (`analysis_pipeline_cursor`) over the records'
   `(updated_at, id)`, re-reading the last 10 minutes so late commits are not
   missed. Only `valid` records are enqueued.
@@ -52,7 +52,7 @@ rule-based and deterministic.
 | Stage | Version | Reads | Writes |
 |---|---|---|---|
 | `extraction` | x1 | the raw payload (known keys per source, or title/description/body fields) and the events made from the record | field list in its stage output |
-| `normalization` | n2 | extracted fields | `analysis_record_content`: original fields, Unicode-normalized text, its hash, BCP 47 language from script or function words (`en`, `es`, `ko`, `und`, `und-Cyrl`...; [multilingual.md](multilingual.md)) |
+| `normalization` | n3 | extracted fields | `analysis_record_content`: original fields, Unicode-normalized text, its hash, BCP 47 language from script or function words (`en`, `es`, `ko`, `und`, `und-Cyrl`...; [multilingual.md](multilingual.md)) |
 | `translation` | z1 + prompt `translate-v1` | normalized text in a language other than English; the model only with `ANALYSIS_LLM_TRANSLATE=true` | `analysis_translation`: a labelled English machine translation with reference-free checks; read by nothing downstream ([ADR-0039](../decisions/0039-multilingual-intelligence.md)) |
 | `interpretation` | i1 + rules c1r3f1 + prompt `extract-p1` | normalized text and its language, source-supplied actors and places; the model only with `ANALYSIS_LLM_EXTRACTION=true` | `analysis_extraction_run` (method, model, versions, event time, uncertain fields, rejected model items, fallback reason) and `analysis_statement` (verbatim key statements, modality); see [ADR-0025](../decisions/0025-ai-assisted-extraction.md) |
 | `classification` | k3 | event categories from the source; else the interpretation's category; enabled plugin classifiers' suggestions are recorded and may fill an empty result ([plugins](../plugins/README.md)) | `analysis_classification` (category, subcategory, method `source`/`model`/`rule`/`plugin`/`none`, confidence, uncertain flag, matched cues, plugin suggestions) |

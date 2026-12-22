@@ -67,7 +67,7 @@ def test_timestamps_are_normalized_to_utc() -> None:
 
 def test_text_is_cleaned_not_rewritten() -> None:
     data = example("maritime")
-    data["title"] = "  FIXTURE:\tvessel \x00aground\n near   port  "
+    data["title"] = "  FIXTURE:\tvessel \x00aground\n near\x91   port\x9f  "
     data["description"] = "   "
     event = _parse(data)
     assert event.title == "FIXTURE: vessel aground near port"

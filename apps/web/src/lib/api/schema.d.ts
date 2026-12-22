@@ -3632,7 +3632,7 @@ export interface components {
             slug: string;
             /**
              * Windowless
-             * @description Some runs recorded no window; coverage unknown
+             * @description Some runs recorded no window; coverage up to them is unknown
              */
             windowless: boolean;
             /**
@@ -3785,7 +3785,7 @@ export interface components {
             };
             /**
              * Coverage
-             * @description Whether connected sources were polled for this period: covered (all of it), partial, not_covered (no source was asked, so missing events may not have been fetched) or unknown (a source records no fetch windows)
+             * @description Whether connected sources were polled for this period: covered (all of it), partial, not_covered (no source was asked, so missing events may not have been fetched) or unknown (a source was read then without recording a fetch window)
              * @enum {string}
              */
             coverage: "covered" | "partial" | "not_covered" | "unknown";
@@ -4645,6 +4645,8 @@ export interface operations {
                 end?: string | null;
                 /** @description min_lon,min_lat,max_lon,max_lat (WGS 84); events with any location inside */
                 bbox?: string | null;
+                /** @description First stored by WorldNexus after this time (ISO 8601 with offset), whenever the event occurred: what is new since you last looked */
+                first_seen_after?: string | null;
                 /** @description By occurrence time */
                 sort?: "newest" | "oldest";
                 cursor?: string | null;

@@ -229,6 +229,7 @@ scripts/       Operator scripts (backup, restore)
 | Command | What it does |
 |---|---|
 | `make dev` | Build and start all services |
+| `make dev-lan` | Same as `make dev`, and lets phones on your Wi-Fi open the web app ([how](docs/development.md#opening-the-app-from-a-phone-on-the-same-wi-fi)) |
 | `make test` | Backend (Pytest, real PostGIS + Redis), frontend (Vitest), MCP server and SDK tests |
 | `make lint` | Ruff, mypy strict, ESLint, Prettier check, `tsc` |
 | `make format` | Ruff and Prettier auto-format |

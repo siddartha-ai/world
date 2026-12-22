@@ -1,6 +1,7 @@
 """Events read routes (ADR-0008). HTTP concerns only: parsing, caching headers."""
 
 import uuid
+from dataclasses import replace
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Query, Response
@@ -130,6 +131,13 @@ async def list_events(
     start: Start = None,
     end: End = None,
     bbox: Bbox = None,
+    first_seen_after: Annotated[
+        AwareDatetime | None,
+        Query(
+            description="First stored by WorldNexus after this time (ISO 8601 with offset), "
+            "whenever the event occurred: what is new since you last looked"
+        ),
+    ] = None,
     sort: Annotated[SortOrder, Query(description="By occurrence time")] = "newest",
     cursor: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=read_service.MAX_PAGE_SIZE)] = 50,
@@ -138,7 +146,10 @@ async def list_events(
     sorted by occurrence time, with cursor pagination. Retracted events are
     never listed. Each item names its source and attribution."""
     response.headers["Cache-Control"] = _SHORT_CACHE
-    filters = _filters(q, category, country, severity, source, start, end, bbox)
+    filters = replace(
+        _filters(q, category, country, severity, source, start, end, bbox),
+        first_seen_after=first_seen_after,
+    )
     return envelope(
         await read_service.list_events(session, filters, sort=sort, cursor=cursor, limit=limit)
     )

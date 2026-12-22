@@ -15,11 +15,17 @@ export interface LocalStore<T> {
 
 export function createLocalStore<T>(key: string, parse: (raw: string | null) => T): LocalStore<T> {
   let cache: { raw: string | null; value: T } | null = null;
+  // What storage held when a write failed (full or disabled): until that changes,
+  // for example by a write in another tab, the value in memory is the current one.
+  let unsaved: { stored: string | null } | null = null;
   const listeners = new Set<() => void>();
 
   function readRaw(): string | null {
     try {
-      return window.localStorage.getItem(key);
+      const stored = window.localStorage.getItem(key);
+      if (unsaved?.stored === stored) return cache?.raw ?? null;
+      unsaved = null;
+      return stored;
     } catch {
       return cache?.raw ?? null;
     }
@@ -37,8 +43,14 @@ export function createLocalStore<T>(key: string, parse: (raw: string | null) => 
     cache = { raw, value };
     try {
       window.localStorage.setItem(key, raw);
+      unsaved = null;
     } catch {
       // Storage full or disabled: keep the value in memory for this visit.
+      try {
+        unsaved = { stored: window.localStorage.getItem(key) };
+      } catch {
+        // Not readable either: readRaw falls back to the cache.
+      }
     }
     for (const listener of listeners) listener();
   }

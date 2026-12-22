@@ -75,7 +75,7 @@ def normalize_content(extraction: ExtractionOutput) -> NormalizationOutput:
 
 class NormalizationStage:
     name: ClassVar[str] = "normalization"
-    version: ClassVar[str] = "n2"
+    version: ClassVar[str] = "n3"
     output_model: ClassVar[type[StageOutput]] = NormalizationOutput
 
     async def run(self, context: StageContext) -> StageResult:

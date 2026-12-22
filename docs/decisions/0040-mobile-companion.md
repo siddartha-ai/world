@@ -68,8 +68,10 @@ only. There are no user accounts and no push infrastructure.
   The worker is a new browser-side process: it is served with the SPA's
   `no-cache` header by Caddy and allowed by the existing `worker-src 'self'`.
 - Alerts are only as fresh as the last time the app was open, and they count
-  events by when they occurred, not when they were ingested, so a late-arriving
-  report of an old event does not raise an alert. Real push notifications
+  events by when they were first stored (`first_seen_after`), leaving out those
+  that occurred more than two days before the last look. (Until 2026-12-22 they
+  counted by occurrence time, which missed GDELT events, dated 00:00 UTC of
+  their day, and kept forecasts "new" forever.) Real push notifications
   need accounts and server-side watchlists; that is not built.
 - Watchlists do not follow the user to another browser or device.
 - Measured on the seeded e2e database with Chromium at 6x CPU slowdown and a

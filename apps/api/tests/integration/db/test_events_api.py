@@ -130,6 +130,21 @@ async def test_filters(
     assert _ids(response.json()) == [str(events[k].id) for k in expected]
 
 
+async def test_first_seen_after_lists_what_is_new_whenever_it_occurred(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    events = await _seed(session)
+    looked = T0 + timedelta(days=1)
+    for event in events.values():
+        event.first_seen_at = looked - timedelta(hours=1)
+    events["quake"].first_seen_at = looked + timedelta(minutes=1)  # occurred at T0, stored later
+    await session.flush()
+
+    params = {"first_seen_after": looked.isoformat()}
+    response = await db_api_client.get("/api/v1/events", params=params)
+    assert _ids(response.json()) == [str(events["quake"].id)]
+
+
 async def test_country_filter_matches_enrichment_countries(
     session: AsyncSession, db_api_client: httpx2.AsyncClient
 ) -> None:

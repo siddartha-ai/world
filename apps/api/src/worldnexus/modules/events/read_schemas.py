@@ -220,7 +220,7 @@ class TimelineBucket(BaseModel):
     coverage: Coverage = Field(
         description="Whether connected sources were polled for this period: covered (all of "
         "it), partial, not_covered (no source was asked, so missing events may not have been "
-        "fetched) or unknown (a source records no fetch windows)"
+        "fetched) or unknown (a source was read then without recording a fetch window)"
     )
 
 
@@ -233,7 +233,9 @@ class SourceCoverageOut(BaseModel):
     slug: str
     name: str
     windows: list[CoverageWindow] = Field(description="Merged fetch windows inside the period")
-    windowless: bool = Field(description="Some runs recorded no window; coverage unknown")
+    windowless: bool = Field(
+        description="Some runs recorded no window; coverage up to them is unknown"
+    )
 
 
 class CategoryTotal(BaseModel):

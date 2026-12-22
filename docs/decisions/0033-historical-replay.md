@@ -64,7 +64,12 @@ misstate the record ([ADR-0010](0010-data-provenance.md)).
   GDELT put all of a day's events in its first hour; the page says
   occurrence time is source-reported.
 - Coverage is only as good as the run bookkeeping: runs that record no
-  window make their periods `unknown`, not `covered`.
+  window make their periods `unknown`, not `covered`. Amended 2026-12-22:
+  runs record the period the source's answer actually reached back to, not
+  the period since the last run, and a run without a window makes only the
+  time up to it `unknown`. Before, every source's first run had no window,
+  so gaps never showed as `not_covered`, and a run after downtime claimed
+  the whole gap.
 - No new dependency, process or data store.
 
 ## Alternatives considered

@@ -33,12 +33,12 @@ def test_choose_step_honours_and_bounds_a_requested_size() -> None:
         choose_step(T0, T0 + timedelta(days=365 * 30), None)
 
 
-def _source(*windows: tuple[int, int], windowless: bool = False) -> SourceCoverage:
+def _source(*windows: tuple[int, int], unknown_until: datetime | None = None) -> SourceCoverage:
     return SourceCoverage(
         slug="s",
         name="S",
         windows=[(T0 + timedelta(hours=a), T0 + timedelta(hours=b)) for a, b in windows],
-        windowless=windowless,
+        unknown_until=unknown_until,
     )
 
 
@@ -48,10 +48,13 @@ def test_bucket_coverage() -> None:
     assert bucket_coverage(*hour, [_source((0, 1))]) == "covered"
     # Two sources together cover it.
     halves = [
-        SourceCoverage("a", "A", [(T0, T0 + timedelta(minutes=30))], False),
-        SourceCoverage("b", "B", [(T0 + timedelta(minutes=20), T0 + timedelta(hours=2))], False),
+        SourceCoverage("a", "A", [(T0, T0 + timedelta(minutes=30))]),
+        SourceCoverage("b", "B", [(T0 + timedelta(minutes=20), T0 + timedelta(hours=2))]),
     ]
     assert bucket_coverage(*hour, halves) == "covered"
     assert bucket_coverage(*hour, [halves[0]]) == "partial"
-    assert bucket_coverage(*hour, [_source(windowless=True)]) == "unknown"
-    assert bucket_coverage(*hour, [_source((0, 1), windowless=True)]) == "covered"
+    assert bucket_coverage(*hour, [_source(unknown_until=hour[1])]) == "unknown"
+    assert bucket_coverage(*hour, [_source((0, 1), unknown_until=hour[1])]) == "covered"
+    # A first run without a window says nothing about the time after it.
+    assert bucket_coverage(*hour, [_source(unknown_until=T0)]) == "not_covered"
+    assert bucket_coverage(*hour, [_source((0, 1), unknown_until=T0)]) == "covered"

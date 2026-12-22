@@ -125,9 +125,9 @@ class TestCoverage:
     END = T0 + timedelta(days=7)
 
     def _source(
-        self, windows: list[tuple[datetime, datetime]], windowless: bool = False
+        self, windows: list[tuple[datetime, datetime]], unknown_until: datetime | None = None
     ) -> SourceCoverage:
-        return SourceCoverage(slug="s", name="S", windows=windows, windowless=windowless)
+        return SourceCoverage(slug="s", name="S", windows=windows, unknown_until=unknown_until)
 
     def test_share_of_the_window_polled(self) -> None:
         half = {"s": self._source([(T0, T0 + timedelta(days=3, hours=12))])}
@@ -137,12 +137,18 @@ class TestCoverage:
         assert window_coverage(["s"], {}, {}, T0, self.END) == 0.0
 
     def test_windowless_source_is_unknown_after_its_first_event(self) -> None:
-        coverage = {"s": self._source([], windowless=True)}
+        coverage = {"s": self._source([], unknown_until=self.END)}
         before = {"s": T0 - timedelta(days=30)}
         assert window_coverage(["s"], coverage, before, T0, self.END) is None
         assert window_coverage(["s"], coverage, {"s": self.END}, T0, self.END) == 0.0
         midway = {"s": T0 + timedelta(days=5, hours=6)}
         assert window_coverage(["s"], coverage, midway, T0, self.END) == pytest.approx(0.25)
+
+    def test_a_first_run_without_a_window_does_not_hide_later_gaps(self) -> None:
+        polled = [(T0, T0 + timedelta(days=1))]
+        coverage = {"s": self._source(polled, unknown_until=T0)}
+        before = {"s": T0 - timedelta(days=30)}
+        assert window_coverage(["s"], coverage, before, T0, self.END) == pytest.approx(1 / 7)
 
     def test_window_choice(self) -> None:
         end, window = risk_window(30, datetime(2026, 5, 1, 13, 47, 5, tzinfo=UTC))

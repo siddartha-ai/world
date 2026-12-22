@@ -387,7 +387,9 @@ describe("Saved watchlists and alerts", () => {
     const alertQuery = requested.find(
       (u) => u.pathname === "/api/v1/events" && u.searchParams.get("category") === "weather",
     );
-    expect(alertQuery?.searchParams.get("start")).toBe("2026-12-01T00:00:00.000Z");
+    // New since the watchlist was saved, whenever it occurred up to two days before.
+    expect(alertQuery?.searchParams.get("first_seen_after")).toBe("2026-12-01T00:00:00.000Z");
+    expect(alertQuery?.searchParams.get("start")).toBe("2026-11-29T00:00:00.000Z");
     expect(await screen.findByText("All systems reporting normally")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Device notifications" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mark all as seen" }));

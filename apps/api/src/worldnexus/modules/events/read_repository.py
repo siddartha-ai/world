@@ -69,6 +69,8 @@ class EventQuery:
     start: datetime | None = None
     end: datetime | None = None
     bbox: BoundingBox | None = None
+    # Only events first stored after this time, whenever they occurred.
+    first_seen_after: datetime | None = None
     # Lower bound on the source's own severity value (earthquake magnitude, ADR-0034).
     min_severity_native: Decimal | None = None
     statuses: Sequence[EventStatus] = (EventStatus.ACTIVE, EventStatus.RESOLVED)
@@ -222,6 +224,8 @@ class EventReadRepository:
             conditions.append(Event.occurred_at >= query.start)
         if query.end is not None:
             conditions.append(Event.occurred_at < query.end)
+        if query.first_seen_after is not None:
+            conditions.append(Event.first_seen_at > query.first_seen_after)
         if query.bbox is not None:
             conditions.append(_bbox_condition(query.bbox))
         if query.min_severity_native is not None:

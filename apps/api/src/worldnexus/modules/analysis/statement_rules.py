@@ -89,7 +89,10 @@ _INNER_NAME = re.compile(r"(?<=[\w,] )[A-Z][\w'-]+")
 # Up to six capitalized words, each separated by exactly one whitespace character.
 # The separator must not be optional: `(?:[A-Z][\w'&.-]*\s?){1,6}` lets a run of
 # capitals split into words in exponentially many ways (ReDoS on untrusted text).
-_NAME = r"[A-Z][\w'&.-]*(?:\s[A-Z][\w'&.-]*){0,5}"
+# Words are bounded too: unbounded, a long run of capitals is rescanned from every
+# position, which takes quadratic time.
+_WORD = r"[A-Z][\w'&.-]{0,60}"
+_NAME = rf"{_WORD}(?:\s{_WORD}){{0,5}}"
 _ATTRIBUTION = re.compile(
     rf"\baccording to ((?:the )?{_NAME})"
     rf"|({_NAME})\s+(?:said|says|told|announced|stated|reported|confirmed)\b"

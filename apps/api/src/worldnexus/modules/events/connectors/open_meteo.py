@@ -245,6 +245,7 @@ class OpenMeteoProvider(BaseProvider[CanonicalEvent | None]):
 
     async def fetch(self, window: FetchWindow) -> list[RawRecord]:
         # Forecasts always start today; ``window`` does not apply.
+        self.covers_from(datetime.combine(self.now().astimezone(UTC).date(), time(0), tzinfo=UTC))
         places = self.settings.locations
         data = await self.http.get_json(FORECAST_URL, params=self._params(places))
         # One place answers with an object, several with a list in request order.

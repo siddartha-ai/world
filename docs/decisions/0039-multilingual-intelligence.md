@@ -76,6 +76,9 @@ from GDELT's English-language stream; nothing translated anything.
   countries in their own language and, if the operator pays for it, translated
   with the translation clearly labelled.
 - No new runtime dependency, process or service; one new table.
+- Amended 2026-12-22 (`n3`): Cyrillic text is named Russian or Ukrainian only
+  when no other Cyrillic language fits; Bulgarian, Belarusian, Kyrgyz,
+  Macedonian and Mongolian were mislabelled before and are now `und-Cyrl`.
 - The pipeline version changes (`n2`, `z1`, rules `r3`), so stored records
   are re-analysed once. Translation then costs one model request per
   non-English record when enabled, minus reused translations.
