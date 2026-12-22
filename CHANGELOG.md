@@ -37,6 +37,16 @@ note.
   desktop shell offers it on phone-width screens. `d3-geo` is now a direct
   web dependency.
 
+- **Risk indicators** (ADR-0041,
+  [risk-intelligence.md](docs/architecture/risk-intelligence.md)):
+  descriptive, per country and category: activity against a usual range from
+  the previous eight windows (only windows with enough source coverage),
+  severity mix with an interval, and concentration; no combined score and no
+  forecast; dependencies reported unavailable. `GET /api/v1/risk/countries/{code}`,
+  `GET /api/v1/risk/overview`, cards on the country pages and the countries
+  page, and `make risk` to evaluate the method on the recorded USGS M5.5+
+  catalogue (2016–2025).
+
 ### Changed
 
 - Saved watchlists now update everywhere they are shown at once (and across

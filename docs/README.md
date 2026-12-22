@@ -82,6 +82,7 @@ clients never call third-party sources directly. Details:
 | [Country profiles](architecture/country-profiles.md) | Sourced country intelligence |
 | [Impact graph](architecture/impact-graph.md) | Events, countries, organizations and industries |
 | [Scenario Lab](architecture/scenario-lab.md) | Deterministic what-if models |
+| [Risk indicators](architecture/risk-intelligence.md) | Descriptive indicators, method, limitations and evaluation |
 | [Historical replay](architecture/historical-replay.md) | Timeline, coverage and export |
 | [Design system](frontend/design-system.md), [globe](frontend/globe.md), [dashboard](frontend/dashboard.md), [explorer](frontend/explorer.md), [mobile companion](frontend/mobile.md) | Frontend |
 

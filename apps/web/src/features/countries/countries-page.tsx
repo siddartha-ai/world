@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RiskOverviewCard } from "@/features/risk";
 import { PageContainer, PageHeader, useCountries } from "@/features/shell";
 import { ActivityMap } from "./activity-map";
 import { useCountryActivity } from "./api";
@@ -105,6 +106,7 @@ export function CountriesPage() {
           )}
         </CardContent>
       </Card>
+      <RiskOverviewCard linkTo={(code) => `/countries/${code}?days=${String(days)}`} />
       <Card>
         <CardHeader>
           <CardHeading>

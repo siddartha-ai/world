@@ -117,6 +117,7 @@ All ports are bound to `127.0.0.1` only. Change them with `POSTGRES_PORT`,
 | `make ingest SOURCE=<slug>` | Run the ingestion pipeline for an enabled provider now (see above) |
 | `make analyze` | Run the intelligence pipeline now (`ARGS=status`, `ARGS=backfill`, `ARGS="retry --dead"`, `ARGS="run --until-empty"`, `ARGS=evaluate`, `ARGS=evaluate-multilingual`, `ARGS=correlations`) |
 | `make apikey` | Manage public API keys (`ARGS="create NAME"`, `ARGS=list`, `ARGS="revoke PREFIX"`; [public-api.md](api/public-api.md)) |
+| `make risk` | Evaluate the risk indicator method on the recorded USGS catalogue (`ARGS="evaluate --window-days 7\|30\|90"`; [risk-intelligence.md](architecture/risk-intelligence.md)) |
 | `make test-mcp` / `make lint-mcp` / `make format-mcp` | Test, lint or format the MCP server in `apps/mcp` ([mcp.md](api/mcp.md)); test and lint are part of `make test` and `make lint` |
 | `make audit` | Optional security scans with pinned versions: Bandit, pip-audit, pnpm audit, Gitleaks. Needs internet ([audit-2026-12.md](security/audit-2026-12.md)) |
 | `make test-sdk` / `make lint-sdk` / `make format-sdk` | Test, lint or format the Python and TypeScript SDKs and the CLI in `sdks/` ([sdks.md](api/sdks.md)); test and lint are part of `make test` and `make lint` |
