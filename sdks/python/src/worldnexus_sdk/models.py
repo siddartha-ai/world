@@ -84,6 +84,8 @@ class EventDetail(Event):
     source_records: list[dict[str, Any]]
     # The language of the report the source coded the event from (ADR-0039).
     original_language: dict[str, Any] | None = None
+    # Videos embedded in the source article; not confirmed to show the event.
+    article_videos: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class EarthquakeDetails(Model):

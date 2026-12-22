@@ -10,6 +10,11 @@ note.
 
 ### Added
 
+- **News videos on events**: events coded by GDELT link the videos embedded in
+  their source article (`article_videos` in `GET /api/v1/events/{id}`, read from
+  GDELT's Global Knowledge Graph; `PROVIDER_GDELT_EVENTS_VIDEO_LINKS=false`
+  turns it off and saves 3 to 6 MB every 15 minutes), and every event offers
+  Google Videos and YouTube searches, labelled as unchecked.
 - **Plugins**: community data providers, classifiers and map layers, loaded
   only when listed in `PLUGINS_ENABLED`, with manifests, plugin API version
   checks, declared permissions, per-plugin settings, error isolation,

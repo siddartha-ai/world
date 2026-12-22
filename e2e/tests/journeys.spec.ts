@@ -101,6 +101,9 @@ test("6. searches for an event", async ({ page }) => {
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
   await expect(page.getByRole("heading", { name: /^Fight in Kyiv/ })).toBeVisible();
   await expect(page.getByText(/^Source records \(\d+\)$/)).toBeVisible();
+  // Every event offers video searches, worded as unchecked.
+  await expect(page.getByRole("link", { name: /^Google Videos/ })).toBeVisible();
+  await expect(page.getByText(/may not show this event/)).toBeVisible();
 });
 
 test("7. opens source evidence for a cited record", async ({ page }) => {
