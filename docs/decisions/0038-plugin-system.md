@@ -78,6 +78,21 @@ in that group is trusted and loaded unconditionally. The analysis pipeline
     in six languages plus a "Severe natural disasters" layer, with tests that
     use the kit (`make test-plugins`).
 
+## Amendment, 2026-12-22: briefing tools (plugin API 1.1)
+
+Prompt 31 also asked for intelligence tools, which version 1.0 left out. With
+the intelligence briefing in place they have a use that adds no route: a
+**briefing tool** is a pure function that receives up to 50 of a briefing's
+events (only facts the public API serves) and returns up to five `Finding`s,
+each naming the events it rests on. It needs the new permission
+`analyze_events`. The host runs it in a thread with a one-second limit behind
+the same kind of guard as classifiers, drops a tool's whole answer if it cites
+an event it was not given, and labels every finding with the plugin. Findings
+are returned with the briefing and never stored, so they cannot become
+evidence for anything else. A tool that hangs keeps its thread until it
+returns; after five failures in a row it is no longer called. Version 1.0
+plugins load unchanged.
+
 ## Consequences
 
 - Third-party providers, classifiers and layers no longer need changes to
@@ -107,7 +122,7 @@ in that group is trusted and loaded unconditionally. The analysis pipeline
   version 1. Plugins cannot add routes (that would be an administrative
   surface), and the MCP server already lets external AI tools build on the
   public API. A future, permissioned "tool" contribution can be added as plugin
-  API 1.1.
+  API 1.1 *(done for briefings, see the amendment)*.
 - **Plugins in the existing `worldnexus.providers` group**: no manifest,
   permissions or opt-in; kept for built-in providers only.
 - **A plugin marketplace or remote installation**: out of scope; plugins are

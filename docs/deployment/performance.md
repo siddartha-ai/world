@@ -42,6 +42,12 @@ Timings on other machines will differ; the relative change is the point.
 | country profile, 30 days | 74.7 | 58.1 | |
 | news feed | 4.2 | 4.4 | |
 
+Added later: the intelligence briefing (`/analysis/briefing`), measured on
+2026-12-22 with the same 200,000 synthetic rows on another machine: 89 ms for
+24 hours and 396 ms for 30 days (the stats request took 72 ms there). It ranks
+every event in the window, so its cost grows with the window; the dashboard
+asks for it once a minute.
+
 Unmarked differences are run-to-run noise and cache warmth.
 
 ## What changed, and why

@@ -12,6 +12,7 @@ from is [`plugins/multilingual-hazards`](../../plugins/multilingual-hazards/).
 | bring in data from a new public source | a data provider | `ingest_events`, `network` |
 | recognise categories the built-in rules miss | a classifier | `classify_text` |
 | give users a ready-made view of the map | a map layer | `define_layers` |
+| point something out about the events of a briefing | a briefing tool | `analyze_events` |
 
 Ask only for what you use. Operators see your permissions before enabling you.
 
@@ -83,7 +84,7 @@ PLUGIN = Plugin(
         description="What it does, in one or two sentences.",
         authors=("Your Name",),
         license="Apache-2.0",
-        api_version="1.0",               # the plugin API you built against
+        api_version="1.0",               # the oldest plugin API you need
         permissions=frozenset({Permission.CLASSIFY_TEXT}),
     ),
     settings_model=Settings,
@@ -104,6 +105,10 @@ Rules the server enforces:
   marked uncertain. Be honest with confidence: return `None` rather than
   guess, and never invent facts the text does not contain (ADR-0010).
 - A layer is data: `LayerSpec(id, title, description, categories, severities)`.
+- A briefing tool (plugin API 1.1) has a `name`, `version`, `title` and
+  `analyze(briefing) -> Sequence[Finding]`. It gets at most 50 events, returns
+  at most five findings, each with the ids of the events it rests on, and has
+  one second. Say what you counted; do not claim a cause (ADR-0010).
 - Settings come only from `PLUGIN_<ID>_*`. Declare secrets as `SecretStr` and
   never log them.
 
@@ -146,6 +151,17 @@ def test_answer():
 def test_configuration():
     _host, status = load_plugin(PLUGIN, {"PLUGIN_MY_PLUGIN_THRESHOLD": "0"})
     assert status.state.value == "failed"
+```
+
+For a briefing tool, build SYNTHETIC events with `sample_event` and run it with
+`analyze`:
+
+```python
+from worldnexus.plugins.testing import analyze, sample_event
+
+def test_tool():
+    findings = analyze(PLUGIN, [sample_event(n, country_codes=("XA",)) for n in (1, 2, 3)])
+    assert len(findings) == 1
 ```
 
 Label test sentences you write as `FIXTURE`. Run your checks with

@@ -95,6 +95,45 @@ function summary(id: string, title: string, category: string) {
   };
 }
 
+function briefing(events: unknown[], findings: unknown[] = []) {
+  return {
+    generated_at: "2026-12-18T12:00:00Z",
+    window_start: "2026-12-17T12:00:00Z",
+    window_end: "2026-12-18T12:00:00Z",
+    total_events: events.length,
+    overview: [`${String(events.length)} events, in 1 country.`],
+    events,
+    findings,
+    method: "Fixture method.",
+    limitations: ["Fixture limitation."],
+  };
+}
+
+function briefingEvent(id: string) {
+  return {
+    event_id: id,
+    title: "Fixture storm",
+    category: "weather",
+    subcategory: null,
+    severity_level: "severe",
+    occurred_at: "2026-12-18T10:00:00Z",
+    place_name: null,
+    report_count: 1,
+    reason: "Severity severe, 1 report",
+    summary: null,
+    sources: [
+      {
+        source_name: "Fixture source",
+        source_url: id === EVENT_A ? "https://example.test/a" : null,
+        attribution: "Fixture attribution",
+        license: "Test licence",
+        published_at: null,
+        fetched_at: "2026-12-18T10:05:00Z",
+      },
+    ],
+  };
+}
+
 const emptyPage: MockHandler = () => envelope({ items: [], page: { next_cursor: null, limit: 8 } });
 
 function setup(path: string, pointsHandler: MockHandler, extra: Record<string, MockHandler> = {}) {
@@ -105,6 +144,7 @@ function setup(path: string, pointsHandler: MockHandler, extra: Record<string, M
     "/api/v1/events/stats": stats(),
     "/api/v1/events": emptyPage,
     "/api/v1/plugins/layers": () => envelope([]),
+    "/api/v1/analysis/briefing": () => envelope(briefing([])),
     ...extra,
   });
   const view = renderRoutes([{ path: "/", element: <OverviewPage /> }], path);
@@ -325,13 +365,79 @@ describe("OverviewPage", () => {
     });
   });
 
-  it("says briefings are not generated yet and links to the analyst", async () => {
+  it("briefs the notable events with their stored summaries and sources", async () => {
+    const { router, requested } = setup("/?view=list&cat=weather", points([]), {
+      "/api/v1/analysis/briefing": () =>
+        envelope(
+          briefing([
+            {
+              ...briefingEvent(EVENT_A),
+              report_count: 3,
+              reason: "Severity severe, 3 reports",
+              summary: {
+                text: "Fixture source reported: “Fixture storm”.",
+                producer: "ai",
+                model_name: "fixture-model",
+                generated_at: "2026-12-18T11:00:00Z",
+              },
+            },
+            { ...briefingEvent(EVENT_B), title: "Fixture event without a summary" },
+          ]),
+        ),
+    });
+    const list = await screen.findByRole("list", { name: "Notable events" });
+    expect(screen.getByText("2 events, in 1 country.")).toBeInTheDocument();
+    expect(within(list).getByText("AI summary")).toBeInTheDocument();
+    expect(within(list).getByText("Severity severe, 3 reports")).toBeInTheDocument();
+    expect(within(list).getByText("Fixture event without a summary")).toBeInTheDocument();
+    // Only http(s) sources become links.
+    expect(within(list).getAllByRole("link", { name: "Fixture source" })).toHaveLength(1);
+    expect(screen.getByText("Fixture method.")).toBeInTheDocument();
+
+    const request = requested.find((u) => u.pathname === "/api/v1/analysis/briefing");
+    expect(request?.searchParams.get("category")).toBe("weather");
+    expect(request?.searchParams.get("start")).not.toBeNull();
+
+    fireEvent.click(within(list).getByRole("button", { name: /Fixture storm/ }));
+    await waitFor(() => {
+      expect(router.state.location.search).toContain(`event=${EVENT_A}`);
+    });
+  });
+
+  it("labels plugin findings with the plugin that made them", async () => {
+    setup("/?view=list", points([]), {
+      "/api/v1/analysis/briefing": () =>
+        envelope(
+          briefing(
+            [briefingEvent(EVENT_A)],
+            [
+              {
+                plugin: "fixture-plugin",
+                tool: "fixture-tool",
+                title: "Fixture tool",
+                text: "Fixture finding about one event.",
+                event_ids: [EVENT_A],
+              },
+            ],
+          ),
+        ),
+    });
+    const findings = await screen.findByRole("region", { name: "From plugins" });
+    expect(within(findings).getByText("Fixture finding about one event.")).toBeInTheDocument();
+    expect(within(findings).getByText("Fixture tool · fixture-plugin")).toBeInTheDocument();
+  });
+
+  it("says when there is nothing to brief", async () => {
     setup("/?view=list", points([]));
-    expect(await screen.findByText("Briefings are coming soon")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "AI analyst" })).toHaveAttribute(
-      "href",
-      "/ai-intelligence",
-    );
+    expect(await screen.findByText("Nothing to brief")).toBeInTheDocument();
+  });
+
+  it("keeps the dashboard working when the briefing fails", async () => {
+    setup("/?view=list", points([feature(EVENT_A, "Fixture quake", "weather", 1, 2)]), {
+      "/api/v1/analysis/briefing": () => problem(404, "Not found"),
+    });
+    expect(await screen.findByText("The briefing could not be loaded")).toBeInTheDocument();
+    expect(screen.getByText("Fixture quake")).toBeInTheDocument();
   });
 
   it("saves the current filters as a watchlist on this device", async () => {

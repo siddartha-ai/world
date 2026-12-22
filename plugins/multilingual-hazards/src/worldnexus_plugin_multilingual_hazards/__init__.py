@@ -6,8 +6,9 @@ Italian and Indonesian and suggests a ``natural-disaster`` subcategory. The
 server records every suggestion and uses one only when nothing else
 classified the text, marked uncertain.
 
-It also contributes a map layer, "Severe natural disasters". It needs no
-network access, no credentials and no data: two permissions, nothing more.
+It also contributes a map layer, "Severe natural disasters", and a briefing
+tool that points out several hazards of one kind in one country. It needs no
+network access, no credentials and no data: three permissions, nothing more.
 
 Configuration (optional): ``PLUGIN_MULTILINGUAL_HAZARDS_MIN_MATCHES`` is the
 number of hazard words a text must contain before a suggestion is made
@@ -21,14 +22,18 @@ from typing import Final
 
 from pydantic import Field
 from worldnexus.plugins import (
+    MAX_TOOL_FINDINGS,
+    BriefingToolInput,
     CategorySuggestion,
     ClassifierInput,
     Contributions,
+    Finding,
     LayerSpec,
     Permission,
     Plugin,
     PluginManifest,
     PluginSettings,
+    ToolEvent,
 )
 
 __version__ = "0.1.0"
@@ -131,9 +136,43 @@ SEVERE_HAZARDS = LayerSpec(
 )
 
 
+class RepeatedHazards:
+    """Points out a country with several listed events of one hazard. A count, not a cause."""
+
+    name = "repeated-hazards"
+    version = "1"
+    title = "Repeated hazards"
+    minimum = 3
+
+    def analyze(self, briefing: BriefingToolInput) -> list[Finding]:
+        groups: dict[tuple[str, str], list[ToolEvent]] = {}
+        for event in briefing.events:
+            if event.category == "natural-disaster" and event.subcategory:
+                for country in event.country_codes:
+                    groups.setdefault((event.subcategory, country), []).append(event)
+        repeated = sorted(
+            (item for item in groups.items() if len(item[1]) >= self.minimum),
+            key=lambda item: (-len(item[1]), item[0]),
+        )
+        return [
+            Finding(
+                text=(
+                    f"{len(events)} separate {subcategory.replace('-', ' ')} events in {country}"
+                    " in this briefing. This counts reports; it does not say they are connected."
+                ),
+                event_ids=tuple(event.id for event in events),
+            )
+            for (subcategory, country), events in repeated[:MAX_TOOL_FINDINGS]
+        ]
+
+
 def contribute(settings: PluginSettings) -> Contributions:
     min_matches = settings.min_matches if isinstance(settings, HazardSettings) else 1
-    return Contributions(classifiers=(HazardTermClassifier(min_matches),), layers=(SEVERE_HAZARDS,))
+    return Contributions(
+        classifiers=(HazardTermClassifier(min_matches),),
+        layers=(SEVERE_HAZARDS,),
+        tools=(RepeatedHazards(),),
+    )
 
 
 PLUGIN = Plugin(
@@ -143,13 +182,16 @@ PLUGIN = Plugin(
         version=__version__,
         description=(
             "Suggests natural-disaster subcategories for Spanish, Portuguese, French, German,"
-            " Italian and Indonesian text, and adds a severe natural disasters map layer."
+            " Italian and Indonesian text, adds a severe natural disasters map layer and points"
+            " out repeated hazards in briefings."
         ),
         authors=("The WorldNexus Authors",),
         license="Apache-2.0",
         homepage="https://github.com/siddartha-ai/world/tree/main/plugins/multilingual-hazards",
-        api_version="1.0",
-        permissions=frozenset({Permission.CLASSIFY_TEXT, Permission.DEFINE_LAYERS}),
+        api_version="1.1",
+        permissions=frozenset(
+            {Permission.CLASSIFY_TEXT, Permission.DEFINE_LAYERS, Permission.ANALYZE_EVENTS}
+        ),
     ),
     settings_model=HazardSettings,
     contribute=contribute,
