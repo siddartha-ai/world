@@ -607,6 +607,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/headlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List news headlines
+         * @description Headlines of news articles, newest first, with a link to each outlet's page.
+         *     Copies of one headline are listed once with their number. Headlines are what
+         *     outlets wrote; WorldNexus has not checked them.
+         */
+        get: operations["list_news_api_v1_headlines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/headlines/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count news headlines
+         * @description Headlines, outlets, the countries mentioned most and headlines over time for a
+         *     period (default: the last 24 hours). Coverage volume, not a measure of events.
+         */
+        get: operations["news_stats_api_v1_headlines_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1114,9 +1157,9 @@ export interface components {
             data: components["schemas"]["Liveness"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        /** ApiResponse[NewsPage] */
-        ApiResponse_NewsPage_: {
-            data: components["schemas"]["NewsPage"];
+        /** ApiResponse[NewsStats] */
+        ApiResponse_NewsStats_: {
+            data: components["schemas"]["NewsStats"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[PipelineHealth] */
@@ -1236,6 +1279,23 @@ export interface components {
             /** Data */
             data: components["schemas"]["SourceOut"][];
             meta: components["schemas"]["ResponseMeta"];
+        };
+        /**
+         * ArticleTopic
+         * @description Why an article is listed under a topic.
+         */
+        ArticleTopic: {
+            /**
+             * Theme
+             * @description The GDELT theme that matched
+             */
+            theme: string;
+            topic: components["schemas"]["Topic"];
+            /**
+             * Word
+             * @description The headline word that matched
+             */
+            word: string;
         };
         /**
          * AskRequest
@@ -1767,6 +1827,16 @@ export interface components {
             lon: number | null;
             /** Name */
             name: string;
+        };
+        /** CountryMention */
+        CountryMention: {
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2
+             */
+            code: string;
+            /** Name */
+            name: string | null;
         };
         /**
          * CountryMethod
@@ -2796,24 +2866,94 @@ export interface components {
             /** Peak Period */
             peak_period: number;
         };
+        /** NewsBucket */
+        NewsBucket: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Stories */
+            stories: number;
+        };
+        /** NewsCountryCount */
+        NewsCountryCount: {
+            /**
+             * Code
+             * @description ISO 3166-1 alpha-2
+             */
+            code: string;
+            /** Name */
+            name: string | null;
+            /** Stories */
+            stories: number;
+        };
+        /** NewsPageInfo */
+        NewsPageInfo: {
+            /** Limit */
+            limit: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /**
-         * NewsPage
-         * @description Events reported by news and news-aggregator sources, each linking to its report.
+         * NewsSourceOut
+         * @description Who supplied the headlines, and on what terms. Show `attribution` with them.
          */
-        NewsPage: {
-            /** Items */
-            items: components["schemas"]["EventSummary"][];
+        NewsSourceOut: {
+            /** Attribution */
+            attribution: string;
+            /** Homepage Url */
+            homepage_url: string | null;
+            /** License */
+            license: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Terms Url */
+            terms_url: string | null;
+        };
+        /**
+         * NewsStats
+         * @description Counts over stored headlines: how much was written, not how much happened.
+         */
+        NewsStats: {
+            /** Articles */
+            articles: number;
+            /** Bucket Seconds */
+            bucket_seconds: number;
             /**
-             * Note
-             * @description What these items are and are not
+             * Buckets
+             * @description By the time GDELT read them, empty ones too
              */
-            note: string;
-            page: components["schemas"]["PageInfo"];
+            buckets: components["schemas"]["NewsBucket"][];
             /**
-             * Sources
-             * @description News and aggregator sources searched; show their attribution
+             * Countries
+             * @description Most mentioned first, at most 10
              */
-            sources: components["schemas"]["SourceOut"][];
+            countries: components["schemas"]["NewsCountryCount"][];
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Latest Seen At
+             * @description The newest stored headline of any topic, or null if none is stored
+             */
+            latest_seen_at: string | null;
+            /** Outlets */
+            outlets: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * Stories
+             * @description Different headlines
+             */
+            stories: number;
         };
         /** OriginOut */
         OriginOut: {
@@ -3931,6 +4071,47 @@ export interface components {
              */
             start: string;
         };
+        /**
+         * StoryOut
+         * @description A headline and the number of stored articles that carry it. WorldNexus has not
+         *     checked what it says; the article is at `url`, on the outlet's own site.
+         */
+        StoryOut: {
+            /**
+             * Article Count
+             * @description Stored articles with this headline (syndicated copies included)
+             */
+            article_count: number;
+            /**
+             * Countries
+             * @description Countries the article mentions
+             */
+            countries: components["schemas"]["CountryMention"][];
+            /** Id */
+            id: string;
+            /**
+             * Outlet
+             * @description The outlet's web domain
+             */
+            outlet: string;
+            /**
+             * Published At
+             * @description When the page says it was published; null if it does not say
+             */
+            published_at: string | null;
+            /**
+             * Seen At
+             * Format: date-time
+             * @description When GDELT read the article
+             */
+            seen_at: string;
+            /** Title */
+            title: string;
+            /** Topics */
+            topics: components["schemas"]["ArticleTopic"][];
+            /** Url */
+            url: string;
+        };
         /** TimelineBucket */
         TimelineBucket: {
             /**
@@ -3973,6 +4154,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * Topic
+         * @enum {string}
+         */
+        Topic: "geopolitics" | "finance" | "cyber" | "climate" | "maritime" | "infrastructure" | "technology";
         /**
          * TranslationOut
          * @description A machine translation of a record's text (ADR-0039). Never evidence itself.
@@ -4153,6 +4339,43 @@ export interface components {
              * @description ok when every queue has a fresh heartbeat, else degraded
              */
             status: string;
+        };
+        /** ApiResponse[NewsPage] */
+        worldnexus__api__responses__ApiResponse_NewsPage___1: {
+            data: components["schemas"]["worldnexus__modules__events__feed_schemas__NewsPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[NewsPage] */
+        worldnexus__api__responses__ApiResponse_NewsPage___2: {
+            data: components["schemas"]["worldnexus__modules__news__schemas__NewsPage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /**
+         * NewsPage
+         * @description Events reported by news and news-aggregator sources, each linking to its report.
+         */
+        worldnexus__modules__events__feed_schemas__NewsPage: {
+            /** Items */
+            items: components["schemas"]["EventSummary"][];
+            /**
+             * Note
+             * @description What these items are and are not
+             */
+            note: string;
+            page: components["schemas"]["PageInfo"];
+            /**
+             * Sources
+             * @description News and aggregator sources searched; show their attribution
+             */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** NewsPage */
+        worldnexus__modules__news__schemas__NewsPage: {
+            /** Items */
+            items: components["schemas"]["StoryOut"][];
+            page: components["schemas"]["NewsPageInfo"];
+            /** Sources */
+            sources: components["schemas"]["NewsSourceOut"][];
         };
     };
     responses: never;
@@ -5278,6 +5501,96 @@ export interface operations {
             };
         };
     };
+    list_news_api_v1_headlines_get: {
+        parameters: {
+            query?: {
+                /** @description Only headlines listed under this topic */
+                topic?: components["schemas"]["Topic"] | null;
+                /** @description ISO 3166-1 alpha-2 code the article mentions */
+                country?: string | null;
+                /** @description Words in the headline */
+                q?: string | null;
+                /** @description Read by the source at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Read by the source before */
+                end?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["worldnexus__api__responses__ApiResponse_NewsPage___2"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    news_stats_api_v1_headlines_stats_get: {
+        parameters: {
+            query?: {
+                /** @description Only headlines listed under this topic */
+                topic?: components["schemas"]["Topic"] | null;
+                /** @description ISO 3166-1 alpha-2 code the article mentions */
+                country?: string | null;
+                /** @description Words in the headline */
+                q?: string | null;
+                /** @description Read by the source at or after (ISO 8601 with offset) */
+                start?: string | null;
+                /** @description Read by the source before */
+                end?: string | null;
+            };
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_NewsStats_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -5386,7 +5699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiResponse_NewsPage_"];
+                    "application/json": components["schemas"]["worldnexus__api__responses__ApiResponse_NewsPage___1"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */

@@ -50,6 +50,8 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
 | `GET /earthquakes` | Earthquake events with magnitude, depth, review status and alerts |
 | `GET /weather` | Weather events with daily values; Open-Meteo items are forecasts |
 | `GET /news` | Events reported by news and news-aggregator sources, linking to each report |
+| `GET /headlines` | News headlines by topic, country and words, newest first, each linking to its outlet and saying why it is listed (unchecked, not events) |
+| `GET /headlines/stats` | Headlines, outlets, countries mentioned most and headlines over time |
 | `GET /countries` | ISO 3166-1 countries |
 | `GET /countries/{code}` | One country (alpha-2 or alpha-3) |
 | `GET /countries/{code}/profile` | A country's intelligence profile from stored events |

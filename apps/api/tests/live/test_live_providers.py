@@ -24,8 +24,9 @@ import pytest
 
 from worldnexus.core.settings import Settings
 from worldnexus.modules.events import event_providers
-from worldnexus.modules.events.ingestion import EventProvider
+from worldnexus.modules.news import news_providers
 from worldnexus.modules.sources import (
+    BaseProvider,
     FetchWindow,
     InMemoryHealthStore,
     InMemoryRateLimitBackend,
@@ -113,9 +114,11 @@ def _record(slug: str, transport: RecordingTransport, captured_at: datetime) -> 
     return folder
 
 
-@pytest.mark.parametrize("provider", event_providers(), ids=lambda p: p.metadata.slug)
+@pytest.mark.parametrize(
+    "provider", [*event_providers(), *news_providers()], ids=lambda p: p.metadata.slug
+)
 async def test_provider_answers_and_parses(
-    provider: EventProvider,
+    provider: type[BaseProvider[Any]],
     offline_settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
     request: pytest.FixtureRequest,
@@ -138,7 +141,9 @@ async def test_provider_answers_and_parses(
     async with instance:
         result = await instance.collect(FetchWindow())
 
-    if request.config.getoption("--record-fixtures"):
+    # These two answer with megabytes; their fixture folders hold reviewed excerpts.
+    too_large = {"cisa-kev", "gdelt-articles"}
+    if request.config.getoption("--record-fixtures") and metadata.slug not in too_large:
         _record(metadata.slug, transport, captured_at)
     # The real response parsed. Empty is allowed (nothing happened); nothing is invented.
     assert result.rejected == [], [r.issues for r in result.rejected][:5]

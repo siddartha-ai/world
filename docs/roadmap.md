@@ -115,7 +115,8 @@ recorded real responses; e2e test covers "open globe → select event → see so
 ## Phase 3: News and geospatial context
 
 - `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), loaded with ISO 3166-1 and used for country normalization (ADR-0021).*
-- `news` module: articles, publishers, article ↔ event linking
+- `news` module: articles, publishers, article ↔ event linking. *Headlines by topic from GDELT's Global Knowledge Graph exist, pulled forward at the project owner's request ([ADR-0043](decisions/0043-news-headlines-and-domain-pages.md)); linking them to events remains.*
+- ✅ The seven domain pages (Geopolitics, Finance, Cyber, Climate & Disasters, Maritime & Trade, Infrastructure, Technology) in a first version: headlines, event feeds and source status ([domains.md](frontend/domains.md)). Their dedicated data arrives with the phases below
 - Candidate sources to evaluate: GDELT DOC article API (the GDELT Event Database already feeds events, ADR-0020), publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
 - Globe layers: country boundaries, choropleth by event density
 - Server-side clustering approach decided by measurement (ADR)
@@ -151,7 +152,8 @@ no source used in breach of its terms.
 ## Phase 6: Cybersecurity intelligence
 
 - `cyber` module: vulnerabilities (CVE), advisories, known-exploited flags
-- Candidate sources: NVD, CISA Known Exploited Vulnerabilities catalog, vendor advisories
+- ✅ CISA Known Exploited Vulnerabilities catalog as events ([cisa-kev](data-sources/cisa-kev.md), ADR-0043)
+- Candidate sources: NVD, vendor advisories
 - Cyber incidents with geographic attribution shown on the globe only when the source provides a location (never inferred without labelling precision)
 
 **Exit criteria:** vulnerabilities and advisories searchable with source links;

@@ -84,13 +84,15 @@ the API, PostGIS and Redis, on a database seeded from recorded real data:
 | 9 | Navigate to country intelligence | `9. navigates to country intelligence` (sidebar, period, profile) |
 | 10 | Use the mobile companion on a phone | `10. uses the mobile companion on a phone` in `e2e/tests/mobile.spec.ts` (Pixel 7 emulation, touch): feed, event details and back, the SVG globe with no canvas and a cluster's events, search to a country profile, watch it, Saved and Alerts, device notifications through the `/m/` worker, the desktop view |
 | 11 | Set up the desktop app | `11. sets up the desktop app and reads from the server` in `apps/desktop/tests/e2e/desktop.spec.ts` (Electron, run separately with `pnpm test:e2e`): first-run settings on `worldnexus://app`, no Node.js in the renderer, https rule for remote servers, connection check, an API key added by the main process (a key the server does not know gets a 401) and never present in the page, notification setting, overview and a country profile read through the shell, navigation away blocked, settings kept across a restart |
+| 12 | Read the headlines of a domain page | `12. reads the headlines of a domain page` (Infrastructure, then Finance from the sidebar; the word each headline is listed for) |
 
 **Test data.** `make e2e` drops and recreates a separate `<POSTGRES_DB>_e2e`
 database (never the development one), migrates it and runs
 `python -m tests.e2e_seed`: the recorded GDELT 2.0 export in
 `apps/api/tests/fixtures/gdelt-events` (real rows captured 2026-12-18) goes
 through the real connector, ingestion, enrichment and the intelligence pipeline,
-rule-only. A second api and web (`api-e2e`, `web-e2e`, compose profile `e2e`)
+rule-only. The headlines of the same quarter hour come from a recorded excerpt in
+`apps/api/tests/fixtures/gdelt-articles`. A second api and web (`api-e2e`, `web-e2e`, compose profile `e2e`)
 serve that database, and Playwright runs in Microsoft's Playwright image.
 
 **Time.** The recording is from 2026-12-18, so the browser clock starts at the

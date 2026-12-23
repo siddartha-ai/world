@@ -11,6 +11,8 @@ Integrated sources (all disabled until `PROVIDER_<SLUG>_ENABLED=true`):
 | GDELT 2.0 Event Database | `gdelt-events` | [gdelt-events.md](gdelt-events.md) | protest, conflict and sanctions events coded from news |
 | USGS real-time earthquake feeds | `usgs-earthquakes` | [usgs-earthquakes.md](usgs-earthquakes.md) | earthquakes |
 | Open-Meteo forecast API | `open-meteo` | [open-meteo.md](open-meteo.md) | heavy precipitation and hail-storm forecasts for configured places |
+| CISA Known Exploited Vulnerabilities | `cisa-kev` | [cisa-kev.md](cisa-kev.md) | vulnerabilities known to be exploited |
+| GDELT news headlines (Global Knowledge Graph) | `gdelt-articles` | [gdelt-articles.md](gdelt-articles.md) | headlines on the domain pages (not events, [ADR-0043](../decisions/0043-news-headlines-and-domain-pages.md)) |
 
 Reference data (no connector, read offline):
 
