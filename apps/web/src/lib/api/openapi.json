@@ -2672,6 +2672,17 @@
       },
       "Earthquake": {
         "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsArticleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
@@ -2724,6 +2735,12 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "occurred_on_day_only": {
+            "default": false,
+            "description": "True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened",
+            "title": "Occurred On Day Only",
+            "type": "boolean"
           },
           "occurred_until": {
             "anyOf": [
@@ -3041,6 +3058,17 @@
       "EventDetail": {
         "description": "One event with everything stored about it.",
         "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsArticleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline"
+          },
           "article_videos": {
             "description": "Videos embedded in the news article the event was coded from, as listed by the source (GDELT); usually empty. Not confirmed to show the event",
             "items": {
@@ -3132,6 +3160,12 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "occurred_on_day_only": {
+            "default": false,
+            "description": "True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened",
+            "title": "Occurred On Day Only",
+            "type": "boolean"
           },
           "occurred_until": {
             "anyOf": [
@@ -3509,6 +3543,17 @@
       "EventSummary": {
         "description": "An event as listed: enough to show, filter and link to it.",
         "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsArticleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
@@ -3558,6 +3603,12 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "occurred_on_day_only": {
+            "default": false,
+            "description": "True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened",
+            "title": "Occurred On Day Only",
+            "type": "boolean"
           },
           "occurred_until": {
             "anyOf": [
@@ -4918,6 +4969,34 @@
           "mean"
         ],
         "title": "MetricSummary",
+        "type": "object"
+      },
+      "NewsArticleOut": {
+        "description": "The news article the source coded the event from; `source_url` links to it. The\npublisher's words, not WorldNexus's: the event's `title` is the source's own coding\nof the article and can be wrong about it.",
+        "properties": {
+          "headline": {
+            "description": "The article's title as the publisher wrote it",
+            "title": "Headline",
+            "type": "string"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The site it was published on, e.g. 'voanews.com'",
+            "title": "Publisher"
+          }
+        },
+        "required": [
+          "headline",
+          "publisher"
+        ],
+        "title": "NewsArticleOut",
         "type": "object"
       },
       "NewsBucket": {
@@ -8099,6 +8178,17 @@
       },
       "WeatherEvent": {
         "properties": {
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsArticleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline"
+          },
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
@@ -8148,6 +8238,12 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "occurred_on_day_only": {
+            "default": false,
+            "description": "True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened",
+            "title": "Occurred On Day Only",
+            "type": "boolean"
           },
           "occurred_until": {
             "anyOf": [

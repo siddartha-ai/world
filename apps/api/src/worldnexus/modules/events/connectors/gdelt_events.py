@@ -13,13 +13,15 @@ whose payload is the row as published with the codebook's column names.
 GDELT often codes one real-world event several times from different articles;
 those rows have different ids and are not merged here.
 
-For the rows kept, the matching Global Knowledge Graph file is read for the
-videos embedded in their source articles (``VIDEO_LINKS``). That file is
-optional: without it the events are the same, only without video links.
+For the rows kept, the matching Global Knowledge Graph file is read for their
+source article's headline and publisher (``HEADLINES``) and the videos embedded
+in it (``VIDEO_LINKS``). That file is optional: without it the events are the
+same, only without those details.
 """
 
 import csv
 import hashlib
+import html
 import io
 import re
 import zipfile
@@ -31,6 +33,12 @@ from typing import Any, Final
 import pycountry
 from pydantic import BaseModel, ConfigDict, Field
 
+from worldnexus.modules.events.articles import (
+    HEADLINE_ATTRIBUTE,
+    MAX_HEADLINE_LENGTH,
+    MAX_PUBLISHER_LENGTH,
+    PUBLISHER_ATTRIBUTE,
+)
 from worldnexus.modules.events.connectors._common import http_url_or_none, origin, record_key
 from worldnexus.modules.events.schemas import CanonicalEvent
 from worldnexus.modules.events.videos import MAX_VIDEOS, VIDEO_LINKS_ATTRIBUTE, video_urls
@@ -93,12 +101,17 @@ _TRANSLATION_INFO: Final = re.compile(
     r"^srclc:(?P<lang>[a-z]{3});eng:(?P<engine>[A-Za-z0-9 .-]{1,40})$"
 )
 
-# GDELT 2.0 Global Knowledge Graph (codebook 2.1): only the article's address and the
-# videos found in it are read. GDELT separates the videos with semicolons.
+# GDELT 2.0 Global Knowledge Graph (codebook 2.1): only the article's address, site,
+# title and videos are read. GDELT separates the videos with semicolons.
 GKG_COLUMN_COUNT: Final = 27
+GKG_PUBLISHER_COLUMN: Final = 3  # V2SOURCECOMMONNAME, e.g. "voanews.com"
 GKG_DOCUMENT_COLUMN: Final = 4  # V2DOCUMENTIDENTIFIER
 GKG_VIDEOS_COLUMN: Final = 21  # V2SOCIALVIDEOEMBEDS
+GKG_EXTRAS_COLUMN: Final = 26  # V2EXTRASXML
 VIDEOS_FIELD: Final = "V2SOCIALVIDEOEMBEDS"
+TITLE_FIELD: Final = "PAGE_TITLE"  # the tag inside V2EXTRASXML
+PUBLISHER_FIELD: Final = "V2SOURCECOMMONNAME"
+_PAGE_TITLE: Final = re.compile(r"<PAGE_TITLE>(.*?)</PAGE_TITLE>")
 # A video on more articles than this in one 15-minute file is a site-wide player
 # (some sites put the same videos on every page), not part of the article.
 MAX_ARTICLES_PER_VIDEO: Final = 2
@@ -179,6 +192,15 @@ CAMEO_CATEGORIES: Final[dict[str, tuple[str | None, str]]] = {
     "20": ("armed-conflict", "Use of unconventional mass violence"),
 }
 
+# CAMEO root -> how the description names it in plain words.
+_PLAIN_LABELS: Final = {
+    "14": "protest",
+    "16": "an embargo, boycott or sanctions",
+    "18": "assault",
+    "19": "fighting",
+    "20": "mass violence",
+}
+
 # ActionGeo_Type -> location precision. 1 (country only) is not ingested:
 # a country-precision point needs a country code from geo_country.
 _GEO_PRECISION: Final = {"2": "region", "3": "city", "4": "city", "5": "region"}
@@ -199,8 +221,10 @@ class GdeltEventsSettings(ProviderSettings):
     # PROVIDER_GDELT_EVENTS_TRANSLINGUAL: also read GDELT Translingual, events
     # coded from news in 65 languages that GDELT machine-translated (ADR-0039).
     translingual: bool = False
-    # PROVIDER_GDELT_EVENTS_VIDEO_LINKS: also read the Global Knowledge Graph file
-    # (3 to 6 MB every 15 minutes) for videos embedded in the source articles.
+    # PROVIDER_GDELT_EVENTS_HEADLINES and _VIDEO_LINKS: also read the Global Knowledge
+    # Graph file (3 to 6 MB every 15 minutes, read once for both) for the source
+    # articles' headlines and publishers, and for the videos embedded in them.
+    headlines: bool = True
     video_links: bool = True
 
 
@@ -251,6 +275,23 @@ class _Row(BaseModel):
     MentionDocTranslationInfo: str = Field(default="", max_length=100)
     # Present when the source article embeds videos: their addresses, as GDELT lists them.
     V2SOCIALVIDEOEMBEDS: str = Field(default="", max_length=MAX_FIELD_LENGTH)
+    # Present when GDELT lists the source article: its title and the site it is on.
+    PAGE_TITLE: str = Field(default="", max_length=MAX_FIELD_LENGTH)
+    V2SOURCECOMMONNAME: str = Field(default="", max_length=MAX_FIELD_LENGTH)
+
+
+def _headline(page_title: str) -> str | None:
+    """The article's title as text, or None. One word ("Deadline") names a site, not a story."""
+    text = " ".join(html.unescape(page_title).split())
+    if " " not in text:
+        return None
+    if len(text) > MAX_HEADLINE_LENGTH:
+        text = text[: MAX_HEADLINE_LENGTH - 1].rstrip() + "…"
+    return text
+
+
+def _count(number: int, noun: str) -> str:
+    return f"{number} {noun}{'' if number == 1 else 's'}"
 
 
 def _language_name(tag: str) -> str:
@@ -315,41 +356,43 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             records.extend(translated)
             reached = max(reached, translated_from)
         self.covers_from(reached)
-        if self.settings.video_links:  # last, so it never takes request budget from events
-            records[:english] = await self._with_videos(records[:english])
+        if self.settings.headlines or self.settings.video_links:
+            # Last, so it never takes request budget from events.
+            records[:english] = await self._with_article_details(records[:english])
         return records
 
-    async def _with_videos(self, records: list[RawRecord]) -> list[RawRecord]:
-        """The records, with the videos of their source articles added to the payload.
+    async def _with_article_details(self, records: list[RawRecord]) -> list[RawRecord]:
+        """The records, with what GDELT lists about their source articles in the payload.
 
         Optional data: any failure is logged and leaves the remaining records as they are.
         """
         stamps = {record.published_at for record in records if record.published_at is not None}
-        videos: dict[str, str] = {}
+        details: dict[str, dict[str, str]] = {}
         for stamp in sorted(stamps, reverse=True):
             name = f"{stamp:%Y%m%d%H%M%S}.gkg.csv.zip"
             try:
                 content = await self._download(name, None)
                 if content is not None:
-                    videos |= self._article_videos(name, content)
+                    details |= self._article_details(name, content)
             except ProviderError as exc:
                 self.logger.warning(
-                    "gdelt video links unavailable",
+                    "gdelt article details unavailable",
                     extra={"fields": {"provider": self.slug, "file": name, "error": exc.code}},
                 )
                 break
         found: list[RawRecord] = []
         for record in records:
             payload = record.payload
-            if isinstance(payload, dict) and payload["SOURCEURL"] in videos:
-                payload = {**payload, VIDEOS_FIELD: videos[payload["SOURCEURL"]]}
+            if isinstance(payload, dict) and payload["SOURCEURL"] in details:
+                payload = {**payload, **details[payload["SOURCEURL"]]}
                 record = record.model_copy(update={"payload": payload})
             found.append(record)
         return found
 
-    def _article_videos(self, name: str, content: bytes) -> dict[str, str]:
-        """Article URL -> its embedded videos (GDELT's entries), from a GKG file."""
+    def _article_details(self, name: str, content: bytes) -> dict[str, dict[str, str]]:
+        """Article URL -> payload fields (GDELT's own values), from a GKG file."""
         text = self._unzip(name, content).decode("utf-8", errors="replace")
+        found: dict[str, dict[str, str]] = {}
         embeds: dict[str, dict[str, str]] = {}  # article -> {video page: entry}
         for line_number, line in enumerate(text.split("\n"), start=1):
             if not line:
@@ -361,12 +404,20 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
                     f"{name} line {line_number} has {len(fields)} columns, "
                     f"expected {GKG_COLUMN_COUNT}",
                 )
-            article = embeds.setdefault(fields[GKG_DOCUMENT_COLUMN], {})
+            document = fields[GKG_DOCUMENT_COLUMN]
+            title = _PAGE_TITLE.search(fields[GKG_EXTRAS_COLUMN])
+            if self.settings.headlines and title is not None and _headline(title[1]):
+                found[document] = {
+                    TITLE_FIELD: title[1][:MAX_FIELD_LENGTH],
+                    PUBLISHER_FIELD: fields[GKG_PUBLISHER_COLUMN][:MAX_FIELD_LENGTH],
+                }
+            if not self.settings.video_links:
+                continue
+            article = embeds.setdefault(document, {})
             for entry in fields[GKG_VIDEOS_COLUMN].split(";"):
                 for url in video_urls([entry]):
                     article.setdefault(url, entry)
         articles_per_video = Counter(url for article in embeds.values() for url in article)
-        found: dict[str, str] = {}
         for document, article in embeds.items():
             kept = [
                 entry
@@ -374,7 +425,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
                 if articles_per_video[url] <= MAX_ARTICLES_PER_VIDEO
             ]
             if kept:
-                found[document] = ";".join(kept[:MAX_VIDEOS])
+                found.setdefault(document, {})[VIDEOS_FIELD] = ";".join(kept[:MAX_VIDEOS])
         return found
 
     async def _fetch_stream(
@@ -563,19 +614,26 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             )
         except ValueError as exc:
             raise NormalizationError(self.slug, "SQLDATE is not a calendar date") from exc
-        actors = [name for name in (row.Actor1Name, row.Actor2Name) if name]
+        actors = list(
+            dict.fromkeys(name.title() for name in (row.Actor1Name, row.Actor2Name) if name)
+        )
+        headline = _headline(row.PAGE_TITLE)
+        publisher = row.V2SOURCECOMMONNAME.strip()[:MAX_PUBLISHER_LENGTH] or None
         translated = source_language(row.MentionDocTranslationInfo)
         now = self.now()
         url = http_url_or_none(row.SOURCEURL)
         description = (
-            f"Machine-coded by the GDELT Project from news coverage: CAMEO event "
-            f"{row.EventCode} ({label}) in {place}"
-            + (f", actors: {' / '.join(actors)}" if actors else "")
-            + f". Seen in {row.NumArticles} article(s) from {row.NumSources} source(s)."
-            " The date is the day of the event as coded by GDELT."
+            "The GDELT Project, which reads world news automatically, filed a news report"
+            + (f" headlined “{headline}”" if headline else "")
+            + (f" ({publisher})" if headline and publisher else "")
+            + f" under {_PLAIN_LABELS[row.EventRootCode]} in {place}."
+            + (f" Who it involves, as GDELT read it: {' and '.join(actors)}." if actors else "")
+            + f" Found in {_count(row.NumArticles, 'article')}"
+            f" from {_count(row.NumSources, 'source')}."
+            " Automatic filing can be wrong about the kind of event, the place or the day."
             + (
-                f" Coded from a {_language_name(translated[0])}-language article that GDELT"
-                f" machine-translated ({translated[1]}); the article itself is not translated here."
+                f" The article is in {_language_name(translated[0])}; GDELT machine-translated it"
+                f" ({translated[1]}) before filing it; the article itself is not translated here."
                 if translated
                 else ""
             )
@@ -603,6 +661,8 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
             # Translingual records: the source article's language and GDELT's engine.
             "source_language": translated[0] if translated else None,
             "source_translation": f"GDELT {translated[1]}" if translated else None,
+            HEADLINE_ATTRIBUTE: headline,
+            PUBLISHER_ATTRIBUTE: publisher if headline else None,
             VIDEO_LINKS_ATTRIBUTE: video_urls(row.V2SOCIALVIDEOEMBEDS.split(";")) or None,
         }
         return CanonicalEvent.model_validate(
@@ -626,7 +686,8 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
                     {
                         "kind": "web_page",
                         "uri": str(url),
-                        "title": "News article GDELT coded this event from",
+                        "title": headline or "News article GDELT coded this event from",
+                        "publisher": publisher,
                         "from_record": record_key(self.slug, record.external_id),
                     }
                 ]
