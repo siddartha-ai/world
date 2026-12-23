@@ -8,15 +8,20 @@ what to do. If yours is not here, ask in
 ## Installing and starting
 
 **`make: *** Missing .env`**
-: Run `cp -n .env.example .env` and set `POSTGRES_PASSWORD` (and the same
-  password in `DATABASE_URL`).
+: Run `./setup.sh`. It creates `.env` and starts everything.
+
+**`Setup stopped: this computer already has a WorldNexus database`**
+: The folder has no `.env`, but an earlier install left its database, whose
+  password is in that install's `.env`. Copy that file here, or delete the old
+  data with the two commands the message shows and run `./setup.sh` again.
 
 **`Cannot connect to the Docker daemon`**
 : Docker is not running. Start Docker Desktop (macOS/Windows) or
   `sudo systemctl start docker` (Linux).
 
 **`port is already allocated` / `address already in use`**
-: Another program uses 5432, 6379, 8000 or 5173 (often a local PostgreSQL or
+: `setup.sh` picks free ports when it creates `.env`; this happens when a port
+  is taken later. Another program uses 5432, 6379, 8000 or 5173 (often a local PostgreSQL or
   Redis, for example from Homebrew). Set `POSTGRES_PORT` (such as 5433),
   `REDIS_PORT`, `API_PORT` or `WEB_PORT` to a free port in `.env`, update `DATABASE_URL`, `REDIS_URL` and `CORS_ALLOW_ORIGINS` to match, and run
   `make dev` again.
@@ -41,8 +46,8 @@ what to do. If yours is not here, ask in
 ## Data
 
 **The globe and lists are empty**
-: That is expected on a fresh install: every provider is off and WorldNexus
-  never shows sample data. Enable one in `.env` (for example
+: WorldNexus never shows sample data, and every provider is off unless
+  `./setup.sh` created your `.env`. Enable one in `.env` (for example
   `PROVIDER_GDELT_EVENTS_ENABLED=true`), then `make ingest SOURCE=gdelt-events`.
   Events appear within the selected time range (default: last 24 hours).
 

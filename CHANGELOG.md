@@ -10,6 +10,10 @@ note.
 
 ### Added
 
+- **One-command setup**: `./setup.sh` creates `.env` with a random database
+  password and free ports, turns on the data sources that need no key
+  (`--no-data` leaves them off), builds, migrates, starts everything and fetches
+  the first events. It never changes an existing `.env`.
 - **News headlines on events**: events coded by GDELT carry their source
   article's headline and publisher (`article` in `GET /api/v1/events` and
   `/events/{id}`, read from GDELT's Global Knowledge Graph;
