@@ -96,6 +96,32 @@ describe("EventPage", () => {
     );
   });
 
+  it("leads with the news headline, its publisher and the article", async () => {
+    setup(`/events/${ID}`, () =>
+      envelope({
+        ...detail,
+        article: { headline: "Fixture news headline", publisher: "news.example" },
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Fixture news headline" })).toBeVisible();
+    expect(screen.getByText("news.example")).toBeVisible();
+    expect(screen.getByRole("link", { name: /^Read the full article/ })).toHaveAttribute(
+      "href",
+      "https://example.org/event/1",
+    );
+    expect(screen.getByText(/Filed automatically as “Fixture quake detail”/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /^YouTube/ })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/results?search_query=Fixture+news+headline",
+    );
+  });
+
+  it("does not present a measurement as a news article", async () => {
+    setup(`/events/${ID}`);
+    await screen.findByRole("heading", { name: "Fixture quake detail" });
+    expect(screen.queryByRole("link", { name: /Read the full article/ })).toBeNull();
+  });
+
   it("says which language the source's report was in and who translated it", async () => {
     setup(`/events/${ID}`, () =>
       envelope({
