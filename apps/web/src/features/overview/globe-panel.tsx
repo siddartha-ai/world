@@ -3,6 +3,7 @@ import { SeverityBadge } from "@/components/severity";
 import { formatCoordinates } from "@/features/events";
 import { cellSizeForAltitude, GlobeView, INITIAL_ALTITUDE, type FlyTo } from "@/features/globe";
 import { formatDateTime, formatInteger, formatShortDateTime } from "@/lib/format";
+import { LiveLayerNotes, LiveLayerSwitches, useLiveLayers } from "@/features/live";
 import { useReducedMotion } from "@/lib/preferences";
 import { buildMarkers, markerIdOf, type EventPoint, type MarkerInfo } from "./markers";
 import { useGlobeColors } from "./use-globe-colors";
@@ -53,6 +54,8 @@ export function GlobePanel({
   fallback,
 }: GlobePanelProps) {
   const reducedMotion = useReducedMotion();
+  // Live layers show the present, so a replay has none.
+  const live = useLiveLayers(at === undefined);
   const now = useNow();
   const time = at ?? now;
   const { colors, colorOf } = useGlobeColors();
@@ -108,6 +111,7 @@ export function GlobePanel({
         selectedId={markerIdOf(info, selectedId)}
         colors={colors}
         time={time}
+        live={live.globe}
         reducedMotion={reducedMotion}
         onMarkerClick={onMarkerClick}
         onAltitudeChange={(altitude) => {
@@ -131,7 +135,11 @@ export function GlobePanel({
         {selected ? <li>Wide rings: selected event</li> : null}
         <li>Day and night at {formatShortDateTime(time)}</li>
         <li>Satellite imagery: NASA (not live)</li>
+        {at === undefined ? <LiveLayerNotes layers={live.list} /> : null}
       </ul>
+      {at === undefined ? (
+        <LiveLayerSwitches layers={live.list} className="absolute top-2 right-2" />
+      ) : null}
       {overlay}
     </div>
   );

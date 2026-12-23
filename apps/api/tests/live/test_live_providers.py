@@ -24,8 +24,9 @@ import pytest
 
 from worldnexus.core.settings import Settings
 from worldnexus.modules.events import event_providers
-from worldnexus.modules.events.ingestion import EventProvider
+from worldnexus.modules.live import LIVE_LAYERS
 from worldnexus.modules.sources import (
+    BaseProvider,
     FetchWindow,
     InMemoryHealthStore,
     InMemoryRateLimitBackend,
@@ -113,9 +114,15 @@ def _record(slug: str, transport: RecordingTransport, captured_at: datetime) -> 
     return folder
 
 
-@pytest.mark.parametrize("provider", event_providers(), ids=lambda p: p.metadata.slug)
+PROVIDERS: list[type[BaseProvider[Any]]] = [
+    *event_providers(),
+    *(layer.provider for layer in LIVE_LAYERS),
+]
+
+
+@pytest.mark.parametrize("provider", PROVIDERS, ids=lambda p: p.metadata.slug)
 async def test_provider_answers_and_parses(
-    provider: EventProvider,
+    provider: type[BaseProvider[Any]],
     offline_settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
     request: pytest.FixtureRequest,

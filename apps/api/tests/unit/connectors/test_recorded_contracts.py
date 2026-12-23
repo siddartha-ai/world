@@ -7,6 +7,7 @@ rejecting any. Nothing to replay means nothing is collected here.
 """
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +15,7 @@ import httpx2
 import pytest
 
 from tests.unit.connectors.conftest import FIXTURES, ConnectorHarness
-from worldnexus.modules.events import event_provider
-from worldnexus.modules.sources import FetchWindow
+from worldnexus.modules.sources import FetchWindow, get_provider_registry
 
 pytestmark = pytest.mark.anyio
 
@@ -41,7 +41,8 @@ async def test_recorded_responses_still_parse(
         headers = {"content-type": response["content_type"]} if response["content_type"] else {}
         return httpx2.Response(response["status"], headers=headers, content=body)
 
-    provider = harness.build(event_provider(note["provider"]), replay)
+    harness.now = datetime.fromisoformat(note["captured_at"])
+    provider = harness.build(get_provider_registry().get(note["provider"]), replay)
     async with provider:
         result = await provider.collect(FetchWindow())
     assert result.rejected == []

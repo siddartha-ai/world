@@ -5,17 +5,22 @@ import {
   BufferGeometry,
   Color,
   CustomBlending,
+  DataTexture,
   DoubleSide,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  LinearFilter,
   LinearSRGBColorSpace,
+  Line,
   LineSegments,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Points,
+  RedFormat,
+  RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
   TextureLoader,
@@ -30,6 +35,7 @@ import dayUrl from "./assets/earth-day.jpg";
 import nightUrl from "./assets/earth-night.jpg";
 import { direction, GLOBE_RADIUS as RADIUS } from "./geometry";
 import type { GlobeColors, GlobeMarker } from "./globe-view";
+import { trackPosition, type GlobeAurora, type GlobeTrackPoint } from "./live";
 import { subsolarPoint } from "./sun";
 
 /*
@@ -134,6 +140,45 @@ const BORDER_FRAGMENT = /* glsl */ `
   varying float vFacing;
   // Lines bunch up toward the horizon: fade them out there.
   void main() { gl_FragColor = vec4(uBorder, 0.5 * smoothstep(0.02, 0.4, vFacing)); }
+`;
+
+/** The aurora forecast, on a shell just above the ground. */
+const AURORA_FRAGMENT = /* glsl */ `
+  uniform sampler2D uAurora;
+  uniform vec3 uAuroraColor;
+  uniform vec3 uAuroraStrong;
+  varying vec3 vDir;
+  ${SUN_GLSL}
+  void main() {
+    vec3 dir = normalize(vDir);
+    // One texel per whole degree, from 0 E and 90 S.
+    vec2 degrees = vec2(atan(dir.x, dir.z), asin(clamp(dir.y, -1.0, 1.0))) * ${(1 / DEG).toFixed(6)};
+    float value = texture2D(uAurora, vec2((degrees.x + 0.5) / 360.0, (degrees.y + 90.5) / 181.0)).r * 2.55;
+    // Nobody sees an aurora in daylight: show the forecast there only faintly.
+    float alpha = smoothstep(0.02, 0.4, value) * mix(0.7, 0.2, daylight(dir));
+    gl_FragColor = vec4(mix(uAuroraColor, uAuroraStrong, smoothstep(0.35, 0.9, value)) * alpha, alpha * 0.5);
+  }
+`;
+
+/** The space station's path: solid where it has been, dashed where it is going. */
+const TRACK_VERTEX = /* glsl */ `
+  attribute float aMinutes;
+  varying float vMinutes;
+  void main() {
+    vMinutes = aMinutes;
+    gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const TRACK_FRAGMENT = /* glsl */ `
+  uniform vec3 uTrack;
+  uniform float uNow;
+  varying float vMinutes;
+  void main() {
+    bool ahead = vMinutes > uNow;
+    if (ahead && fract(vMinutes / 2.0) > 0.55) discard;
+    gl_FragColor = vec4(uTrack, ahead ? 0.8 : 0.45);
+  }
 `;
 
 const STAR_VERTEX = /* glsl */ `
@@ -340,6 +385,8 @@ export interface GlobeScene {
   /** Light the globe as the sun does at this moment (epoch milliseconds). */
   setTime(time: number): void;
   setMotion(moving: boolean): void;
+  setAurora(aurora: GlobeAurora | null): void;
+  setStation(track: readonly GlobeTrackPoint[] | null): void;
   setMarkers(markers: readonly GlobeMarker[], selectedId: string | null): void;
   dispose(): void;
 }
@@ -366,6 +413,10 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
     uGlow: color(),
     uStar: color(),
     uSelection: color(),
+    uAuroraColor: color(),
+    uAuroraStrong: color(),
+    uTrack: color(),
+    uNow: { value: 0 },
   };
   const loader = new TextureLoader();
   /** Until it loads, and if it never does, the globe is a plain sea-colored sphere. */
@@ -379,14 +430,19 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
   }
   const day = image(dayUrl, u.uDayReady);
   const night = image(nightUrl, u.uNightReady);
+  const auroraMap = new DataTexture(new Uint8Array(360 * 181), 360, 181, RedFormat);
+  auroraMap.magFilter = auroraMap.minFilter = LinearFilter;
+  auroraMap.wrapS = RepeatWrapping;
+  auroraMap.unpackAlignment = 1;
   const uniforms: Record<string, IUniform> = {
     ...u,
     uDay: { value: day },
     uNight: { value: night },
+    uAurora: { value: auroraMap },
   };
 
   const layers = new Group();
-  const owned: { dispose(): void }[] = [day, night];
+  const owned: { dispose(): void }[] = [day, night, auroraMap];
   // Orders are negative so that globe.gl's pick targets (order 0), which write depth, come last.
   function add<T extends Object3D & { geometry: BufferGeometry; material: ShaderMaterial }>(
     object: T,
@@ -455,6 +511,38 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
     -3,
   );
 
+  const aurora = add(
+    new Mesh(
+      new SphereGeometry(RADIUS * 1.015, 128, 64),
+      new ShaderMaterial({
+        uniforms,
+        vertexShader: SPHERE_VERTEX,
+        fragmentShader: AURORA_FRAGMENT,
+        ...GLOW,
+      }),
+    ),
+    -2.6,
+  );
+  const track = add(
+    new Line(
+      new BufferGeometry(),
+      new ShaderMaterial({
+        uniforms,
+        vertexShader: TRACK_VERTEX,
+        fragmentShader: TRACK_FRAGMENT,
+        transparent: true,
+        depthWrite: false,
+      }),
+    ),
+    -2.5,
+  );
+  aurora.visible = false;
+  track.visible = false;
+  let trackStart = 0;
+  track.onBeforeRender = () => {
+    u.uNow.value = (Date.now() - trackStart) / 60_000;
+  };
+
   const quad = new PlaneGeometry(1, 1);
   const ground = add(
     new Mesh(
@@ -504,6 +592,9 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
       set(u.uGlow, colors.atmosphere);
       set(u.uStar, colors.star);
       set(u.uSelection, colors.selection);
+      set(u.uAuroraColor, colors.aurora);
+      set(u.uAuroraStrong, colors.auroraStrong);
+      set(u.uTrack, colors.track);
     },
     setTime(time) {
       const sun = subsolarPoint(time);
@@ -511,6 +602,27 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
     },
     setMotion(moving) {
       u.uMotion.value = moving ? 1 : 0;
+    },
+    setAurora(next) {
+      aurora.visible = next !== null;
+      if (!next) return;
+      (auroraMap.image.data as Uint8Array).set(next.values);
+      auroraMap.needsUpdate = true;
+    },
+    setStation(points) {
+      track.visible = points !== null && points.length > 1;
+      if (!points || !track.visible) return;
+      trackStart = Date.parse(points[0]?.at ?? "");
+      const positions = new Float32Array(points.length * 3);
+      const minutes = new Float32Array(points.length);
+      points.forEach((point, i) => {
+        trackPosition(point).toArray(positions, i * 3);
+        minutes[i] = (Date.parse(point.at) - trackStart) / 60_000;
+      });
+      track.geometry.dispose();
+      track.geometry = new BufferGeometry();
+      track.geometry.setAttribute("position", new BufferAttribute(positions, 3));
+      track.geometry.setAttribute("aMinutes", new BufferAttribute(minutes, 1));
     },
     setMarkers(markers, selectedId) {
       const now = performance.now() - started;
@@ -544,6 +656,7 @@ export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOpt
     },
     dispose() {
       for (const item of owned) item.dispose();
+      track.geometry.dispose();
       ground.geometry.dispose();
       beams.geometry.dispose();
       quad.dispose();
