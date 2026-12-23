@@ -25,6 +25,7 @@ export function event(index = 1): Event {
     subcategory: { slug: "earthquake", name: "Earthquake" },
     status: "active",
     occurred_at: "2026-12-01T00:00:00Z",
+    occurred_on_day_only: false,
     occurred_until: null,
     published_at: null,
     last_updated_at: "2026-12-01T00:05:00Z",

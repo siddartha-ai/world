@@ -52,10 +52,14 @@ test("3 and 4. selects a globe marker and opens the event details", async ({ pag
   // The details shown are those the API holds for the clicked marker's event.
   const stored = await page.request.get(`/api/v1/events/${eventId}`);
   expect(stored.ok()).toBe(true);
-  const { data } = (await stored.json()) as { data: { title: string } };
+  const { data } = (await stored.json()) as {
+    data: { title: string; article: { headline: string } | null };
+  };
   const details = page.getByRole("dialog", { name: /Event details/ });
   await expect(details).toBeVisible();
-  await expect(details.getByRole("heading", { name: data.title })).toBeVisible();
+  await expect(
+    details.getByRole("heading", { name: data.article?.headline ?? data.title }),
+  ).toBeVisible();
   await expect(details.getByText(/^Source records \(\d+\)$/)).toBeVisible();
   await expect(details.getByText(GDELT).first()).toBeVisible();
 });
@@ -96,10 +100,15 @@ test("6. searches for an event", async ({ page }) => {
   }
   await rows
     .first()
-    .getByRole("link", { name: /Fight in Kyiv/ })
+    .getByRole("link", { name: /^Ukraine again strikes Crimean Bridge/ })
     .click();
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
-  await expect(page.getByRole("heading", { name: /^Fight in Kyiv/ })).toBeVisible();
+  // The article's headline leads; the source's own coding is shown as such.
+  await expect(
+    page.getByRole("heading", { name: /^Ukraine again strikes Crimean Bridge/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/Filed automatically as “Fight in Kyiv/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Read the full article/ })).toBeVisible();
   await expect(page.getByText(/^Source records \(\d+\)$/)).toBeVisible();
   // Every event offers video searches, worded as unchecked.
   await expect(page.getByRole("link", { name: /^Google Videos/ })).toBeVisible();

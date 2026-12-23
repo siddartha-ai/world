@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SeverityBadge } from "@/components/severity";
-import { categoryDotClass, type EventSummary } from "@/features/events";
+import { categoryDotClass, eventHeadline, type EventSummary } from "@/features/events";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +88,7 @@ export function EventCard({ event, now }: { event: EventSummary; now?: Date }) {
           <SeverityBadge level={event.severity.level} className="ml-auto" />
         </span>
         <span className="line-clamp-3 text-base leading-snug font-medium break-words text-foreground">
-          {event.title}
+          {eventHeadline(event)}
         </span>
         {place ? <span className="truncate text-sm text-foreground-muted">{place}</span> : null}
       </Link>
