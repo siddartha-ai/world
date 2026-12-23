@@ -10,6 +10,8 @@ Decision record: [ADR-0029](../decisions/0029-globe-rendering-and-events-read-ap
 | `features/globe/globe-view.tsx` | `GlobeView`: the only component that touches globe.gl, which runs the camera, the render loop and marker picking. Takes plain `GlobeMarker`s, theme colors, the `time` to light the globe for and `reducedMotion`; reports `onMarkerClick`, `onMarkerHover`, `onAltitudeChange`. Accepts a `flyTo` target. |
 | `features/globe/globe-scene.ts` | `createGlobeScene`: everything that is drawn, as our own Three.js layers and shaders. |
 | `features/globe/label-layer.ts` | Country and city names on a 2D canvas over the globe, redrawn with each frame. |
+| `features/globe/live.ts` | What the live layers look like to the globe, and where the space station is at a moment. Pure, unit-tested. |
+| `features/live/` | The live layers' data, their switches and their lines in the key. |
 | `features/globe/callout.ts` | `placeCallout`: where the selected event's card goes. Pure, unit-tested. |
 | `features/globe/geometry.ts` | Places to scene directions and screen positions. |
 | `features/globe/sun.ts` | `subsolarPoint`: where the sun is overhead at a moment. Pure, unit-tested. |
@@ -33,6 +35,9 @@ other pages (dashboard, replay) with different data.
 | Beam height | Severity. |
 | Ripples | The event happened in the hour before the time shown, or is severe or extreme. Forecasts of future events do not ripple. |
 | Three wide rose rings, a line and a card | The selected event, or the cluster it is in. The globe flies to it, and the card names its category, severity and time. |
+| Green to orange light around the poles | NOAA's aurora forecast for the time in the key: brighter means more likely. Fainter in daylight, where nobody could see it. |
+| Small station and its line | The space station where it is now, at its true height, on NASA's predicted path: solid behind it, dashed ahead. |
+| Line under a city's name | The temperature and conditions there, from Open-Meteo's weather models. |
 | Stars, atmosphere | Decoration. The stars are a fixed random pattern, not a star catalogue. |
 
 A key in the corner of the globe explains height, ripples, rings and the time
@@ -56,6 +61,15 @@ The shaders write token values to the screen unchanged.
   suspect, are not drawn. The list view and the detail drawer show the rest.
 - Refetched every 60 s; the previous answer stays on screen while a new one
   loads.
+
+### Live layers
+
+The aurora, the space station and city weather are the current state of the
+world, not events ([ADR-0043](../decisions/0043-live-layers.md)). They come from
+`GET /api/v1/live/*`. Three switches turn them on and off; the choice is kept in
+the browser, and a layer that is off is not fetched. The key names each source
+and the time of its data. When a source is not enabled or has nothing recent,
+the key says so and nothing is drawn. Historical Replay has no live layers.
 
 ## Performance decisions
 

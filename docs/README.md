@@ -12,6 +12,7 @@ flowchart LR
         gdelt["GDELT 2.0 events"]
         usgs["USGS earthquakes"]
         meteo["Open-Meteo forecasts"]
+        live["Live layers: NOAA aurora,<br/>NASA station path, city weather"]
     end
 
     subgraph backend["WorldNexus backend (one Python package)"]
