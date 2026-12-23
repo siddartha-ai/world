@@ -12,6 +12,10 @@ License 1.1 (http://scripts.sil.org/OFL), via the Fontsource packages:
 - JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors
   (https://github.com/JetBrains/JetBrainsMono)
 
-The web app's globe draws country outlines from Natural Earth
-(https://www.naturalearthdata.com/, public domain), packaged as TopoJSON by
+The web app's globe is drawn from NASA imagery (Blue Marble and Earth at night,
+courtesy of NASA Earth Observatory), as packaged by three-globe
+(https://github.com/vasturiano/three-globe, MIT license).
+
+The globe's outlines and the names of countries and cities come from Natural Earth
+(https://www.naturalearthdata.com/, public domain), the outlines packaged as TopoJSON by
 world-atlas (https://github.com/topojson/world-atlas, ISC license).

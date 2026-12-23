@@ -60,6 +60,12 @@ exposed it to the browser.
   render loop and picking; `globe-scene.ts` draws the sphere with real day and
   night, dotted land, borders, atmosphere and glowing markers with its own
   shaders. No new dependency. See [globe.md](../frontend/globe.md).
+- **Satellite imagery and names** (amended 2026-12-23): the sphere shows NASA's
+  day and night images instead of dotted land, with Natural Earth 1:50m
+  outlines and names of countries and cities. This reverses the choice against
+  photo textures below: users asked for a globe that looks like the Earth. The
+  2.2 MB of images are bundled and load only with the globe; there are still no
+  third-party runtime requests and no new dependency.
 - **Client-side clustering by zoom.** Markers are grouped into a latitude
   aware grid whose cell size follows the camera altitude (8°, 4°, 2°, 1°,
   then none). The API caps the globe at 5,000 points (10,000 maximum) and
@@ -92,7 +98,7 @@ exposed it to the browser.
   picking, transitions and layers that globe.gl already does. Revisit if
   globe.gl becomes the bottleneck (ADR-0007).
 - **CesiumJS / deck.gl GlobeView:** heavier, aimed at terrain or 2D maps.
-- **Earth photo textures (NASA Blue Marble):** public domain, but several MB
+- **Earth photo textures (NASA Blue Marble)** (rejected 2026-12-18, adopted 2026-12-23): public domain, but several MB
   per load and not theme-aware. Outline polygons read better for an
   intelligence view.
 - **Server-side clustering now:** more moving parts for volumes the client

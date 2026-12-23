@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { PerspectiveCamera, type Camera } from "three";
 import type { GlobeScene } from "./globe-scene";
 import { GlobeView, INITIAL_ALTITUDE, type GlobeColors, type GlobeMarker } from "./globe-view";
 
@@ -83,7 +84,13 @@ const scene = vi.hoisted(() => ({
   setMarkers: vi.fn<GlobeScene["setMarkers"]>(),
   dispose: vi.fn<GlobeScene["dispose"]>(),
 }));
-vi.mock("./globe-scene", () => ({ createGlobeScene: () => scene }));
+const frame = vi.hoisted(() => ({ draw: undefined as ((camera: Camera) => void) | undefined }));
+vi.mock("./globe-scene", () => ({
+  createGlobeScene: (options: { onFrame: (camera: Camera) => void }) => {
+    frame.draw = options.onFrame;
+    return scene;
+  },
+}));
 vi.mock("./webgl", () => ({ supportsWebGL: () => true }));
 
 class StubObserver {
@@ -107,16 +114,13 @@ const NOON = Date.parse("2026-01-01T12:00:00Z");
 
 const colors: GlobeColors = {
   background: "#000",
-  ocean: "#111",
-  oceanDay: "#112",
-  land: "#222",
-  dot: "#223",
-  dotDay: "#224",
+  sea: "#111",
   border: "#333",
   atmosphere: "#444",
   star: "#555",
-  dark: true,
-  selection: "#fff",
+  selection: "#666",
+  label: "#fff",
+  labelHalo: "#000",
 };
 
 const markers: GlobeMarker[] = [
@@ -267,5 +271,27 @@ describe("GlobeView", () => {
     expect(globe.rendererObj.dispose).toHaveBeenCalled();
     expect(globe.rendererObj.forceContextLoss).toHaveBeenCalled();
     expect(globe.mount.childElementCount).toBe(0);
+  });
+
+  it("joins the callout to the selected marker while that faces the camera", async () => {
+    await renderGlobe({ selectedId: "a", callout: <p>Selected card</p> });
+    const card = screen.getByText("Selected card").parentElement;
+    const camera = new PerspectiveCamera(50, 1, 1, 1000);
+    const look = (z: number) => {
+      camera.position.set(0, 0, z);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      frame.draw?.(camera);
+    };
+    // Marker a is at 10 N 20 E; the camera is above 0 E, then behind the globe.
+    look(285);
+    expect(card?.style.visibility).toBe("visible");
+    look(-285);
+    expect(card?.style.visibility).toBe("hidden");
+  });
+
+  it("shows no callout without a selected marker", async () => {
+    await renderGlobe({ selectedId: null, callout: <p>Selected card</p> });
+    expect(screen.queryByText("Selected card")).toBeNull();
   });
 });
