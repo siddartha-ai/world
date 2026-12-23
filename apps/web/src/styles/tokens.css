@@ -92,6 +92,9 @@
   --globe-selection: #f4849a;
   --globe-label: #f4f7fb;
   --globe-label-halo: #0a0f1a;
+  --globe-aurora: #3ddc6b;
+  --globe-aurora-strong: #ffb347;
+  --globe-track: #ffe9b8;
 
   /* Elevation: only floating layers (popovers, dialogs, drawers) cast shadows. */
   --elevation-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.04);
@@ -168,6 +171,9 @@
   --globe-selection: #f4849a;
   --globe-label: #f4f7fb;
   --globe-label-halo: #0a0f1a;
+  --globe-aurora: #3ddc6b;
+  --globe-aurora-strong: #ffb347;
+  --globe-track: #ffe9b8;
 
   --elevation-overlay: 0 12px 32px -8px rgb(16 24 39 / 0.22), 0 0 0 1px rgb(16 24 39 / 0.06);
   --elevation-popover: 0 6px 16px -4px rgb(16 24 39 / 0.18);

@@ -14,7 +14,8 @@ the framework, the registry or the ingestion engine to add one.
 > ([data sources](data-sources/README.md)), all feeding canonical events through
 > the ingestion pipeline ([ADR-0020](decisions/0020-ingestion-pipeline.md)). Read
 > their code in `apps/api/src/worldnexus/modules/events/connectors/` for real
-> examples. Every new provider needs the data-source review in step 1 before
+> examples. `noaa-aurora`, `nasa-iss` and `open-meteo-current` feed the globe's
+> live layers instead of events ([ADR-0043](decisions/0043-live-layers.md)). Every new provider needs the data-source review in step 1 before
 > its code can merge (CLAUDE.md §2.7).
 
 ## Checklist
