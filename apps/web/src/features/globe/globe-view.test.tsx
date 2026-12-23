@@ -81,6 +81,8 @@ const scene = vi.hoisted(() => ({
   setColors: vi.fn<GlobeScene["setColors"]>(),
   setTime: vi.fn<GlobeScene["setTime"]>(),
   setMotion: vi.fn<GlobeScene["setMotion"]>(),
+  setAurora: vi.fn<GlobeScene["setAurora"]>(),
+  setStation: vi.fn<GlobeScene["setStation"]>(),
   setMarkers: vi.fn<GlobeScene["setMarkers"]>(),
   dispose: vi.fn<GlobeScene["dispose"]>(),
 }));
@@ -121,6 +123,9 @@ const colors: GlobeColors = {
   selection: "#666",
   label: "#fff",
   labelHalo: "#000",
+  aurora: "#0f0",
+  auroraStrong: "#fa0",
+  track: "#ffc",
 };
 
 const markers: GlobeMarker[] = [

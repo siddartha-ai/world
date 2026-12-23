@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from "three";
 import { direction, facing, GLOBE_RADIUS, toScreen } from "./geometry";
-import { createLabelLayer, mapLabels, Occupied } from "./label-layer";
+import { createLabelLayer, mapLabels, Occupied, type LabelLayer } from "./label-layer";
 
 const SIZE = 500;
 
@@ -13,12 +13,19 @@ function cameraAbove(lat: number, lon: number, altitude: number) {
 }
 
 /** Draws one still frame and returns the names on it. */
-function namesFrom(lat: number, lon: number, altitude: number): string[] {
+function namesFrom(
+  lat: number,
+  lon: number,
+  altitude: number,
+  prepare?: (layer: LabelLayer) => void,
+): string[] {
   const context = {
     clearRect: vi.fn(),
     setTransform: vi.fn(),
     beginPath: vi.fn(),
     arc: vi.fn(),
+    strokeRect: vi.fn(),
+    fillRect: vi.fn(),
     stroke: vi.fn(),
     fill: vi.fn(),
     strokeText: vi.fn(),
@@ -30,6 +37,7 @@ function namesFrom(lat: number, lon: number, altitude: number): string[] {
   const layer = createLabelLayer(canvas);
   layer?.resize(SIZE, SIZE, 1);
   layer?.setMotion(false);
+  if (layer) prepare?.(layer);
   layer?.draw(cameraAbove(lat, lon, altitude));
   return context.fillText.mock.calls.map(([text]) => text);
 }
@@ -93,5 +101,39 @@ describe("createLabelLayer", () => {
 
   it("leaves out names on the far side", () => {
     expect(namesFrom(22, 79, 1.85)).not.toContain("BRAZIL");
+  });
+});
+
+describe("live things on the label layer", () => {
+  it("writes the weather under the city it was measured for, and nowhere else", () => {
+    const weather = [
+      { lat: 48.9, lon: 2.3, text: "4°C, Fog" },
+      { lat: 10, lon: -30, text: "no city here" },
+    ];
+    const names = namesFrom(48.9, 2.3, 0.5, (layer) => {
+      layer.setWeather(weather);
+    });
+    expect(names[names.indexOf("Paris") + 1]).toBe("4°C, Fog");
+    expect(names).not.toContain("no city here");
+    const cleared = namesFrom(48.9, 2.3, 0.5, (layer) => {
+      layer.setWeather(weather);
+      layer.setWeather(null);
+    });
+    expect(cleared).toContain("Paris");
+    expect(cleared).not.toContain("4°C, Fog");
+  });
+
+  it("shows the station with its height on the near side only", () => {
+    const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+    const track = [
+      { at: at(-60_000), lat: 10, lon: 20, altitude_km: 420 },
+      { at: at(60_000), lat: 12, lon: 24, altitude_km: 420 },
+    ];
+    const from = (lat: number, lon: number) =>
+      namesFrom(lat, lon, 1.5, (layer) => {
+        layer.setStation(track);
+      });
+    expect(from(11, 22)).toContain("Space station · 420 km");
+    expect(from(-11, -158)).not.toContain("Space station · 420 km");
   });
 });

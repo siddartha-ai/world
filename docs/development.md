@@ -42,7 +42,7 @@ set there reach them. After adding a provider entry point, rebuild the image
 ### Ingesting data
 
 Every provider is **off** until you enable it in `.env`, for example
-`PROVIDER_USGS_EARTHQUAKES_ENABLED=true` (the three providers and their terms
+`PROVIDER_USGS_EARTHQUAKES_ENABLED=true` (the providers and their terms
 are listed in [data-sources](data-sources/README.md); Open-Meteo's free API is
 for non-commercial use only). Then either:
 

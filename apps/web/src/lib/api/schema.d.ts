@@ -647,6 +647,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/aurora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aurora forecast
+         * @description NOAA's latest short-range aurora forecast as a one-degree grid. `status` says
+         *     whether there is one; nothing is estimated when there is not.
+         */
+        get: operations["get_aurora_api_v1_live_aurora_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/station": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Space station path
+         * @description The International Space Station's path from 46 minutes ago to 93 minutes ahead, one
+         *     point a minute, from NASA's predicted trajectory.
+         */
+        get: operations["get_station_api_v1_live_station_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current weather in large cities
+         * @description Current temperature and conditions in large cities, from Open-Meteo's weather
+         *     models (not station measurements).
+         */
+        get: operations["get_city_weather_api_v1_live_weather_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/news": {
         parameters: {
             query?: never;
@@ -1034,9 +1097,19 @@ export interface components {
             data: components["schemas"]["Answer"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[AuroraLayer] */
+        ApiResponse_AuroraLayer_: {
+            data: components["schemas"]["AuroraLayer"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[Briefing] */
         ApiResponse_Briefing_: {
             data: components["schemas"]["Briefing"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** ApiResponse[CityWeatherLayer] */
+        ApiResponse_CityWeatherLayer_: {
+            data: components["schemas"]["CityWeatherLayer"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** ApiResponse[CountryOut] */
@@ -1179,6 +1252,11 @@ export interface components {
             data: components["schemas"]["ScenarioRun"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** ApiResponse[StationLayer] */
+        ApiResponse_StationLayer_: {
+            data: components["schemas"]["StationLayer"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** ApiResponse[WeatherPage] */
         ApiResponse_WeatherPage_: {
             data: components["schemas"]["WeatherPage"];
@@ -1263,6 +1341,45 @@ export interface components {
             text: string;
             /** Url */
             url: string | null;
+        };
+        /**
+         * AuroraForecast
+         * @description NOAA's short-range aurora forecast for the whole Earth.
+         */
+        AuroraForecast: {
+            /**
+             * Forecast At
+             * Format: date-time
+             * @description The time the forecast is for
+             */
+            forecast_at: string;
+            /**
+             * Observed At
+             * Format: date-time
+             * @description When the solar wind was measured
+             */
+            observed_at: string;
+            /**
+             * Values
+             * @description Aurora value (0 to 100) per whole degree: rows from latitude -90 to 90, each with longitudes 0 to 359 east
+             */
+            values: number[];
+        };
+        /** AuroraLayer */
+        AuroraLayer: {
+            aurora: components["schemas"]["AuroraForecast"] | null;
+            credit: components["schemas"]["LayerCredit"];
+            /**
+             * Fetched At
+             * @description Null unless `available`
+             */
+            fetched_at: string | null;
+            /**
+             * Provider
+             * @description Slug of the provider, see `/providers/{slug}`
+             */
+            provider: string;
+            status: components["schemas"]["LayerStatus"];
         };
         /**
          * AuthKind
@@ -1501,6 +1618,56 @@ export interface components {
             source_record_id: string;
             /** Source Url */
             source_url: string | null;
+        };
+        /** CitiesWeather */
+        CitiesWeather: {
+            /** Cities */
+            cities: components["schemas"]["CityWeather"][];
+        };
+        /** CityWeather */
+        CityWeather: {
+            /**
+             * Condition
+             * @description The code in words
+             */
+            condition: string;
+            /** Is Day */
+            is_day: boolean;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Name */
+            name: string;
+            /**
+             * Observed At
+             * Format: date-time
+             * @description The time these model values are for
+             */
+            observed_at: string;
+            /** Temperature C */
+            temperature_c: number;
+            /**
+             * Weather Code
+             * @description WMO weather interpretation code
+             */
+            weather_code: number;
+        };
+        /** CityWeatherLayer */
+        CityWeatherLayer: {
+            credit: components["schemas"]["LayerCredit"];
+            /**
+             * Fetched At
+             * @description Null unless `available`
+             */
+            fetched_at: string | null;
+            /**
+             * Provider
+             * @description Slug of the provider, see `/providers/{slug}`
+             */
+            provider: string;
+            status: components["schemas"]["LayerStatus"];
+            weather: components["schemas"]["CitiesWeather"] | null;
         };
         /** ClaimHistoryOut */
         ClaimHistoryOut: {
@@ -2723,6 +2890,18 @@ export interface components {
          * @enum {string}
          */
         JobStatus: "pending" | "running" | "succeeded" | "failed" | "dead" | "superseded";
+        /** LayerCredit */
+        LayerCredit: {
+            /** License */
+            license: string;
+            /**
+             * Text
+             * @description Show this wherever the layer is displayed
+             */
+            text: string;
+            /** Url */
+            url: string | null;
+        };
         /** LayerOut */
         LayerOut: {
             /** Categories */
@@ -2741,6 +2920,11 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * LayerStatus
+         * @enum {string}
+         */
+        LayerStatus: "available" | "waiting" | "disabled";
         /** Liveness */
         Liveness: {
             /** Environment */
@@ -3938,6 +4122,30 @@ export interface components {
          * @enum {string}
          */
         StageStatus: "succeeded" | "skipped" | "failed";
+        /** StationLayer */
+        StationLayer: {
+            credit: components["schemas"]["LayerCredit"];
+            /**
+             * Fetched At
+             * @description Null unless `available`
+             */
+            fetched_at: string | null;
+            /**
+             * Provider
+             * @description Slug of the provider, see `/providers/{slug}`
+             */
+            provider: string;
+            station: components["schemas"]["StationTrack"] | null;
+            status: components["schemas"]["LayerStatus"];
+        };
+        /**
+         * StationTrack
+         * @description Where the International Space Station is over a stretch of time, one point a minute.
+         */
+        StationTrack: {
+            /** Points */
+            points: components["schemas"]["TrackPoint"][];
+        };
         /** StatsTimeline */
         StatsTimeline: {
             /** Bucket Seconds */
@@ -4014,6 +4222,20 @@ export interface components {
             date: string;
             /** Total */
             total: number;
+        };
+        /** TrackPoint */
+        TrackPoint: {
+            /** Altitude Km */
+            altitude_km: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /**
          * TranslationOut
@@ -5383,6 +5605,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_Readiness_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_aurora_api_v1_live_aurora_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_AuroraLayer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_station_api_v1_live_station_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_StationLayer_"];
+                };
+            };
+            /** @description Error (RFC 9457 Problem Details) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    get_city_weather_api_v1_live_weather_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional API key (higher rate limit, usage reported per key) */
+                "x-api-key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_CityWeatherLayer_"];
                 };
             };
             /** @description Error (RFC 9457 Problem Details) */
