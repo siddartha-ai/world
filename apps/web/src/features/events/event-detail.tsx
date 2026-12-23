@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { SeverityBadge } from "@/components/severity";
 import { formatDateTime } from "@/lib/format";
 import { safeExternalUrl } from "@/lib/url";
+import { eventHeadline, formatOccurred, newsArticleLink } from "./news";
 import { videoSearchLinks } from "./video-search";
 import type { EventDetail as EventDetailData, EventSource } from "./api";
 import { CategoryBadge } from "./category-badge";
@@ -113,6 +114,7 @@ function VideosSection({ event }: { event: EventDetailData }) {
 export function EventDetailView({ event }: { event: EventDetailData }) {
   const native = formatNativeSeverity(event.severity);
   const primary = event.location;
+  const link = newsArticleLink(event);
   return (
     <article className="flex flex-col gap-4" aria-labelledby={`event-${event.id}-title`}>
       <header className="flex flex-col gap-2">
@@ -125,13 +127,25 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
           ) : null}
         </div>
         <h2 id={`event-${event.id}-title`} className="type-heading break-words text-foreground">
-          {event.title}
+          {eventHeadline(event)}
         </h2>
+        {link ? (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="text-foreground-muted">{link.publisher}</span>
+            <ExternalAnchor href={link.href}>Read the full article</ExternalAnchor>
+          </p>
+        ) : null}
+        {event.article ? (
+          <p className="type-small text-foreground-subtle">
+            Filed automatically as “{event.title}” by {event.source?.name ?? "the source"}. That can
+            be wrong, so go by the headline.
+          </p>
+        ) : null}
       </header>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         <Fact label="Occurred">
-          <time dateTime={event.occurred_at}>{formatDateTime(event.occurred_at)}</time>
+          <time dateTime={event.occurred_at}>{formatOccurred(event)}</time>
           {event.occurred_until ? (
             <>
               {" – "}

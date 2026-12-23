@@ -15,10 +15,16 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { SeverityBadge } from "@/components/severity";
 import { CorrelationsPanel } from "@/features/correlations";
 import { EvidencePanel } from "@/features/evidence";
-import { EventDetailView, useEvent, useRelatedEvents } from "@/features/events";
+import {
+  eventHeadline,
+  EventDetailView,
+  formatOccurred,
+  useEvent,
+  useRelatedEvents,
+} from "@/features/events";
 import { PageContainer } from "@/features/shell";
 import { ApiError } from "@/lib/api";
-import { formatDateTime, formatInteger } from "@/lib/format";
+import { formatInteger } from "@/lib/format";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -178,10 +184,10 @@ function RelatedReports({ eventId }: { eventId: string }) {
                     to={`/events/${item.id}`}
                     className="line-clamp-2 type-body text-foreground hover:text-accent hover:underline focus-visible:focus-ring"
                   >
-                    {item.title}
+                    {eventHeadline(item)}
                   </Link>
                   <span className="flex flex-wrap items-center gap-x-2 type-small text-foreground-subtle">
-                    <time dateTime={item.occurred_at}>{formatDateTime(item.occurred_at)}</time>
+                    <time dateTime={item.occurred_at}>{formatOccurred(item)}</time>
                     {item.source ? <span>{item.source.name}</span> : null}
                     <SeverityBadge level={item.severity.level} compact />
                   </span>

@@ -30,9 +30,15 @@
   the source's own measure), times, location and precision, country and how
   it was derived, confidence, evidence links and every source record with
   license, attribution and a direct link to the original.
+- **News headline**: when the source lists the article an event was coded from
+  (`article`, GDELT events), its headline is the event's heading here and in the
+  event lists, with the publisher and a "Read the full article" link. The
+  source's own coding ("Fight in …") is shown under it with a note that it is
+  automatic and can be wrong. News events without a headline still get the
+  publisher and the link.
 - **Videos**: links to videos embedded in the event's source article
   (`article_videos`, GDELT events only) and, for every event, Google Videos and
-  YouTube searches for its title and date. The wording keeps the two apart, and
+  YouTube searches for its headline, or its title and date. The wording keeps the two apart, and
   says that neither is confirmed footage. Links only: nothing is embedded.
 - **Copy link** puts the page's URL on the clipboard; **Show on globe** opens
   the overview with the event selected.

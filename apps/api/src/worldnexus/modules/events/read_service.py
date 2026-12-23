@@ -18,6 +18,7 @@ import pycountry
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
+from worldnexus.modules.events.articles import news_article
 from worldnexus.modules.events.models import CountryMethod, EventSourceRole, SeverityLevel
 from worldnexus.modules.events.read_repository import (
     Cursor,
@@ -259,6 +260,8 @@ def _summary(row: SummaryRow, context: _Context, *, full_description: bool = Fal
         source=_source_out(origin.source) if origin else None,
         source_url=origin.source_url if origin else None,
         published_at=origin.published_at if origin else None,
+        article=news_article(event.attributes),
+        occurred_on_day_only=event.attributes.get("occurred_at_precision") == "day",
     )
 
 

@@ -4,7 +4,7 @@
 |---|---|
 | Owner / publisher | The GDELT Project |
 | Homepage | <https://www.gdeltproject.org/> |
-| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use. With `TRANSLINGUAL` on, also `.../gdeltv2/lastupdate-translation.txt`, `<ts>.translation.export.CSV.zip` and `<ts>.translation.mentions.CSV.zip` (GDELT Translingual, same terms). With `VIDEO_LINKS` on (the default), also `<ts>.gkg.csv.zip` (Global Knowledge Graph, same terms) |
+| Endpoint(s) used | `https://storage.googleapis.com/data.gdeltproject.org/gdeltv2/lastupdate.txt`, then `.../gdeltv2/<YYYYMMDDHHMMSS>.export.CSV.zip`. This is GDELT's own Cloud Storage bucket; `http://data.gdeltproject.org/` is its plain-HTTP alias, which our HTTPS-only client cannot use. With `TRANSLINGUAL` on, also `.../gdeltv2/lastupdate-translation.txt`, `<ts>.translation.export.CSV.zip` and `<ts>.translation.mentions.CSV.zip` (GDELT Translingual, same terms). With `HEADLINES` or `VIDEO_LINKS` on (both are by default), also `<ts>.gkg.csv.zip` (Global Knowledge Graph, same terms) |
 | Domain / module | news-derived events (`modules/events/connectors/gdelt_events.py`), slug `gdelt-events` |
 | License | GDELT terms of use: "unlimited and unrestricted use" for "any academic, commercial, or governmental use of any kind without fee" |
 | Terms of use | <https://www.gdeltproject.org/about.html#termsofuse>. Reviewed 2026-12-18 |
@@ -12,7 +12,7 @@
 | Redistribution / display permitted? | Yes: "You may redistribute, rehost, republish, and mirror any of the GDELT datasets in any form" |
 | Attribution required | "any use or redistribution of the data must include a citation to the GDELT Project" and a link to <https://www.gdeltproject.org/>. WorldNexus shows "Event data from the GDELT Project (https://www.gdeltproject.org/)" |
 | Authentication | None |
-| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_TRANSLINGUAL` (default `false`), `_VIDEO_LINKS` (default `true`), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
+| Environment variables | `PROVIDER_GDELT_EVENTS_ENABLED`, `_MAX_FILES_PER_RUN` (1–96, default 4), `_TRANSLINGUAL` (default `false`), `_HEADLINES` (default `true`), `_VIDEO_LINKS` (default `true`), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
 | Access model | `open` |
 | Rate limits | None published for the files. WorldNexus budget: 10 requests a minute, 1,000 a day (a normal run is 3 requests, 6 with Translingual) |
 | Polling interval | 15 minutes (GDELT publishes a new export every 15 minutes) |
@@ -46,7 +46,7 @@ value. The article URL is kept as the record's `source_url` and as evidence.
 - One raw record per row, keyed by `GLOBALEVENTID`, payload = the row with the
   codebook's column names. `source_url` = `SOURCEURL`; `published_at` = `DATEADDED` (UTC).
 - `occurred_at` is `SQLDATE` at 00:00 UTC (GDELT codes the day only; stored as
-  `occurred_at_precision: day`). Severity `unknown`; Goldstein scale, tone and
+  `occurred_at_precision: day`, returned as `occurred_on_day_only`, so the UI shows no time). Severity `unknown`; Goldstein scale, tone and
   mention counts are attributes, not severity.
 - `Actor1CountryCode` / `Actor2CountryCode` (CAMEO, ISO alpha-3 for countries) are kept
   as `attributes.actor1_country_code` / `actor2_country_code` and normalized to ISO by
@@ -74,15 +74,39 @@ export, published every 15 minutes beside the English stream. With
 - Translingual rows have their own `GLOBALEVENTID`s and are grouped with English
   codings of the same event by the deduplication engine like any other row.
 
+## Article headlines (`HEADLINES`)
+
+An export row says only "CAMEO 190, POLICE, Hyderabad". What the article is about
+is in GDELT's Global Knowledge Graph (GKG 2.1), published every 15 minutes beside
+the export (3 to 6 MB zipped), which lists each article's title (`PAGE_TITLE` in
+`V2EXTRASXML`) and site (`V2SOURCECOMMONNAME`). After the events are read, the run
+reads the GKG file of each export that gave records, once for headlines and videos:
+
+- Rows are matched to events by exact article URL (`V2DOCUMENTIDENTIFIER` =
+  `SOURCEURL`). English stream only. In the file of 2026-12-23 18:30 UTC, all 60
+  events the connector keeps had a title.
+- Both values are added to the raw payload as published. The title becomes
+  `attributes.article_headline` with HTML entities decoded and whitespace
+  collapsed, cut at 300 characters; the site becomes `attributes.article_publisher`.
+  A one-word title ("Deadline") is a site name and is dropped.
+- `GET /api/v1/events` and `/events/{id}` return them as `article`. They also name
+  the evidence link, and the headline is quoted in the description, so text search
+  and the intelligence pipeline read it.
+- The event's `title` stays GDELT's coding ("Fight in …"), which is often wrong: in
+  that same file a forecast of a Christmas storm was coded as a fight in Vermont.
+  The UI therefore leads with the headline and says that the coding is automatic.
+- Titles are part of GDELT's dataset, under its terms. The articles are not:
+  WorldNexus never fetches, stores or shows their text, and links to the publisher.
+- The file is optional: if it is missing, broken or slow, the failure is logged and
+  the events are stored without these details. Events stored before this was added
+  have no headline.
+
 ## Article videos (`VIDEO_LINKS`)
 
 GDELT's Global Knowledge Graph (GKG 2.1) lists, for each article it read, the
-YouTube, Dailymotion and Vimeo URLs found in it (`V2SOCIALVIDEOEMBEDS`). It is
-published every 15 minutes beside the export, 3 to 6 MB zipped. After the events
-are read, the run reads the GKG file of each export that gave records:
+YouTube, Dailymotion and Vimeo URLs found in it (`V2SOCIALVIDEOEMBEDS`),
+in the same file and matched the same way:
 
-- Rows are matched to events by exact article URL (`V2DOCUMENTIDENTIFIER` =
-  `SOURCEURL`). English stream only.
 - Only addresses of a single video count (`events/videos.py`); channel links,
   playlists, thumbnails, player scripts and fragments are dropped. At most 5 a
   record.
@@ -95,8 +119,6 @@ are read, the run reads the GKG file of each export that gave records:
   `article_videos` by `GET /api/v1/events/{id}`. They are links the article
   chose, **not evidence** for the event, and are never used in enrichment,
   verification or deduplication.
-- The file is optional: if it is missing, broken or slow, the failure is logged
-  and the events are stored without video links.
 - WorldNexus stores and shows links only. It never downloads, embeds or plays a
   video, so opening an event contacts no video site.
 
