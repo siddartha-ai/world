@@ -12,7 +12,15 @@ from worldnexus.modules.news import NewsReport, news_provider, news_providers
 from worldnexus.modules.news import tasks as news_tasks
 from worldnexus.workers.celery_app import INGEST_QUEUE, beat_schedule, create_celery_app
 
-SLUGS = ("cisa-kev", "gdelt-events", "open-meteo", "usgs-earthquakes")
+SLUGS = (
+    "cisa-kev",
+    "gdacs-alerts",
+    "gdelt-events",
+    "nvd-cves",
+    "nws-alerts",
+    "open-meteo",
+    "usgs-earthquakes",
+)
 NEWS_SLUGS = ("gdelt-articles",)
 
 

@@ -148,8 +148,8 @@ async def test_provider_answers_and_parses(
     async with instance:
         result = await instance.collect(FetchWindow())
 
-    # These two answer with megabytes; their fixture folders hold reviewed excerpts.
-    too_large = {"cisa-kev", "gdelt-articles"}
+    # These answer with megabytes; their fixture folders hold reviewed excerpts.
+    too_large = {"cisa-kev", "gdacs-alerts", "gdelt-articles", "nvd-cves", "nws-alerts"}
     if request.config.getoption("--record-fixtures") and metadata.slug not in too_large:
         _record(metadata.slug, transport, captured_at)
     # The real response parsed. Empty is allowed (nothing happened); nothing is invented.

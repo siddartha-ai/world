@@ -10,8 +10,8 @@ A provider is one class with **metadata**, a **`fetch`** method and a
 retries, request budgets, logging, error reporting and health. You never edit
 the framework, the registry or the ingestion engine to add one.
 
-> **Registered providers:** `gdelt-events`, `usgs-earthquakes`, `open-meteo` and
-> `cisa-kev` ([data sources](data-sources/README.md)) feed canonical events through
+> **Registered providers:** `gdelt-events`, `usgs-earthquakes`, `open-meteo`,
+> `cisa-kev`, `gdacs-alerts`, `nws-alerts` and `nvd-cves` ([data sources](data-sources/README.md)) feed canonical events through
 > the ingestion pipeline ([ADR-0020](decisions/0020-ingestion-pipeline.md));
 > `gdelt-articles` feeds headlines through the `news` module
 > ([ADR-0044](decisions/0044-news-headlines-and-domain-pages.md)). Read
