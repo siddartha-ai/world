@@ -12,10 +12,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 import { SeverityBadge } from "@/components/severity";
-import { categoryDotClass, type EventPage } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { EventPage } from "./api";
+import { categoryDotClass } from "./category-style";
 
 interface EventFeedProps {
   title: string;

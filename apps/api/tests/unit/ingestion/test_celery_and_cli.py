@@ -8,28 +8,34 @@ from worldnexus import ingest
 from worldnexus.core.settings import Settings
 from worldnexus.modules.events import IngestionReport, event_provider, event_providers
 from worldnexus.modules.events import tasks as event_tasks
+from worldnexus.modules.news import NewsReport, news_provider, news_providers
+from worldnexus.modules.news import tasks as news_tasks
 from worldnexus.workers.celery_app import INGEST_QUEUE, beat_schedule, create_celery_app
 
-SLUGS = ("gdelt-events", "open-meteo", "usgs-earthquakes")
+SLUGS = ("cisa-kev", "gdelt-events", "open-meteo", "usgs-earthquakes")
+NEWS_SLUGS = ("gdelt-articles",)
 
 
 @pytest.fixture(autouse=True)
 def all_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    for slug in SLUGS:
+    for slug in (*SLUGS, *NEWS_SLUGS):
         prefix = f"PROVIDER_{slug.upper().replace('-', '_')}_"
         monkeypatch.setenv(f"{prefix}ENABLED", "false")
         monkeypatch.delenv(f"{prefix}POLL_INTERVAL_SECONDS", raising=False)
 
 
-def test_the_three_providers_are_registered() -> None:
+def test_the_providers_are_registered() -> None:
     assert sorted(p.metadata.slug for p in event_providers()) == list(SLUGS)
-    for provider in event_providers():
+    assert sorted(p.metadata.slug for p in news_providers()) == list(NEWS_SLUGS)
+    for provider in [*event_providers(), *news_providers()]:
         assert provider.metadata.review_doc == f"docs/data-sources/{provider.metadata.slug}.md"
 
 
 def test_unknown_provider_is_a_lookup_error() -> None:
     with pytest.raises(LookupError, match="nope"):
         event_provider("nope")
+    with pytest.raises(LookupError, match="usgs-earthquakes"):
+        news_provider("usgs-earthquakes")
 
 
 def test_beat_schedules_only_enabled_providers(
@@ -52,6 +58,16 @@ def test_beat_schedules_only_enabled_providers(
     assert usgs["schedule"] == 300.0
     assert usgs["options"] == {"queue": INGEST_QUEUE, "expires": 300.0}
     assert schedule["ingest:gdelt-events"]["schedule"] == 1800.0
+
+
+def test_beat_sends_news_providers_to_the_news_task(
+    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PROVIDER_GDELT_ARTICLES_ENABLED", "true")
+    entry = beat_schedule(offline_settings)["ingest:gdelt-articles"]
+    assert entry["task"] == "news.ingest_provider"
+    assert entry["schedule"] == 900.0
+    assert entry["options"] == {"queue": INGEST_QUEUE, "expires": 900.0}
 
 
 def test_beat_sends_a_heartbeat_through_every_worker_queue(offline_settings: Settings) -> None:
@@ -77,6 +93,7 @@ def test_celery_app_routes_ingestion_to_its_queue(offline_settings: Settings) ->
     assert {"events.ingest_provider", "workers.ping", "analysis.run_pipeline"} <= set(app.tasks)
     assert app.conf.task_routes == {
         "events.*": {"queue": INGEST_QUEUE},
+        "news.*": {"queue": INGEST_QUEUE},
         "analysis.*": {"queue": "analysis"},
     }
     assert app.conf.broker_url == "redis://127.0.0.1:1/0"
@@ -104,6 +121,20 @@ def test_ingest_task_runs_the_pipeline_for_one_provider(
     assert seen == {"slugs": ["usgs-earthquakes"], "task_id": "t-1"}
 
 
+def test_news_task_runs_one_provider(
+    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def fake_run(
+        providers: list[Any], *, settings: Settings, task_id: str | None
+    ) -> list[NewsReport]:
+        return [NewsReport(provider=providers[0].metadata.slug, status="succeeded")]
+
+    monkeypatch.setattr(news_tasks, "run_news_ingestion", fake_run)
+    monkeypatch.setattr(news_tasks, "get_settings", lambda: offline_settings)
+    result = news_tasks.ingest_news_task.apply(args=("gdelt-articles",)).get()
+    assert (result["provider"], result["status"]) == ("gdelt-articles", "succeeded")
+
+
 def test_command_lists_providers(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -120,7 +151,7 @@ def test_command_refuses_unknown_providers_and_empty_all(
     monkeypatch.setattr(ingest, "get_settings", lambda: offline_settings)
     assert ingest.main(["run", "nope"]) == 2
     assert ingest.main(["run", "--all"]) == 1  # nothing enabled: nothing fetched
-    assert "No event provider is enabled" in capsys.readouterr().err
+    assert "No provider is enabled" in capsys.readouterr().err
 
 
 def test_command_runs_named_providers(
@@ -133,6 +164,24 @@ def test_command_runs_named_providers(
     monkeypatch.setattr(ingest, "run_ingestion", fake_run)
     assert ingest.main(["run", "usgs-earthquakes"]) == 1
     assert '"status": "failed"' in capsys.readouterr().out
+
+
+def test_command_runs_news_and_event_providers_together(
+    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    async def fake_events(providers: list[Any], *, settings: Settings) -> list[IngestionReport]:
+        return [IngestionReport(provider=p.metadata.slug, status="succeeded") for p in providers]
+
+    async def fake_news(providers: list[Any], *, settings: Settings) -> list[NewsReport]:
+        return [NewsReport(provider=p.metadata.slug, status="succeeded") for p in providers]
+
+    monkeypatch.setattr(ingest, "get_settings", lambda: offline_settings)
+    monkeypatch.setattr(ingest, "run_ingestion", fake_events)
+    monkeypatch.setattr(ingest, "run_news_ingestion", fake_news)
+    assert ingest.main(["run", "cisa-kev", "gdelt-articles"]) == 0
+    out = capsys.readouterr().out
+    assert '"provider": "cisa-kev"' in out
+    assert '"provider": "gdelt-articles"' in out
 
 
 def test_command_enriches_pending_events(

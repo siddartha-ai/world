@@ -9,7 +9,9 @@ development database itself), migrates it, and runs the normal pipeline on it:
    real rows captured 2026-12-18 07:26 UTC, see its README) through the real
    connector, replayed by a mock transport, so no live service is called, with the
    article videos of the matching Global Knowledge Graph excerpt;
-2. runs the intelligence pipeline rule-only (no language model).
+2. ingests the headlines of the same quarter hour from an excerpt of GDELT's Global
+   Knowledge Graph (``tests/fixtures/gdelt-articles``);
+3. runs the intelligence pipeline rule-only (no language model).
 
 Ingestion time is set to the capture time, which is when the data was fetched.
 Prints the database URL with the password hidden. Test code, not shipped.
@@ -30,7 +32,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from tests.integration.db.conftest import alembic_config
-from tests.unit.connectors.conftest import fixture_bytes
+from tests.unit.connectors.conftest import fixture_bytes, recorded_headlines
 from worldnexus.core.redis import create_redis_client
 from worldnexus.core.settings import Settings
 from worldnexus.db.engine import UTC_SESSION_OPTIONS
@@ -41,6 +43,7 @@ from worldnexus.modules.events.connectors.gdelt_events import (
     LASTUPDATE_URL,
     GdeltEventsProvider,
 )
+from worldnexus.modules.news import ingest_news, news_provider
 
 GDELT_EXPORT = "20261218073000.export.CSV.zip"
 GDELT_GKG = "20261218073000.gkg.csv.zip"  # served from the recorded excerpt
@@ -105,6 +108,17 @@ async def _fill(settings: Settings) -> None:
         print(f"ingest gdelt-events: {report.status}, {report.events_created} events created")
         if report.status != "succeeded":
             raise SystemExit(f"ingestion did not succeed: {report.reason}")
+        news = await ingest_news(
+            news_provider("gdelt-articles"),
+            settings=settings,
+            session_factory=async_sessionmaker(engine, expire_on_commit=False),
+            redis=redis,
+            transport=httpx2.MockTransport(recorded_headlines),
+            now=lambda: CAPTURED_AT,
+        )
+        print(f"ingest gdelt-articles: {news.status}, {news.articles_created} headlines created")
+        if news.status != "succeeded":
+            raise SystemExit(f"news ingestion did not succeed: {news.reason}")
         while True:
             analysis = await run_pipeline(settings=settings, limit=500, worker="e2e-seed")
             if analysis.claimed == 0:
@@ -120,8 +134,9 @@ def main() -> int:
     target = e2e_database_url(base)
     _recreate(base, target)
     command.upgrade(alembic_config(target), "head")
-    # The connector is disabled by default; it reads only the recorded files here.
+    # The connectors are disabled by default; they read only the recorded files here.
     os.environ["PROVIDER_GDELT_EVENTS_ENABLED"] = "true"
+    os.environ["PROVIDER_GDELT_ARTICLES_ENABLED"] = "true"
     settings = base.model_copy(update={"database_url": target})
     asyncio.run(_fill(settings))
     print(f"seeded {make_url(target).render_as_string(hide_password=True)}")

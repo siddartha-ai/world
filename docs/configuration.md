@@ -41,6 +41,8 @@ Every data provider is **off** until enabled. Read the source's terms in
 |---|---|---|
 | `PROVIDER_GDELT_EVENTS_ENABLED=true` | GDELT 2.0 Event Database | Every 15 minutes, no key; `PROVIDER_GDELT_EVENTS_TRANSLINGUAL=true` adds events coded from non-English news (65 languages); `PROVIDER_GDELT_EVENTS_VIDEO_LINKS=false` stops reading article videos (saves 3 to 6 MB every 15 minutes) |
 | `PROVIDER_USGS_EARTHQUAKES_ENABLED=true` | USGS earthquake feeds | Every 5 minutes, no key; `PROVIDER_USGS_EARTHQUAKES_FEED` picks the feed |
+| `PROVIDER_GDELT_ARTICLES_ENABLED=true` | GDELT news headlines | Every 15 minutes, no key, 3 to 6 MB a run; fills the seven domain pages; `PROVIDER_GDELT_ARTICLES_RETENTION_DAYS` says how long headlines are kept |
+| `PROVIDER_CISA_KEV_ENABLED=true` | CISA Known Exploited Vulnerabilities | Every 6 hours, no key; `PROVIDER_CISA_KEV_MAX_AGE_DAYS` says how far back |
 | `PROVIDER_OPEN_METEO_ENABLED=true` | Open-Meteo forecasts | Hourly, no key, **non-commercial use only**; `PROVIDER_OPEN_METEO_LOCATIONS` picks places |
 
 Each provider also accepts `PROVIDER_<SLUG>_TIMEOUT_SECONDS`, `_MAX_RETRIES`,

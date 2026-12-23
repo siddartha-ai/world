@@ -26,6 +26,7 @@ export {
 } from "./api";
 export { CategoryBadge } from "./category-badge";
 export { categoryColorVar, categoryDotClass, categorySlot, OTHER_SLOT } from "./category-style";
+export { EventFeed } from "./event-feed";
 export { EventDetailDrawer } from "./event-detail-drawer";
 export { EventDetailView, SourceAttribution } from "./event-detail";
 export {

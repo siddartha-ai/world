@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { clickAGlobeEventMarker, openAtCaptureTime } from "./support";
 
 /*
- * The nine critical user journeys from the testing strategy (docs/testing.md), on
+ * The critical user journeys from the testing strategy (docs/testing.md), on
  * the seeded database: real GDELT 2.0 events recorded on 2026-12-18, ingested and
  * analysed by the normal pipeline (no language model). Assertions name places
  * that are in that recording (Kyiv, Ukraine), never made-up values.
@@ -167,4 +167,22 @@ test("9. navigates to country intelligence", async ({ page }) => {
   const recent = page.getByRole("region", { name: "Recent news and events" });
   await expect(recent.getByText(/Fight in Kyiv/).first()).toBeVisible();
   await expect(recent.getByText(GDELT).first()).toBeVisible();
+});
+
+test("12. reads the headlines of a domain page", async ({ page }) => {
+  await openAtCaptureTime(page, "/infrastructure");
+
+  await expect(page.getByRole("heading", { level: 1, name: "Infrastructure" })).toBeVisible();
+  const headlines = page.getByRole("list", { name: "Headlines" });
+  const outage = headlines.getByRole("listitem").filter({ hasText: "Nigeria faces widespread" });
+  await expect(outage).toContainText("Listed for “electricity outage”");
+  await expect(outage.getByRole("link")).toHaveAttribute("href", /rockymounttelegram\.com/);
+  await expect(page.getByRole("link", { name: /via the GDELT Project/ })).toBeVisible();
+
+  // Another domain, from the sidebar: no section says "Soon" any more.
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  await expect(sidebar.getByText("Soon")).toHaveCount(0);
+  await sidebar.getByRole("link", { name: "Finance" }).click();
+  await expect(page).toHaveURL(/\/finance/);
+  await expect(headlines.getByText(/Bank of Japan raises rates/)).toBeVisible();
 });

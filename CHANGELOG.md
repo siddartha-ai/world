@@ -10,6 +10,17 @@ note.
 
 ### Added
 
+- **Seven new pages**: Geopolitics, Finance, Cyber Intelligence, Climate &
+  Disasters, Maritime & Trade, Infrastructure and Technology replace their
+  "Soon" placeholders with headlines linked to their outlets, event feeds, the
+  countries mentioned most and the state of each source
+  ([domains.md](docs/frontend/domains.md), ADR-0043).
+- **News headlines** by topic from GDELT's Global Knowledge Graph
+  (`PROVIDER_GDELT_ARTICLES_ENABLED`, `GET /api/v1/headlines` and
+  `/headlines/stats`). Each says which word and theme it is listed for. Run
+  `make migrate`: this adds migration `0015`.
+- **CISA Known Exploited Vulnerabilities** as cybersecurity events
+  (`PROVIDER_CISA_KEV_ENABLED`).
 - **News videos on events**: events coded by GDELT link the videos embedded in
   their source article (`article_videos` in `GET /api/v1/events/{id}`, read from
   GDELT's Global Knowledge Graph; `PROVIDER_GDELT_EVENTS_VIDEO_LINKS=false`
