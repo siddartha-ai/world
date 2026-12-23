@@ -18,6 +18,11 @@ export function facing(at: Vector3, camera: Camera): number {
 
 /** Where the ground at `at` appears in a view of the given size, in pixels from its top left. */
 export function toScreen(at: Vector3, camera: Camera, width: number, height: number) {
-  scratch.copy(at).multiplyScalar(GLOBE_RADIUS).project(camera);
+  return scenePointToScreen(scratch.copy(at).multiplyScalar(GLOBE_RADIUS), camera, width, height);
+}
+
+/** Where any point of the scene appears. */
+export function scenePointToScreen(point: Vector3, camera: Camera, width: number, height: number) {
+  scratch.copy(point).project(camera);
   return { x: ((scratch.x + 1) / 2) * width, y: ((1 - scratch.y) / 2) * height };
 }

@@ -1,0 +1,19 @@
+{
+  "provider": "noaa-aurora",
+  "captured_at": "2026-12-23T18:24:09.298491+00:00",
+  "note": "Recorded real responses (ADR-0010) by tests/live --record-fixtures.",
+  "env": {
+    "PROVIDER_NOAA_AURORA_ENABLED": "true"
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://services.swpc.noaa.gov/json/ovation_aurora_latest.json",
+      "status": 200,
+      "content_type": "application/json",
+      "file": "001.body",
+      "bytes": 923448,
+      "sha256": "fefe4a611426143423ba45d38618b7003a674e50b9cc8e660fe0d35afcdb3745"
+    }
+  ]
+}

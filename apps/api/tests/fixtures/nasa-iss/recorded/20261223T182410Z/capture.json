@@ -1,0 +1,19 @@
+{
+  "provider": "nasa-iss",
+  "captured_at": "2026-12-23T18:24:10.056747+00:00",
+  "note": "Recorded real responses (ADR-0010) by tests/live --record-fixtures.",
+  "env": {
+    "PROVIDER_NASA_ISS_ENABLED": "true"
+  },
+  "responses": [
+    {
+      "method": "GET",
+      "url": "https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt",
+      "status": 200,
+      "content_type": "binary/octet-stream",
+      "file": "001.body",
+      "bytes": 717431,
+      "sha256": "ffc7214b2db8a0b8560c06094478f857a6eed5d98293e9993070e0b84c17c183"
+    }
+  ]
+}
