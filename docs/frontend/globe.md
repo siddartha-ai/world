@@ -9,11 +9,13 @@ Decision record: [ADR-0029](../decisions/0029-globe-rendering-and-events-read-ap
 |---|---|
 | `features/globe/globe-view.tsx` | `GlobeView`: the only component that touches globe.gl, which runs the camera, the render loop and marker picking. Takes plain `GlobeMarker`s, theme colors, the `time` to light the globe for and `reducedMotion`; reports `onMarkerClick`, `onMarkerHover`, `onAltitudeChange`. Accepts a `flyTo` target. |
 | `features/globe/globe-scene.ts` | `createGlobeScene`: everything that is drawn, as our own Three.js layers and shaders. |
-| `features/globe/land.ts` | Land mask, land dots and coastal glow from the bundled outline: unit-tested. |
+| `features/globe/label-layer.ts` | Country and city names on a 2D canvas over the globe, redrawn with each frame. |
+| `features/globe/callout.ts` | `placeCallout`: where the selected event's card goes. Pure, unit-tested. |
+| `features/globe/geometry.ts` | Places to scene directions and screen positions. |
 | `features/globe/sun.ts` | `subsolarPoint`: where the sun is overhead at a moment. Pure, unit-tested. |
 | `features/globe/clustering.ts` | `cellSizeForAltitude`, `aggregate`, `sphericalMean`: pure, unit-tested. |
 | `features/overview/markers.ts` | Turns API features into markers: color by category, beam height by severity, cluster size by count, ripples for recent or severe events. |
-| `features/overview/globe-panel.tsx` | Wires markers, clustering, selection and tooltips to `GlobeView`. |
+| `features/overview/globe-panel.tsx` | Wires markers, clustering, selection, tooltips and the selected event's card to `GlobeView`. |
 | `features/overview/overview-page.tsx` | URL-driven filters, data fetching, loading/empty/error overlays, list view, status bar, detail drawer. |
 
 `GlobeView` never fetches and never reads the URL, so it can be reused by
@@ -23,21 +25,24 @@ other pages (dashboard, replay) with different data.
 
 | Drawn | Meaning |
 |---|---|
-| Land dots, land fill, borders | Natural Earth outlines ([source](../data-sources/natural-earth.md)). The dots are a texture, not data. |
+| The Earth by day and by night | NASA satellite imagery ([source](../data-sources/nasa-earth-imagery.md)): a cloud-free composite and city lights. Neither is live; the lights are typical ones, not tonight's. The shader dims the day image for the ground at night and calms the sea. |
+| Coasts and borders | Natural Earth outlines ([source](../data-sources/natural-earth.md)). |
+| NAMES in capitals, names with a dot | Countries and territories, and cities, from Natural Earth. More appear as you zoom in; names that would overlap are left out. |
 | Light and dark sides | The real day and night at the time shown, computed from the sun's position (Astronomical Almanac low-precision formula) with a drawn twilight. Now on the overview, refreshed each minute; the end of the current step in Historical Replay. |
 | Glowing marker | One event or one cluster, in its category color. Cluster size grows with the event count. |
 | Beam height | Severity. |
 | Ripples | The event happened in the hour before the time shown, or is severe or extreme. Forecasts of future events do not ripple. |
-| Dashed ring | The selected event, or the cluster it is in. |
-| Stars, atmosphere, coastal glow | Decoration. The stars are a fixed random pattern, not a star catalogue. |
+| Three wide rose rings, a line and a card | The selected event, or the cluster it is in. The globe flies to it, and the card names its category, severity and time. |
+| Stars, atmosphere | Decoration. The stars are a fixed random pattern, not a star catalogue. |
 
-A key in the corner of the globe explains height, ripples and the time of the
-day and night. Nothing that looks like an event or a connection is decorative:
-the globe has no invented markers, arcs or city lights.
+A key in the corner of the globe explains height, ripples, rings and the time
+of the day and night. Nothing that looks like an event or a connection is
+decorative: the globe has no invented markers or arcs, and no clouds, which
+would look like current weather.
 
-Colors are the `--globe-*` tokens in `styles/tokens.css`, muted so that the
-category colors of the markers stand out. The shaders write token values to
-the screen unchanged.
+Colors are the `--globe-*` tokens in `styles/tokens.css`. They are the same in
+both themes, because a photograph of the Earth in space has no light version.
+The shaders write token values to the screen unchanged.
 
 ## Data
 
@@ -59,10 +64,12 @@ the screen unchanged.
 | Lazy chunk (`import("globe.gl")` inside an effect) | The shell and other pages never download the ~600 kB gzip globe stack. |
 | Pixel ratio capped at 2 (`MAX_PIXEL_RATIO`) | A 3× or 4K backing store multiplies fill cost with no visible gain on a globe. |
 | `powerPreference: "default"` | Lets macOS keep dual-GPU laptops on the integrated GPU; the scene is light. |
-| Outlines (Natural Earth 1:110m, ~108 kB, 40 kB gzip) instead of photo textures | No multi-MB image downloads; colors follow the theme. The land mask is rasterized in the browser from the same outlines (two one-channel textures, about 2 MB of GPU memory). |
-| One draw call per layer | Dots, borders, marker cores and beams are each a single instanced or merged mesh, instead of a mesh per country. |
+| Imagery at 4096 × 2048 (2.2 MB for both images), bundled | Sharp enough for the closest zoom without a tile service, so there are still no third-party requests. The globe is a plain sphere for the moment until they load, and stays usable if they do not. |
+| 1:50m outlines | Coasts have to match the imagery when zoomed in. One line layer, about 740 kB, compressed in transit. |
+| Names on one 2D canvas | No DOM element per name; names not wanted at the current zoom are skipped before any projection. |
+| One draw call per layer | Borders, marker cores and beams are each a single instanced or merged mesh, instead of a mesh per country. |
 | Grid clustering by camera altitude (8°/4°/2°/1°/off) | Caps object count and hover hit-testing at any zoom. Cells widen toward the poles so they cover similar ground. |
-| Drawn shapes opt out of raycasting | Hover tests only globe.gl's nearly transparent marker cylinders, never the dots. |
+| Drawn shapes opt out of raycasting | Hover tests only globe.gl's nearly transparent marker cylinders. |
 | `pointResolution(8)` | Eight-sided pick cylinders: about a quarter of the triangles of the default. |
 | `pointsMerge(false)` | Keeps per-marker picking for hover and click; clustering keeps the count low enough that merging is unnecessary. |
 | Rendering paused when off screen or the tab is hidden | `IntersectionObserver` + `visibilitychange`; no frames nobody sees, no battery drain. |

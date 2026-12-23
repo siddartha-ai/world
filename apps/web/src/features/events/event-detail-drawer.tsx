@@ -19,10 +19,12 @@ interface EventDetailDrawerProps {
   onClose: () => void;
   /** Extra actions in the footer, e.g. a link to the full event page. */
   actions?: ReactNode;
+  /** False keeps the page behind at full brightness, for views that show the event too. */
+  dim?: boolean;
 }
 
 /** Event details in a side drawer, loaded from the API when an id is set. */
-export function EventDetailDrawer({ eventId, onClose, actions }: EventDetailDrawerProps) {
+export function EventDetailDrawer({ eventId, onClose, actions, dim }: EventDetailDrawerProps) {
   const event = useEvent(eventId);
   return (
     <Drawer
@@ -31,7 +33,7 @@ export function EventDetailDrawer({ eventId, onClose, actions }: EventDetailDraw
         if (!open) onClose();
       }}
     >
-      <DrawerContent side="right" size="md">
+      <DrawerContent side="right" size="md" dim={dim}>
         <DrawerHeader>
           <DrawerTitle>Event details</DrawerTitle>
           <DrawerDescription>From stored source records</DrawerDescription>

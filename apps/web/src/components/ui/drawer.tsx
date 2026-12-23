@@ -57,6 +57,8 @@ export interface DrawerContentProps
     ComponentProps<typeof DialogPrimitive.Content>,
     VariantProps<typeof drawerContentVariants> {
   showClose?: boolean;
+  /** Darkens the page behind. Turn off where the page shows what the drawer is about. */
+  dim?: boolean;
 }
 
 export function DrawerContent({
@@ -64,12 +66,18 @@ export function DrawerContent({
   side,
   size,
   showClose = true,
+  dim = true,
   children,
   ...props
 }: DrawerContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+      <DialogPrimitive.Overlay
+        className={cn(
+          "fixed inset-0 z-40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in",
+          dim && "bg-scrim",
+        )}
+      />
       <DialogPrimitive.Content
         className={cn(drawerContentVariants({ side, size }), className)}
         {...props}

@@ -17,7 +17,8 @@ Reference data (no connector, read offline):
 | Source | Review | Used for |
 |---|---|---|
 | ISO 3166-1 via Debian iso-codes / `pycountry` | [iso-3166.md](iso-3166.md) | `geo_country` rows and country normalization in enrichment ([ADR-0021](../decisions/0021-enrichment-and-deduplication.md)) |
-| Natural Earth 1:110m countries via `world-atlas` | [natural-earth.md](natural-earth.md) | Country outlines on the 3D globe ([ADR-0029](../decisions/0029-globe-rendering-and-events-read-api.md)) |
+| NASA Blue Marble and Earth at night | [nasa-earth-imagery.md](nasa-earth-imagery.md) | Surface of the 3D globe ([ADR-0029](../decisions/0029-globe-rendering-and-events-read-api.md)) |
+| Natural Earth countries (via `world-atlas`) and populated places | [natural-earth.md](natural-earth.md) | Coasts, borders and names on the 3D globe ([ADR-0029](../decisions/0029-globe-rendering-and-events-read-api.md)) |
 
 Connectors are built on the provider framework
 ([ADR-0019](../decisions/0019-provider-framework.md)) and run by the ingestion

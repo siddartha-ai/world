@@ -111,10 +111,11 @@ links. It is not a decoration color.
 
 ### Globe
 
-`globe-ocean`, `globe-ocean-day`, `globe-land`, `globe-dot`, `globe-dot-day`,
-`globe-border`, `globe-atmosphere` and `globe-star` are read only by the 3D
-globe's shaders ([globe.md](globe.md)); do not use them for UI. They stay muted
-so the category colors on top of them stand out.
+`globe-space`, `globe-sea`, `globe-border`, `globe-atmosphere`, `globe-star`,
+`globe-label` and `globe-label-halo` are read only by the 3D globe
+([globe.md](globe.md)); do not use them for UI. `globe-selection` also marks
+the selected event's card on the globe (`stroke-globe-selection`,
+`bg-globe-selection`). They have the same values in both themes.
 
 ### Application status
 

@@ -3,15 +3,12 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
-  CircleGeometry,
   Color,
   CustomBlending,
-  DataTexture,
   DoubleSide,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
-  LinearFilter,
   LinearSRGBColorSpace,
   LineSegments,
   Mesh,
@@ -19,44 +16,37 @@ import {
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Points,
-  RedFormat,
-  RepeatWrapping,
   ShaderMaterial,
   SphereGeometry,
-  UnsignedByteType,
+  TextureLoader,
   Vector3,
+  type Camera,
   type IUniform,
   type Object3D,
+  type Texture,
 } from "three";
-import type { GeoPermissibleObjects, GeoGeometryObjects } from "d3-geo";
-import { blurMask, landDots, rasterizeLand, type LandMask } from "./land";
+import type { GeoGeometryObjects } from "d3-geo";
+import dayUrl from "./assets/earth-day.jpg";
+import nightUrl from "./assets/earth-night.jpg";
+import { direction, GLOBE_RADIUS as RADIUS } from "./geometry";
 import type { GlobeColors, GlobeMarker } from "./globe-view";
 import { subsolarPoint } from "./sun";
 
 /*
  * Everything the globe draws besides globe.gl's own (invisible) pick targets:
- * the shaded sphere, dotted land, borders, atmosphere, stars and the glowing
- * markers. Each layer is one draw call. See docs/frontend/globe.md.
+ * the Earth from NASA's day and night imagery, borders, atmosphere, stars and
+ * the glowing markers. Each layer is one draw call. See docs/frontend/globe.md.
  *
  * Shaders work in display (sRGB) values and write them to the screen as they
  * are, so a token looks the same here as it does in CSS.
  */
 
-/** globe.gl's fixed sphere radius in scene units. */
-const RADIUS = 100;
 const DEG = Math.PI / 180;
-const DOT_STEP_DEG = 1.1;
-const DOT_RADIUS_DEG = 0.3;
 /** Longest straight border piece; longer ones would cut below the surface. */
 const BORDER_STEP_DEG = 2;
 const STAR_COUNT = 1400;
 const GROW_MS = 500;
-
-/** Scene direction of a place, in globe.gl's axes (y north, z at 0° E). */
-function direction(lat: number, lon: number): Vector3 {
-  const cos = Math.cos(lat * DEG);
-  return new Vector3(cos * Math.sin(lon * DEG), Math.sin(lat * DEG), cos * Math.cos(lon * DEG));
-}
+const SELECTED_SCALE = 2.6;
 
 const SUN_GLSL = /* glsl */ `
   uniform vec3 uSun;
@@ -67,7 +57,9 @@ const SUN_GLSL = /* glsl */ `
 const SPHERE_VERTEX = /* glsl */ `
   varying vec3 vDir;
   varying vec3 vView;
+  varying vec2 vUv;
   void main() {
+    vUv = uv;
     vec4 world = modelMatrix * vec4(position, 1.0);
     vDir = normalize(world.xyz);
     vView = cameraPosition - world.xyz;
@@ -76,82 +68,72 @@ const SPHERE_VERTEX = /* glsl */ `
 `;
 
 const SPHERE_FRAGMENT = /* glsl */ `
-  uniform sampler2D uLand;
-  uniform sampler2D uCoast;
-  uniform vec3 uOcean;
-  uniform vec3 uOceanDay;
-  uniform vec3 uLandColor;
+  uniform sampler2D uDay;
+  uniform sampler2D uNight;
+  // 0 until the images have loaded, then 1.
+  uniform float uDayReady;
+  uniform float uNightReady;
+  uniform vec3 uSea;
   uniform vec3 uGlow;
-  uniform float uDark;
   varying vec3 vDir;
   varying vec3 vView;
+  varying vec2 vUv;
   ${SUN_GLSL}
   void main() {
     vec3 dir = normalize(vDir);
-    vec2 uv = vec2(atan(dir.x, dir.z) / 6.28318531 + 0.5, asin(clamp(dir.y, -1.0, 1.0)) / 3.14159265 + 0.5);
-    float land = texture2D(uLand, uv).r;
-    float coast = texture2D(uCoast, uv).r * (1.0 - land);
+    vec3 view = normalize(vView);
+    float height = dot(dir, uSun);
     float day = daylight(dir);
-    float facing = clamp(dot(dir, normalize(vView)), 0.0, 1.0);
-    vec3 color = mix(uOcean, uOceanDay, day);
-    color = mix(color, uGlow, coast * mix(0.08, 0.2, day));
-    color = mix(color, uLandColor, land * mix(0.45, 0.85, day));
-    // The rim catches the atmosphere, more on the sunlit side.
-    color = mix(color, uGlow, pow(1.0 - facing, 3.0) * mix(0.15, 0.5, day) * mix(0.5, 1.0, uDark));
+    vec3 ground = mix(uSea, texture2D(uDay, vUv).rgb, uDayReady);
+    // Water is the only thing on the day image much bluer than it is red.
+    float water = smoothstep(0.03, 0.12, ground.b - ground.r);
+    // The image is dark by design; lift it to what a camera would expose for, and calm the sea.
+    vec3 lit = pow(ground, vec3(0.82)) * (0.72 + 0.5 * max(height, 0.0));
+    lit = mix(lit, lit * 0.55 + vec3(0.07, 0.13, 0.18), water);
+    float glint = pow(max(dot(reflect(-uSun, dir), view), 0.0), 24.0);
+    lit += vec3(1.0, 0.93, 0.8) * glint * water * 0.12;
+    // Low sun reddens the light along the edge of the night.
+    lit *= mix(vec3(1.15, 0.8, 0.62), vec3(1.0), smoothstep(0.0, 0.3, height));
+    // By night: the ground in dim, nearly gray moonlight, and the lights of cities.
+    // On NASA's night image only the lights have much red in them.
+    float lamp = smoothstep(0.13, 0.42, texture2D(uNight, vUv).r) * uNightReady;
+    vec3 gray = vec3(dot(ground, vec3(0.3, 0.6, 0.1)));
+    vec3 dark = mix(gray, ground, 0.3) * vec3(0.24, 0.23, 0.29) + uSea * 0.12;
+    vec3 color = mix(dark + vec3(1.0, 0.86, 0.62) * lamp, lit, day);
+    // Air: a thin haze that thickens toward the edge of the disc.
+    float haze = pow(1.0 - clamp(dot(dir, view), 0.0, 1.0), 3.5);
+    color = mix(color, uGlow, haze * mix(0.15, 0.6, day));
     gl_FragColor = vec4(color, 1.0);
   }
 `;
 
 const AIR_FRAGMENT = /* glsl */ `
   uniform vec3 uGlow;
-  uniform float uDark;
   varying vec3 vDir;
   varying vec3 vView;
   ${SUN_GLSL}
   void main() {
     // Seen from outside, the shell's far side: 0 at its edge, growing toward the planet.
     float depth = clamp(-dot(normalize(vDir), normalize(vView)), 0.0, 1.0);
-    float glow = pow(smoothstep(0.0, 0.62, depth), 2.4);
-    float strength = glow * mix(0.2, 0.75, daylight(normalize(vDir))) * mix(0.55, 1.0, uDark);
-    gl_FragColor = vec4(uGlow * strength, strength * mix(1.0, 0.35, uDark));
+    float glow = pow(smoothstep(0.0, 0.28, depth), 2.0);
+    float strength = glow * mix(0.15, 0.7, daylight(normalize(vDir)));
+    gl_FragColor = vec4(uGlow * strength, strength * 0.35);
   }
-`;
-
-const DOT_VERTEX = /* glsl */ `
-  attribute vec3 aDir;
-  uniform float uNear;
-  varying float vDay;
-  ${SUN_GLSL}
-  void main() {
-    vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), aDir));
-    vec3 north = cross(aDir, east);
-    vDay = daylight(aDir);
-    float size = mix(0.8, 1.0, vDay) * uNear;
-    vec3 at = aDir * ${(RADIUS * 1.002).toFixed(2)} + (east * position.x + north * position.y) * size;
-    gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
-  }
-`;
-
-const DOT_FRAGMENT = /* glsl */ `
-  uniform vec3 uDot;
-  uniform vec3 uDotDay;
-  varying float vDay;
-  void main() { gl_FragColor = vec4(mix(uDot, uDotDay, vDay), 1.0); }
 `;
 
 const BORDER_VERTEX = /* glsl */ `
-  varying float vDay;
-  ${SUN_GLSL}
+  varying float vFacing;
   void main() {
-    vDay = daylight(normalize(position));
+    vFacing = dot(normalize(cameraPosition - position), normalize(position));
     gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
   }
 `;
 
 const BORDER_FRAGMENT = /* glsl */ `
   uniform vec3 uBorder;
-  varying float vDay;
-  void main() { gl_FragColor = vec4(uBorder, mix(0.45, 0.85, vDay)); }
+  varying float vFacing;
+  // Lines bunch up toward the horizon: fade them out there.
+  void main() { gl_FragColor = vec4(uBorder, 0.5 * smoothstep(0.02, 0.4, vFacing)); }
 `;
 
 const STAR_VERTEX = /* glsl */ `
@@ -167,11 +149,10 @@ const STAR_VERTEX = /* glsl */ `
 
 const STAR_FRAGMENT = /* glsl */ `
   uniform vec3 uStar;
-  uniform float uDark;
   varying float vAlpha;
   void main() {
     float d = length(gl_PointCoord - 0.5);
-    gl_FragColor = vec4(uStar, (1.0 - smoothstep(0.2, 0.5, d)) * (0.12 + 0.6 * vAlpha * vAlpha) * uDark);
+    gl_FragColor = vec4(uStar, (1.0 - smoothstep(0.2, 0.5, d)) * (0.12 + 0.6 * vAlpha * vAlpha));
   }
 `;
 
@@ -192,6 +173,7 @@ const MARKER_GLSL = /* glsl */ `
 `;
 
 const GROUND_VERTEX = /* glsl */ `
+  #define SELECTED_SCALE ${SELECTED_SCALE.toFixed(1)}
   ${MARKER_GLSL}
   varying float vPulse;
   varying float vSelected;
@@ -202,17 +184,18 @@ const GROUND_VERTEX = /* glsl */ `
     vPulse = mod(aShape.w, 2.0);
     vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), aDir));
     vec3 north = cross(aDir, east);
-    float size = aShape.x * 10.0 * grown();
+    // The selected marker's rings reach further out than the ripples.
+    float size = aShape.x * 10.0 * grown() * mix(1.0, SELECTED_SCALE, vSelected);
     vec3 at = aDir * ${(RADIUS * 1.004).toFixed(2)} + (east * position.x + north * position.y) * size;
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
   }
 `;
 
-/** The core, its halo, ripples for pulsing markers and a reticle for the selected one. */
+/** The core, its halo, ripples for pulsing markers and three wide rings around the selected one. */
 const GROUND_FRAGMENT = /* glsl */ `
+  #define SELECTED_SCALE ${SELECTED_SCALE.toFixed(1)}
   uniform float uTime;
   uniform float uMotion;
-  uniform float uDark;
   uniform vec3 uSelection;
   varying vec3 vColor;
   varying vec2 vAt;
@@ -220,14 +203,15 @@ const GROUND_FRAGMENT = /* glsl */ `
   varying float vSelected;
   float ring(float d, float at, float width) { return 1.0 - smoothstep(0.0, width, abs(d - at)); }
   void main() {
-    // 1.0 is the quad's edge: five marker radii out.
-    float d = length(vAt);
-    if (d > 1.0) discard;
+    float out1 = length(vAt);
+    if (out1 > 1.0) discard;
+    // 1.0 is five marker radii out; the selected marker's quad is larger.
+    float d = out1 * mix(1.0, SELECTED_SCALE, vSelected);
     float edge = fwidth(d);
     float core = 1.0 - smoothstep(0.2 - edge, 0.2 + edge, d);
-    float halo = pow(1.0 - d, 2.5) * 0.55;
+    float halo = pow(max(1.0 - d, 0.0), 2.5) * 0.55;
     float ripple = 0.0;
-    if (vPulse > 0.5) {
+    if (vPulse > 0.5 && vSelected < 0.5) {
       float t = uTime / 2400.0;
       float a = fract(t);
       float b = fract(t + 0.5);
@@ -235,24 +219,33 @@ const GROUND_FRAGMENT = /* glsl */ `
       float still = ring(d, 0.5, 0.05) * 0.8 + ring(d, 0.8, 0.05) * 0.4;
       ripple = mix(still, moving, uMotion);
     }
-    vec3 color = mix(vColor, uSelection, vSelected);
-    float hot = core * (1.0 - smoothstep(0.0, 0.14, d)) * 0.55 * uDark;
-    float alpha = max(core, max(halo, ripple));
+    // A pale rim keeps the core readable on every color of ground.
+    float rim = ring(d, 0.2, 0.035 + edge) * 0.8;
+    float hot = core * (1.0 - smoothstep(0.0, 0.14, d)) * 0.55;
+    float solid = max(core, rim);
+    float alpha = max(solid, max(halo, ripple));
+    vec3 color = vColor;
     if (vSelected > 0.5) {
-      float angle = atan(vAt.y, vAt.x) + uTime * 0.0006 * uMotion;
-      float dash = smoothstep(-0.1, 0.1, sin(angle * 4.0));
-      alpha = max(alpha, ring(d, 0.62, 0.05 + edge) * dash);
+      float rings = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float t = mix(float(i) / 3.0 + 0.25, fract(uTime / 4200.0 + float(i) / 3.0), uMotion);
+        float fade = smoothstep(0.0, 0.12, t) * (1.0 - t * t);
+        rings = max(rings, ring(out1, 0.12 + t * 0.84, 0.014 + fwidth(out1)) * fade);
+      }
+      color = mix(uSelection, color, step(d, 0.3));
+      alpha = max(alpha, rings);
+      // Rings cover the ground instead of adding light, to keep their color on bright land.
+      solid = max(solid, rings);
     }
-    gl_FragColor = vec4(mix(color, vec3(1.0), hot) * alpha, alpha * mix(1.0, max(core, 0.35), uDark));
+    gl_FragColor = vec4(mix(color, vec3(1.0), max(hot, rim)) * alpha, alpha * max(solid, 0.35));
   }
 `;
 
 /** A strip that stands on the marker and turns around its own axis to face the camera. */
 const BEAM_VERTEX = /* glsl */ `
   ${MARKER_GLSL}
-  uniform vec3 uSelection;
   void main() {
-    vColor = aShape.w > 1.5 ? uSelection : aColor;
+    vColor = aColor;
     vAt = vec2(position.x * 2.0, position.y + 0.5);
     vec3 base = aDir * ${(RADIUS * 1.004).toFixed(2)};
     vec3 side = normalize(cross(aDir, cameraPosition - base));
@@ -262,17 +255,16 @@ const BEAM_VERTEX = /* glsl */ `
 `;
 
 const BEAM_FRAGMENT = /* glsl */ `
-  uniform float uDark;
   varying vec3 vColor;
   varying vec2 vAt;
   void main() {
     float across = abs(vAt.x);
     float alpha = ((1.0 - smoothstep(0.0, 0.35, across)) * 0.9 + (1.0 - across) * 0.3) * pow(1.0 - vAt.y, 1.3);
-    gl_FragColor = vec4(vColor * alpha, alpha * mix(1.0, 0.4, uDark));
+    gl_FragColor = vec4(vColor * alpha, alpha * 0.4);
   }
 `;
 
-/** Premultiplied output: glows add light on the dark theme and tint the light one. */
+/** Premultiplied output with a low alpha: glows add light to what is behind them. */
 const GLOW = {
   transparent: true,
   depthWrite: false,
@@ -280,22 +272,6 @@ const GLOW = {
   blendSrc: OneFactor,
   blendDst: OneMinusSrcAlphaFactor,
 } as const;
-
-function maskTexture(mask: LandMask): DataTexture {
-  // Texture rows run south to north, the mask's north to south.
-  const { width, height, data } = mask;
-  const flipped = new Uint8Array(data.length);
-  for (let y = 0; y < height; y += 1) {
-    flipped.set(data.subarray(y * width, (y + 1) * width), (height - 1 - y) * width);
-  }
-  const texture = new DataTexture(flipped, width, height, RedFormat, UnsignedByteType);
-  texture.wrapS = RepeatWrapping;
-  texture.minFilter = LinearFilter;
-  texture.magFilter = LinearFilter;
-  texture.unpackAlignment = 1;
-  texture.needsUpdate = true;
-  return texture;
-}
 
 /** Border lines as short segments that follow the sphere. */
 function borderPositions(borders: GeoGeometryObjects): Float32Array {
@@ -368,43 +344,49 @@ export interface GlobeScene {
   dispose(): void;
 }
 
-export function createGlobeScene(
-  land: GeoPermissibleObjects,
-  borders: GeoGeometryObjects,
-  pixelRatio: number,
-): GlobeScene {
+export interface GlobeSceneOptions {
+  borders: GeoGeometryObjects;
+  pixelRatio: number;
+  /** Runs once per drawn frame. */
+  onFrame?: (camera: Camera) => void;
+}
+
+export function createGlobeScene({ borders, pixelRatio, onFrame }: GlobeSceneOptions): GlobeScene {
   // Shared by reference: setting a value here updates every layer that uses it.
   const color = () => ({ value: new Color() });
   const u = {
     uSun: { value: new Vector3(0, 0, 1) },
-    uDark: { value: 1 },
     uTime: { value: 0 },
     uMotion: { value: 1 },
-    uNear: { value: 1 },
     uRatio: { value: pixelRatio },
-    uOcean: color(),
-    uOceanDay: color(),
-    uLandColor: color(),
-    uDot: color(),
-    uDotDay: color(),
+    uDayReady: { value: 0 },
+    uNightReady: { value: 0 },
+    uSea: color(),
     uBorder: color(),
     uGlow: color(),
     uStar: color(),
     uSelection: color(),
   };
-  const mask = rasterizeLand(land, 2048);
-  const coarse = rasterizeLand(land, 512);
-  const empty: LandMask = { width: 1, height: 1, data: new Uint8Array(1) };
-  const landTexture = maskTexture(mask ?? empty);
-  const coastTexture = maskTexture(coarse ? blurMask(coarse, 5) : empty);
+  const loader = new TextureLoader();
+  /** Until it loads, and if it never does, the globe is a plain sea-colored sphere. */
+  function image(url: string, ready: { value: number }): Texture {
+    const texture = loader.load(url, () => {
+      ready.value = 1;
+    });
+    // Sharper toward the edge of the disc; the renderer lowers it to what the GPU supports.
+    texture.anisotropy = 8;
+    return texture;
+  }
+  const day = image(dayUrl, u.uDayReady);
+  const night = image(nightUrl, u.uNightReady);
   const uniforms: Record<string, IUniform> = {
     ...u,
-    uLand: { value: landTexture },
-    uCoast: { value: coastTexture },
+    uDay: { value: day },
+    uNight: { value: night },
   };
 
   const layers = new Group();
-  const owned: { dispose(): void }[] = [landTexture, coastTexture];
+  const owned: { dispose(): void }[] = [day, night];
   // Orders are negative so that globe.gl's pick targets (order 0), which write depth, come last.
   function add<T extends Object3D & { geometry: BufferGeometry; material: ShaderMaterial }>(
     object: T,
@@ -426,7 +408,7 @@ export function createGlobeScene(
   });
   owned.push(sphere);
 
-  add(
+  const stars = add(
     new Points(
       starGeometry(),
       new ShaderMaterial({
@@ -440,9 +422,12 @@ export function createGlobeScene(
     ),
     -5,
   );
+  stars.onBeforeRender = (_renderer, _scene, camera) => {
+    onFrame?.(camera);
+  };
   add(
     new Mesh(
-      new SphereGeometry(RADIUS * 1.18, 96, 64),
+      new SphereGeometry(RADIUS * 1.04, 128, 64),
       new ShaderMaterial({
         uniforms,
         vertexShader: SPHERE_VERTEX,
@@ -453,25 +438,6 @@ export function createGlobeScene(
     ),
     -4,
   );
-
-  const dots = mask ? landDots(mask, DOT_STEP_DEG) : [];
-  const dotGeometry = instanced(new CircleGeometry(RADIUS * DOT_RADIUS_DEG * DEG, 6));
-  const dotDirections = new Float32Array(dots.length * 3);
-  dots.forEach((dot, i) => direction(dot.lat, dot.lon).toArray(dotDirections, i * 3));
-  dotGeometry.setAttribute("aDir", new InstancedBufferAttribute(dotDirections, 3));
-  dotGeometry.instanceCount = dots.length;
-  const dotMesh = add(
-    new Mesh(
-      dotGeometry,
-      new ShaderMaterial({ uniforms, vertexShader: DOT_VERTEX, fragmentShader: DOT_FRAGMENT }),
-    ),
-    0,
-  );
-  dotMesh.onBeforeRender = (_renderer, _scene, camera) => {
-    // Close up, shrink the dots so they stay a texture and never hide markers.
-    const altitude = camera.position.length() / RADIUS - 1;
-    u.uNear.value = Math.min(1, Math.max(0.25, altitude / 1.4));
-  };
 
   const borderGeometry = new BufferGeometry();
   borderGeometry.setAttribute("position", new BufferAttribute(borderPositions(borders), 3));
@@ -533,16 +499,11 @@ export function createGlobeScene(
       // Keep the token's own sRGB numbers (see the note at the top of this file).
       const set = (uniform: { value: Color }, value: string) =>
         uniform.value.setStyle(value, LinearSRGBColorSpace);
-      set(u.uOcean, colors.ocean);
-      set(u.uOceanDay, colors.oceanDay);
-      set(u.uLandColor, colors.land);
-      set(u.uDot, colors.dot);
-      set(u.uDotDay, colors.dotDay);
+      set(u.uSea, colors.sea);
       set(u.uBorder, colors.border);
       set(u.uGlow, colors.atmosphere);
       set(u.uStar, colors.star);
       set(u.uSelection, colors.selection);
-      u.uDark.value = colors.dark ? 1 : 0;
     },
     setTime(time) {
       const sun = subsolarPoint(time);

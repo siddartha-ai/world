@@ -355,6 +355,7 @@ export function OverviewPage() {
 
       <EventDetailDrawer
         eventId={state.event}
+        dim={state.view !== "globe"}
         actions={
           state.event ? (
             <Button asChild size="sm" variant="outline">
