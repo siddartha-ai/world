@@ -10,6 +10,13 @@ note.
 
 ### Added
 
+- **News headlines on events**: events coded by GDELT carry their source
+  article's headline and publisher (`article` in `GET /api/v1/events` and
+  `/events/{id}`, read from GDELT's Global Knowledge Graph;
+  `PROVIDER_GDELT_EVENTS_HEADLINES=false` turns it off). The web app leads with
+  the headline and a link to the article, and GDELT event descriptions are in
+  plain words instead of CAMEO codes. Events whose source gives only the day
+  (`occurred_on_day_only`) no longer show a time of day.
 - **News videos on events**: events coded by GDELT link the videos embedded in
   their source article (`article_videos` in `GET /api/v1/events/{id}`, read from
   GDELT's Global Knowledge Graph; `PROVIDER_GDELT_EVENTS_VIDEO_LINKS=false`

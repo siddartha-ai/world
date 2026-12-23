@@ -7,6 +7,8 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { SeverityBadge } from "@/components/severity";
 import {
   CategoryBadge,
+  eventHeadline,
+  formatOccurred,
   useCategories,
   useEventSearch,
   useEventSources,
@@ -20,7 +22,7 @@ import {
   useGlobalFilters,
 } from "@/features/shell";
 import { ApiError } from "@/lib/api";
-import { formatDateTime, formatInteger } from "@/lib/format";
+import { formatInteger } from "@/lib/format";
 import { SEVERITY_LABELS, SEVERITY_LEVELS } from "@/lib/severity";
 import { cn } from "@/lib/utils";
 import { hasFilters, toEventFilters } from "./explorer-state";
@@ -57,7 +59,7 @@ export function ExplorerPage() {
     {
       id: "time",
       header: "Occurred",
-      cell: (e) => <span className="type-data">{formatDateTime(e.occurred_at)}</span>,
+      cell: (e) => <span className="type-data">{formatOccurred(e)}</span>,
       sortValue: (e) => e.occurred_at,
       width: "13rem",
     },
@@ -70,10 +72,12 @@ export function ExplorerPage() {
             to={`/events/${e.id}`}
             className="line-clamp-2 break-words text-foreground hover:text-accent hover:underline focus-visible:focus-ring"
           >
-            {e.title}
+            {eventHeadline(e)}
           </Link>
-          {e.description ? (
-            <span className="line-clamp-1 type-small text-foreground-subtle">{e.description}</span>
+          {e.article || e.description ? (
+            <span className="line-clamp-1 type-small text-foreground-subtle">
+              {e.article ? e.title : e.description}
+            </span>
           ) : null}
         </span>
       ),
