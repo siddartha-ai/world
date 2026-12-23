@@ -47,3 +47,6 @@ Thumbs.db
 # Logs and local data
 *.log
 data/
+
+# Redis snapshots of a locally run server
+dump.rdb
