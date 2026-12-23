@@ -36,10 +36,38 @@ jobs:
           make --dry-run dev dev-lan down test lint format e2e coverage audit openapi api-client \
             ingest analyze risk apikey test-live record-fixtures \
             | docker run --rm --interactive bash:3.2 bash -n
+      - name: setup.sh tests in bash 3.2
+        run: docker run --rm --volume "$PWD:/repo:ro" bash:3.2 bash /repo/scripts/test-setup.sh
       - name: Build images
         run: docker compose --profile tools build
       - name: make lint
         run: make lint
+
+  setup:
+    name: One-command setup (./setup.sh)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Occupy port 5432, as a local PostgreSQL would
+        run: python3 -m http.server 5432 --bind 127.0.0.1 > /dev/null 2>&1 &
+      - name: First run
+        # --no-data: CI never calls live third-party services (ADR-0009).
+        run: ./setup.sh --no-data
+      - name: The app answers on the ports in .env
+        run: |
+          grep -x 'POSTGRES_PORT=5433' .env
+          curl --fail --silent --show-error http://localhost:5173/ > /dev/null
+          curl --fail --silent --show-error http://localhost:5173/api/v1/health/ready
+          curl --fail --silent --show-error http://localhost:5173/api/v1/events
+      - name: Second run keeps .env
+        run: |
+          cp .env /tmp/env-before
+          ./setup.sh --no-data
+          cmp .env /tmp/env-before
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
 
   test:
     name: Tests (Pytest with PostGIS and Redis, Vitest, MCP, SDKs)

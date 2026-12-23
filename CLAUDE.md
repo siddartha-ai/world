@@ -123,7 +123,7 @@ All commands run inside docker compose (see [docs/development.md](docs/developme
 Commands marked *(Phase 1)* do not exist yet; do not pretend they work.
 
 ```bash
-cp -n .env.example .env # once; then set your own local password
+./setup.sh              # first run and restarts: create .env if missing, build, migrate, start (tests: scripts/test-setup.sh)
 make dev                # build + start db, redis, api, web; waits for health checks
 make dev-lan            # same, web port also reachable from your Wi-Fi (phone testing)
 make migrate            # alembic upgrade head

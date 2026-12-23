@@ -18,6 +18,8 @@ production setting stops the process with a message naming the variable.
 
 ## First run (required)
 
+`./setup.sh` creates `.env` and sets these for you. By hand:
+
 | Variable | What to do |
 |---|---|
 | `POSTGRES_PASSWORD` | Pick your own local password (letters, digits, `-`, `_`, `.`: it goes into a URL) |
@@ -34,7 +36,8 @@ match.
 
 ## Getting data: providers
 
-Every data provider is **off** until enabled. Read the source's terms in
+Every data provider is **off** until enabled; `./setup.sh` enables the ones that
+need no key when it creates `.env` (not with `--no-data`). Read the source's terms in
 [docs/data-sources](data-sources/README.md) first.
 
 | Variable | Source | Notes |

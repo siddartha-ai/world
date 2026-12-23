@@ -8,9 +8,15 @@ Everything runs in Docker Compose. Tested on x86_64 Linux and on linux/arm64
 
 | Tool | Version | macOS (Apple Silicon) |
 |---|---|---|
-| Docker Desktop (Compose v2 included) | 4.x, Compose ≥ 2.20 | Download "Docker Desktop for Mac – Apple Silicon" from docker.com and start it once |
+| Docker Desktop (Compose v2 included) | 4.x, Compose ≥ 2.24 | Download "Docker Desktop for Mac – Apple Silicon" from docker.com and start it once |
 | make | any | Already present with Xcode Command Line Tools: `xcode-select --install` |
 | Git | any | Included with the Command Line Tools |
+
+On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install): turn on
+your distribution in Docker Desktop (Settings → Resources → WSL integration),
+run every command in its terminal, and clone into its home folder (`~`), not
+`/mnt/c`, where file access is slow. `./setup.sh` does not need make; the
+`make` commands do (`sudo apt install make`).
 
 Optional, only if you want editor integration (autocomplete, inline lint) for
 code that otherwise runs in containers:
@@ -26,6 +32,25 @@ has a native arm64 build. Give Docker Desktop at least 4 GB of memory.
 ```bash
 git clone https://github.com/siddartha-ai/world.git worldnexus
 cd worldnexus
+./setup.sh
+```
+
+[`setup.sh`](../setup.sh) checks Docker, creates `.env`, builds the images,
+applies the migrations, starts everything and fetches the first events. In the
+new `.env` it sets a random database password, moves a port to the next free one
+if another program uses it, and turns on every data source that needs no API key
+(their terms: [data-sources](data-sources/README.md); Open-Meteo's free API is
+for non-commercial use only).
+
+- `./setup.sh --no-data` leaves every data source off.
+- `./setup.sh --env-only` only creates `.env`, to change it before starting.
+- An existing `.env` is never changed, so it is safe to run again: to start
+  WorldNexus, or after `git pull` (it rebuilds and migrates). New settings in
+  `.env.example`, such as new data sources, are not added to your `.env`.
+
+The same by hand:
+
+```bash
 cp -n .env.example .env # then edit .env and set your own POSTGRES_PASSWORD
                         # (URL-safe characters only; also update DATABASE_URL to match)
 make dev                # builds images, starts db, redis, api, worker, beat, web; waits until healthy
@@ -41,7 +66,8 @@ set there reach them. After adding a provider entry point, rebuild the image
 
 ### Ingesting data
 
-Every provider is **off** until you enable it in `.env`, for example
+`setup.sh` turns on the providers that need no key when it creates `.env`.
+Otherwise every provider is **off** until you enable it in `.env`, for example
 `PROVIDER_USGS_EARTHQUAKES_ENABLED=true` (the three providers and their terms
 are listed in [data-sources](data-sources/README.md); Open-Meteo's free API is
 for non-commercial use only). Then either:
@@ -80,7 +106,7 @@ random value (e.g. `openssl rand -hex 32`).
 Nothing is fetched when the web app or the API is used. A provider that
 returns nothing produces nothing: no placeholder events are ever created.
 
-When `make dev` returns, open:
+When `./setup.sh` or `make dev` returns, open:
 
 | What | URL |
 |---|---|
@@ -172,7 +198,7 @@ data).
 
 More problems and fixes: [troubleshooting.md](troubleshooting.md).
 
-- **`Missing .env`**: run `cp -n .env.example .env`.
+- **`Missing .env`**: run `./setup.sh`.
 - **`db` never becomes healthy after an interrupted first start**: the very
   first start initializes the database. If it was interrupted, the volume can
   be left without the `worldnexus` database, and the health check reports that.
