@@ -3,7 +3,7 @@
 `/geopolitics`, `/finance`, `/cyber`, `/climate`, `/maritime`,
 `/infrastructure` and `/technology` share one page, `DomainPage` in
 `apps/web/src/features/domains/`
-([ADR-0043](../decisions/0043-news-headlines-and-domain-pages.md)).
+([ADR-0044](../decisions/0044-news-headlines-and-domain-pages.md)).
 `config.ts` holds what differs: the headlines' topic, the event feeds, the
 providers behind the page and what is not connected.
 

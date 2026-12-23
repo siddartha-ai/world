@@ -14,13 +14,17 @@ note.
   Disasters, Maritime & Trade, Infrastructure and Technology replace their
   "Soon" placeholders with headlines linked to their outlets, event feeds, the
   countries mentioned most and the state of each source
-  ([domains.md](docs/frontend/domains.md), ADR-0043).
+  ([domains.md](docs/frontend/domains.md), ADR-0044).
 - **News headlines** by topic from GDELT's Global Knowledge Graph
   (`PROVIDER_GDELT_ARTICLES_ENABLED`, `GET /api/v1/headlines` and
   `/headlines/stats`). Each says which word and theme it is listed for. Run
   `make migrate`: this adds migration `0015`.
 - **CISA Known Exploited Vulnerabilities** as cybersecurity events
   (`PROVIDER_CISA_KEV_ENABLED`).
+- **One-command setup**: `./setup.sh` creates `.env` with a random database
+  password and free ports, turns on the data sources that need no key
+  (`--no-data` leaves them off), builds, migrates, starts everything and fetches
+  the first events. It never changes an existing `.env`.
 - **News headlines on events**: events coded by GDELT carry their source
   article's headline and publisher (`article` in `GET /api/v1/events` and
   `/events/{id}`, read from GDELT's Global Knowledge Graph;

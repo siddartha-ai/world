@@ -1,4 +1,4 @@
-"""News DTOs: the normalized article and what the API returns (ADR-0043)."""
+"""News DTOs: the normalized article and what the API returns (ADR-0044)."""
 
 import re
 from datetime import datetime

@@ -57,10 +57,9 @@ class ConnectorHarness:
     settings: Settings
     health: InMemoryHealthStore = field(default_factory=InMemoryHealthStore)
     requests: list[httpx2.Request] = field(default_factory=list)
+    now: datetime = NOW
 
-    def build[P: BaseProvider[Any]](
-        self, provider: type[P], handler: Handler, *, now: datetime = NOW
-    ) -> P:
+    def build[P: BaseProvider[Any]](self, provider: type[P], handler: Handler) -> P:
         def recording(request: httpx2.Request) -> httpx2.Response:
             self.requests.append(request)
             return handler(request)
@@ -72,7 +71,7 @@ class ConnectorHarness:
             health=self.health,
             transport=httpx2.MockTransport(recording),
             sleep=_no_sleep,
-            now=lambda: now,
+            now=lambda: self.now,
         )
 
 
@@ -80,6 +79,18 @@ class ConnectorHarness:
 def harness(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[ConnectorHarness]:
-    for slug in ("GDELT_EVENTS", "USGS_EARTHQUAKES", "OPEN_METEO", "CISA_KEV", "GDELT_ARTICLES"):
+    for slug in (
+        "GDELT_EVENTS",
+        "USGS_EARTHQUAKES",
+        "OPEN_METEO",
+        "CISA_KEV",
+        "GDELT_ARTICLES",
+        "GDACS_ALERTS",
+        "NWS_ALERTS",
+        "NVD_CVES",
+        "NASA_ISS",
+        "NOAA_AURORA",
+        "OPEN_METEO_CURRENT",
+    ):
         monkeypatch.setenv(f"PROVIDER_{slug}_ENABLED", "true")
     yield ConnectorHarness(settings=offline_settings)

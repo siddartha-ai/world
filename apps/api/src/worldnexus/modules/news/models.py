@@ -1,4 +1,4 @@
-"""News module tables (ADR-0043). Private to the module.
+"""News module tables (ADR-0044). Private to the module.
 
 ``news_article`` holds headlines with a link to the outlet's own page, never the
 article text. It is short-lived reference data: rows are deleted after the

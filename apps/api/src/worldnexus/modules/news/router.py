@@ -1,4 +1,4 @@
-"""News routes (ADR-0043). HTTP concerns only."""
+"""News routes (ADR-0044). HTTP concerns only."""
 
 from typing import Annotated, Final
 

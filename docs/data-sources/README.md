@@ -12,7 +12,10 @@ Integrated sources (all disabled until `PROVIDER_<SLUG>_ENABLED=true`):
 | USGS real-time earthquake feeds | `usgs-earthquakes` | [usgs-earthquakes.md](usgs-earthquakes.md) | earthquakes |
 | Open-Meteo forecast API | `open-meteo` | [open-meteo.md](open-meteo.md) | heavy precipitation and hail-storm forecasts for configured places |
 | CISA Known Exploited Vulnerabilities | `cisa-kev` | [cisa-kev.md](cisa-kev.md) | vulnerabilities known to be exploited |
-| GDELT news headlines (Global Knowledge Graph) | `gdelt-articles` | [gdelt-articles.md](gdelt-articles.md) | headlines on the domain pages (not events, [ADR-0043](../decisions/0043-news-headlines-and-domain-pages.md)) |
+| GDELT news headlines (Global Knowledge Graph) | `gdelt-articles` | [gdelt-articles.md](gdelt-articles.md) | headlines on the domain pages (not events, [ADR-0044](../decisions/0044-news-headlines-and-domain-pages.md)) |
+| NOAA aurora forecast | `noaa-aurora` | [noaa-aurora.md](noaa-aurora.md) | live layer on the globe, no events |
+| NASA space station trajectory | `nasa-iss` | [nasa-iss.md](nasa-iss.md) | live layer on the globe, no events |
+| Open-Meteo current weather | `open-meteo-current` | [open-meteo-current.md](open-meteo-current.md) | live layer on the globe, no events |
 
 Reference data (no connector, read offline):
 

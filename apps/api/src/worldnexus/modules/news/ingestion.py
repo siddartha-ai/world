@@ -1,4 +1,4 @@
-"""Ingestion of news providers (ADR-0043): fetch, keep new headlines, drop old ones.
+"""Ingestion of news providers (ADR-0044): fetch, keep new headlines, drop old ones.
 
 Simpler than the event pipeline (ADR-0020), whose bookkeeping it shares: articles
 need no enrichment, deduplication or raw copy, because the row *is* what the

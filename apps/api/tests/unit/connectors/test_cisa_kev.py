@@ -29,7 +29,8 @@ def _whole() -> dict[str, Any]:
 
 
 async def test_entries_become_vulnerability_events(harness: ConnectorHarness) -> None:
-    async with harness.build(CisaKevProvider, _serve(_whole()), now=CAPTURED_AT) as provider:
+    harness.now = CAPTURED_AT
+    async with harness.build(CisaKevProvider, _serve(_whole())) as provider:
         result = await provider.collect(FetchWindow())
     assert result.rejected == []
     # CVE-2021-44228 was added in 2021, before the default 365 days.
@@ -48,7 +49,8 @@ async def test_entries_become_vulnerability_events(harness: ConnectorHarness) ->
 
 
 async def test_ransomware_use_is_stated_only_when_cisa_knows(harness: ConnectorHarness) -> None:
-    async with harness.build(CisaKevProvider, _serve(_whole()), now=CAPTURED_AT) as provider:
+    harness.now = CAPTURED_AT
+    async with harness.build(CisaKevProvider, _serve(_whole())) as provider:
         result = await provider.collect(FetchWindow())
     known = {
         e["cveID"]
@@ -65,13 +67,15 @@ async def test_older_entries_are_kept_when_asked_for(
     harness: ConnectorHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("PROVIDER_CISA_KEV_MAX_AGE_DAYS", "3650")
-    async with harness.build(CisaKevProvider, _serve(_whole()), now=CAPTURED_AT) as provider:
+    harness.now = CAPTURED_AT
+    async with harness.build(CisaKevProvider, _serve(_whole())) as provider:
         result = await provider.collect(FetchWindow())
     assert "CVE-2021-44228" in {r.external_id for r in result.records}
 
 
 async def test_a_truncated_catalog_is_refused(harness: ConnectorHarness) -> None:
     # The excerpt as recorded: the catalog's own count, 1863, and 14 entries.
-    async with harness.build(CisaKevProvider, _serve(RECORDED), now=CAPTURED_AT) as provider:
+    harness.now = CAPTURED_AT
+    async with harness.build(CisaKevProvider, _serve(RECORDED)) as provider:
         with pytest.raises(ProviderError, match="count is 1863 but it lists 14"):
             await provider.collect(FetchWindow())

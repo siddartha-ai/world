@@ -1,4 +1,4 @@
-"""news module: headlines of news articles, sorted by topic (ADR-0043).
+"""news module: headlines of news articles, sorted by topic (ADR-0044).
 
 Public interface for other modules (CLAUDE.md §3): import only what is listed here.
 """

@@ -44,6 +44,7 @@ Python and TypeScript SDKs and a CLI ([quick start](sdks.md)).
 | `GET /events/{id}` | One event with locations, evidence and every source record |
 | `GET /events/{id}/sources` | The source records and evidence behind one event, with attribution |
 | `GET /events/points` | Globe points as a GeoJSON FeatureCollection (the "globe events" feed) |
+| `GET /live/aurora`, `/live/station`, `/live/weather` | The globe's live layers with their `status` (`available`, `waiting`, `disabled`) and credit |
 | `GET /events/timeline` | Event counts per time bucket, with source coverage |
 | `GET /events/export` | Filtered events as CSV (at most 10,000 rows) |
 | `GET /events/categories` | The event taxonomy |
