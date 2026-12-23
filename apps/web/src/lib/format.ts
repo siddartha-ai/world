@@ -12,6 +12,13 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
   timeZoneName: "short",
 });
 
+const utcDay = new Intl.DateTimeFormat(undefined, {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 const time = new Intl.DateTimeFormat(undefined, {
   hour: "2-digit",
   minute: "2-digit",
@@ -34,6 +41,12 @@ function toDate(value: string | number | Date): Date {
 export function formatDateTime(value: string | number | Date): string {
   const date = toDate(value);
   return Number.isNaN(date.getTime()) ? "Unknown time" : dateTime.format(date);
+}
+
+/** "Dec 18, 2026": a calendar day sent as 00:00 UTC, the same day in every time zone. */
+export function formatUtcDay(value: string | number | Date): string {
+  const date = toDate(value);
+  return Number.isNaN(date.getTime()) ? "Unknown day" : utcDay.format(date);
 }
 
 export function formatTime(value: string | number | Date): string {

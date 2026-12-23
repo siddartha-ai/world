@@ -52,6 +52,13 @@ class Source(Model):
     source_type: str | None = None
 
 
+class NewsArticle(Model):
+    """The news article an event was coded from; ``Event.source_url`` links to it."""
+
+    headline: str
+    publisher: str | None = None
+
+
 class Event(Model):
     """One event as it appears in lists (``EventSummary`` in the API)."""
 
@@ -70,6 +77,9 @@ class Event(Model):
     location: Point | None
     source: Source | None
     source_url: str | None
+    article: NewsArticle | None = None
+    # True when the source gives only the day; ``occurred_at`` is then 00:00 UTC.
+    occurred_on_day_only: bool = False
 
 
 class EventDetail(Event):
