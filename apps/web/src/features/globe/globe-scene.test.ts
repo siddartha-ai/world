@@ -2,23 +2,18 @@ import { Mesh, type InstancedBufferGeometry, type Vector3 } from "three";
 import { createGlobeScene } from "./globe-scene";
 import type { GlobeMarker } from "./globe-view";
 
-// jsdom has no 2D canvas, so the land mask is empty here; land.test.ts covers it.
-vi.mock("./land", async (original) => ({
-  ...(await original<typeof import("./land")>()),
-  rasterizeLand: () => null,
-}));
-
 const markers: GlobeMarker[] = [
   { id: "a", lat: 0, lon: 90, color: "#ff0000", radius: 1, altitude: 0.1, pulse: true },
   { id: "b", lat: 90, lon: 0, color: "#00ff00", radius: 1, altitude: 0.2 },
 ];
 
 function setup() {
-  const scene = createGlobeScene(
-    { type: "Sphere" },
-    { type: "MultiLineString", coordinates: [[[179, 10], [-179, 10]]] }, // prettier-ignore
-    1,
-  );
+  const onFrame = vi.fn();
+  const scene = createGlobeScene({
+    borders: { type: "MultiLineString", coordinates: [[[179, 10], [-179, 10]]] }, // prettier-ignore
+    pixelRatio: 1,
+    onFrame,
+  });
   const markerLayers = () =>
     scene.layers.children
       .filter((c): c is Mesh<InstancedBufferGeometry> => c instanceof Mesh)
