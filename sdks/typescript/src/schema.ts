@@ -2115,6 +2115,8 @@ export interface components {
         };
         /** Earthquake */
         Earthquake: {
+            /** @description The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline */
+            article?: components["schemas"]["NewsArticleOut"] | null;
             category: components["schemas"]["CategoryRef"];
             country: components["schemas"]["CountryRefOut"] | null;
             /**
@@ -2137,6 +2139,12 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Occurred On Day Only
+             * @description True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened
+             * @default false
+             */
+            occurred_on_day_only: boolean;
             /** Occurred Until */
             occurred_until: string | null;
             /**
@@ -2244,6 +2252,8 @@ export interface components {
          * @description One event with everything stored about it.
          */
         EventDetail: {
+            /** @description The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline */
+            article?: components["schemas"]["NewsArticleOut"] | null;
             /**
              * Article Videos
              * @description Videos embedded in the news article the event was coded from, as listed by the source (GDELT); usually empty. Not confirmed to show the event
@@ -2285,6 +2295,12 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Occurred On Day Only
+             * @description True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened
+             * @default false
+             */
+            occurred_on_day_only: boolean;
             /** Occurred Until */
             occurred_until: string | null;
             /** @description Set when the source reports the event from a non-English report */
@@ -2432,6 +2448,8 @@ export interface components {
          * @description An event as listed: enough to show, filter and link to it.
          */
         EventSummary: {
+            /** @description The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline */
+            article?: components["schemas"]["NewsArticleOut"] | null;
             category: components["schemas"]["CategoryRef"];
             country: components["schemas"]["CountryRefOut"] | null;
             /**
@@ -2453,6 +2471,12 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Occurred On Day Only
+             * @description True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened
+             * @default false
+             */
+            occurred_on_day_only: boolean;
             /** Occurred Until */
             occurred_until: string | null;
             /**
@@ -2979,6 +3003,24 @@ export interface components {
             peak: number;
             /** Peak Period */
             peak_period: number;
+        };
+        /**
+         * NewsArticleOut
+         * @description The news article the source coded the event from; `source_url` links to it. The
+         *     publisher's words, not WorldNexus's: the event's `title` is the source's own coding
+         *     of the article and can be wrong about it.
+         */
+        NewsArticleOut: {
+            /**
+             * Headline
+             * @description The article's title as the publisher wrote it
+             */
+            headline: string;
+            /**
+             * Publisher
+             * @description The site it was published on, e.g. 'voanews.com'
+             */
+            publisher: string | null;
         };
         /**
          * NewsPage
@@ -4311,6 +4353,8 @@ export interface components {
         };
         /** WeatherEvent */
         WeatherEvent: {
+            /** @description The headline and publisher of the news article the event was coded from; null for events that do not come from news or whose source lists no headline */
+            article?: components["schemas"]["NewsArticleOut"] | null;
             category: components["schemas"]["CategoryRef"];
             country: components["schemas"]["CountryRefOut"] | null;
             /**
@@ -4332,6 +4376,12 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /**
+             * Occurred On Day Only
+             * @description True when the source gives only the day: `occurred_at` is then that day's 00:00 UTC, not a time the event happened
+             * @default false
+             */
+            occurred_on_day_only: boolean;
             /** Occurred Until */
             occurred_until: string | null;
             /**

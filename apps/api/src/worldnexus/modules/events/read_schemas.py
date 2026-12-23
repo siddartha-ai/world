@@ -75,6 +75,15 @@ class SourceOut(BaseModel):
     )
 
 
+class NewsArticleOut(BaseModel):
+    """The news article the source coded the event from; `source_url` links to it. The
+    publisher's words, not WorldNexus's: the event's `title` is the source's own coding
+    of the article and can be wrong about it."""
+
+    headline: str = Field(description="The article's title as the publisher wrote it")
+    publisher: str | None = Field(description="The site it was published on, e.g. 'voanews.com'")
+
+
 class EventSummary(BaseModel):
     """An event as listed: enough to show, filter and link to it."""
 
@@ -85,6 +94,11 @@ class EventSummary(BaseModel):
     subcategory: CategoryRef | None
     status: EventStatus
     occurred_at: datetime
+    occurred_on_day_only: bool = Field(
+        default=False,
+        description="True when the source gives only the day: `occurred_at` is then that day's "
+        "00:00 UTC, not a time the event happened",
+    )
     occurred_until: datetime | None
     last_updated_at: datetime
     severity: SeverityOut
@@ -96,6 +110,11 @@ class EventSummary(BaseModel):
         default=None,
         description="When the source published the record that created the event (not when "
         "the event occurred); null if the source gives no publication time",
+    )
+    article: NewsArticleOut | None = Field(
+        default=None,
+        description="The headline and publisher of the news article the event was coded from; "
+        "null for events that do not come from news or whose source lists no headline",
     )
 
 

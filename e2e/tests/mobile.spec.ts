@@ -16,13 +16,17 @@ test("10. uses the mobile companion on a phone", async ({ page, context }) => {
   const nav = page.getByRole("navigation", { name: "Mobile sections" });
   await expect(nav.getByRole("link", { name: "Feed" })).toHaveAttribute("aria-current", "page");
   const feed = page.getByRole("list", { name: "Events" });
-  await expect(feed.getByRole("link", { name: /Fight in Kyiv/ }).first()).toBeVisible();
+  await expect(
+    feed.getByRole("link", { name: /Ukraine again strikes Crimean Bridge/ }).first(),
+  ).toBeVisible();
   await feed
-    .getByRole("link", { name: /Fight in Kyiv/ })
+    .getByRole("link", { name: /Ukraine again strikes Crimean Bridge/ })
     .first()
     .tap();
   await expect(page).toHaveURL(/\/m\/events\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: /Fight in Kyiv/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Ukraine again strikes Crimean Bridge/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Back" }).tap();
   await expect(page).toHaveURL(/\/m$/);
 

@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 import { SeverityBadge } from "@/components/severity";
-import { categoryDotClass, type EventPage } from "@/features/events";
+import { categoryDotClass, eventHeadline, type EventPage } from "@/features/events";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -94,7 +94,7 @@ export function EventFeed({
                         )}
                       />
                       <span className="line-clamp-2 type-body break-words text-foreground">
-                        {item.title}
+                        {eventHeadline(item)}
                       </span>
                     </span>
                     {detail ? <span className="pl-3.5">{detail(item)}</span> : null}
