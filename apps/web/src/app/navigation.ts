@@ -61,9 +61,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Geopolitics",
     icon: Landmark,
     group: "domains",
-    status: "coming-soon",
-    summary: "Conflicts, diplomacy and political events with linked news coverage.",
-    roadmap: "Phase 3: news and geospatial context",
+    status: "available",
+    summary:
+      "Conflicts, diplomacy, elections and protests: reported events and the headlines about them.",
   },
   {
     id: "finance",
@@ -71,9 +71,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Finance",
     icon: TrendingUp,
     group: "domains",
-    status: "coming-soon",
-    summary: "Economic indicators and market data, each value labelled with its source and delay.",
-    roadmap: "Phase 5: financial information",
+    status: "available",
+    summary:
+      "Headlines on economies, central banks, markets and trade in money, by country and outlet.",
   },
   {
     id: "cyber",
@@ -81,9 +81,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Cyber Intelligence",
     icon: ShieldAlert,
     group: "domains",
-    status: "coming-soon",
-    summary: "Vulnerabilities, advisories and known-exploited flags with source links.",
-    roadmap: "Phase 6: cybersecurity intelligence",
+    status: "available",
+    summary:
+      "Vulnerabilities known to be exploited, and headlines on attacks, breaches and outages.",
   },
   {
     id: "climate",
@@ -91,9 +91,9 @@ export const SECTIONS: readonly Section[] = [
     label: "Climate & Disasters",
     icon: CloudLightning,
     group: "domains",
-    status: "coming-soon",
-    summary: "Official weather alerts, forecasts and natural hazards.",
-    roadmap: "Phase 4: weather",
+    status: "available",
+    summary:
+      "Earthquakes, severe weather and other natural hazards, with the headlines about them.",
   },
   {
     id: "maritime",
@@ -101,8 +101,8 @@ export const SECTIONS: readonly Section[] = [
     label: "Maritime & Trade",
     icon: Ship,
     group: "domains",
-    status: "coming-soon",
-    summary: "Shipping, ports and trade flows.",
+    status: "available",
+    summary: "Headlines on shipping, ports, sea lanes, tariffs and trade between countries.",
   },
   {
     id: "infrastructure",
@@ -110,8 +110,8 @@ export const SECTIONS: readonly Section[] = [
     label: "Infrastructure",
     icon: Network,
     group: "domains",
-    status: "coming-soon",
-    summary: "Energy, transport and communications infrastructure and their disruptions.",
+    status: "available",
+    summary: "Headlines on power, transport and communications networks and their disruptions.",
   },
   {
     id: "technology",
@@ -119,8 +119,8 @@ export const SECTIONS: readonly Section[] = [
     label: "Technology",
     icon: Cpu,
     group: "domains",
-    status: "coming-soon",
-    summary: "Technology sector developments and outages.",
+    status: "available",
+    summary: "Headlines on AI, chips, software, space and the companies behind them.",
   },
   {
     id: "ai-intelligence",
@@ -130,7 +130,6 @@ export const SECTIONS: readonly Section[] = [
     group: "analysis",
     status: "available",
     summary: "Questions answered from stored source records, with citations and stated limits.",
-    roadmap: "Phase 7: AI-powered event analysis",
   },
   {
     id: "impact-graph",

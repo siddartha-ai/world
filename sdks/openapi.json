@@ -569,10 +569,10 @@
         "title": "ApiResponse[Liveness]",
         "type": "object"
       },
-      "ApiResponse_NewsPage_": {
+      "ApiResponse_NewsStats_": {
         "properties": {
           "data": {
-            "$ref": "#/components/schemas/NewsPage"
+            "$ref": "#/components/schemas/NewsStats"
           },
           "meta": {
             "$ref": "#/components/schemas/ResponseMeta"
@@ -582,7 +582,7 @@
           "data",
           "meta"
         ],
-        "title": "ApiResponse[NewsPage]",
+        "title": "ApiResponse[NewsStats]",
         "type": "object"
       },
       "ApiResponse_PipelineHealth_": {
@@ -983,6 +983,33 @@
           "meta"
         ],
         "title": "ApiResponse[list[SourceOut]]",
+        "type": "object"
+      },
+      "ArticleTopic": {
+        "description": "Why an article is listed under a topic.",
+        "properties": {
+          "theme": {
+            "description": "The GDELT theme that matched",
+            "maxLength": 200,
+            "title": "Theme",
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "word": {
+            "description": "The headline word that matched",
+            "maxLength": 80,
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "theme",
+          "word"
+        ],
+        "title": "ArticleTopic",
         "type": "object"
       },
       "AskRequest": {
@@ -2484,6 +2511,32 @@
           "lon"
         ],
         "title": "CountryActivityOut",
+        "type": "object"
+      },
+      "CountryMention": {
+        "properties": {
+          "code": {
+            "description": "ISO 3166-1 alpha-2",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CountryMention",
         "type": "object"
       },
       "CountryMethod": {
@@ -5233,40 +5286,206 @@
         "title": "NewsArticleOut",
         "type": "object"
       },
-      "NewsPage": {
-        "description": "Events reported by news and news-aggregator sources, each linking to its report.",
+      "NewsBucket": {
         "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/EventSummary"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "note": {
-            "description": "What these items are and are not",
-            "title": "Note",
+          "start": {
+            "format": "date-time",
+            "title": "Start",
             "type": "string"
           },
-          "page": {
-            "$ref": "#/components/schemas/PageInfo"
-          },
-          "sources": {
-            "description": "News and aggregator sources searched; show their attribution",
-            "items": {
-              "$ref": "#/components/schemas/SourceOut"
-            },
-            "title": "Sources",
-            "type": "array"
+          "stories": {
+            "title": "Stories",
+            "type": "integer"
           }
         },
         "required": [
-          "items",
-          "page",
-          "sources",
-          "note"
+          "start",
+          "stories"
         ],
-        "title": "NewsPage",
+        "title": "NewsBucket",
+        "type": "object"
+      },
+      "NewsCountryCount": {
+        "properties": {
+          "code": {
+            "description": "ISO 3166-1 alpha-2",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "stories": {
+            "title": "Stories",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "stories"
+        ],
+        "title": "NewsCountryCount",
+        "type": "object"
+      },
+      "NewsPageInfo": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "next_cursor",
+          "limit"
+        ],
+        "title": "NewsPageInfo",
+        "type": "object"
+      },
+      "NewsSourceOut": {
+        "description": "Who supplied the headlines, and on what terms. Show `attribution` with them.",
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "homepage_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Homepage Url"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "terms_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms Url"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "license",
+          "attribution",
+          "homepage_url",
+          "terms_url"
+        ],
+        "title": "NewsSourceOut",
+        "type": "object"
+      },
+      "NewsStats": {
+        "description": "Counts over stored headlines: how much was written, not how much happened.",
+        "properties": {
+          "articles": {
+            "title": "Articles",
+            "type": "integer"
+          },
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "By the time GDELT read them, empty ones too",
+            "items": {
+              "$ref": "#/components/schemas/NewsBucket"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "countries": {
+            "description": "Most mentioned first, at most 10",
+            "items": {
+              "$ref": "#/components/schemas/NewsCountryCount"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "latest_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest stored headline of any topic, or null if none is stored",
+            "title": "Latest Seen At"
+          },
+          "outlets": {
+            "title": "Outlets",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "stories": {
+            "description": "Different headlines",
+            "title": "Stories",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "stories",
+          "articles",
+          "outlets",
+          "countries",
+          "bucket_seconds",
+          "buckets",
+          "latest_seen_at"
+        ],
+        "title": "NewsStats",
         "type": "object"
       },
       "OriginOut": {
@@ -7964,6 +8183,80 @@
         "title": "StatsWindow",
         "type": "object"
       },
+      "StoryOut": {
+        "description": "A headline and the number of stored articles that carry it. WorldNexus has not\nchecked what it says; the article is at `url`, on the outlet's own site.",
+        "properties": {
+          "article_count": {
+            "description": "Stored articles with this headline (syndicated copies included)",
+            "title": "Article Count",
+            "type": "integer"
+          },
+          "countries": {
+            "description": "Countries the article mentions",
+            "items": {
+              "$ref": "#/components/schemas/CountryMention"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "outlet": {
+            "description": "The outlet's web domain",
+            "title": "Outlet",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the page says it was published; null if it does not say",
+            "title": "Published At"
+          },
+          "seen_at": {
+            "description": "When GDELT read the article",
+            "format": "date-time",
+            "title": "Seen At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/ArticleTopic"
+            },
+            "title": "Topics",
+            "type": "array"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "url",
+          "outlet",
+          "seen_at",
+          "published_at",
+          "topics",
+          "countries",
+          "article_count"
+        ],
+        "title": "StoryOut",
+        "type": "object"
+      },
       "TimelineBucket": {
         "properties": {
           "by_category": {
@@ -8036,6 +8329,19 @@
         ],
         "title": "TimelineDay",
         "type": "object"
+      },
+      "Topic": {
+        "enum": [
+          "geopolitics",
+          "finance",
+          "cyber",
+          "climate",
+          "maritime",
+          "infrastructure",
+          "technology"
+        ],
+        "title": "Topic",
+        "type": "string"
       },
       "TrackPoint": {
         "properties": {
@@ -8468,6 +8774,102 @@
           "ingestion_runs_last_24h"
         ],
         "title": "WorkersOut",
+        "type": "object"
+      },
+      "worldnexus__api__responses__ApiResponse_NewsPage___1": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/worldnexus__modules__events__feed_schemas__NewsPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[NewsPage]",
+        "type": "object"
+      },
+      "worldnexus__api__responses__ApiResponse_NewsPage___2": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/worldnexus__modules__news__schemas__NewsPage"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[NewsPage]",
+        "type": "object"
+      },
+      "worldnexus__modules__events__feed_schemas__NewsPage": {
+        "description": "Events reported by news and news-aggregator sources, each linking to its report.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EventSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "description": "What these items are and are not",
+            "title": "Note",
+            "type": "string"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageInfo"
+          },
+          "sources": {
+            "description": "News and aggregator sources searched; show their attribution",
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sources",
+          "note"
+        ],
+        "title": "NewsPage",
+        "type": "object"
+      },
+      "worldnexus__modules__news__schemas__NewsPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/NewsPageInfo"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/NewsSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sources"
+        ],
+        "title": "NewsPage",
         "type": "object"
       }
     }
@@ -11698,6 +12100,333 @@
         ]
       }
     },
+    "/api/v1/headlines": {
+      "get": {
+        "description": "Headlines of news articles, newest first, with a link to each outlet's page.\nCopies of one headline are listed once with their number. Headlines are what\noutlets wrote; WorldNexus has not checked them.",
+        "operationId": "list_news_api_v1_headlines_get",
+        "parameters": [
+          {
+            "description": "Only headlines listed under this topic",
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Topic"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only headlines listed under this topic",
+              "title": "Topic"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code the article mentions",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code the article mentions",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Words in the headline",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the headline",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Read by the source at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read by the source at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Read by the source before",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read by the source before",
+              "title": "End"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/worldnexus__api__responses__ApiResponse_NewsPage___2"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "List news headlines",
+        "tags": [
+          "headlines"
+        ]
+      }
+    },
+    "/api/v1/headlines/stats": {
+      "get": {
+        "description": "Headlines, outlets, the countries mentioned most and headlines over time for a\nperiod (default: the last 24 hours). Coverage volume, not a measure of events.",
+        "operationId": "news_stats_api_v1_headlines_stats_get",
+        "parameters": [
+          {
+            "description": "Only headlines listed under this topic",
+            "in": "query",
+            "name": "topic",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Topic"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only headlines listed under this topic",
+              "title": "Topic"
+            }
+          },
+          {
+            "description": "ISO 3166-1 alpha-2 code the article mentions",
+            "in": "query",
+            "name": "country",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z]{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO 3166-1 alpha-2 code the article mentions",
+              "title": "Country"
+            }
+          },
+          {
+            "description": "Words in the headline",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Words in the headline",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Read by the source at or after (ISO 8601 with offset)",
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read by the source at or after (ISO 8601 with offset)",
+              "title": "Start"
+            }
+          },
+          {
+            "description": "Read by the source before",
+            "in": "query",
+            "name": "end",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Read by the source before",
+              "title": "End"
+            }
+          },
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NewsStats_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Count news headlines",
+        "tags": [
+          "headlines"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "The process is up and serving requests. Touches no backing service.",
@@ -12182,7 +12911,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_NewsPage_"
+                  "$ref": "#/components/schemas/worldnexus__api__responses__ApiResponse_NewsPage___1"
                 }
               }
             },

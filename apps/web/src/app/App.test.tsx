@@ -5,8 +5,38 @@ import { renderRoutes } from "../../tests/render";
 import { SECTIONS } from "./navigation";
 import { routes } from "./routes";
 
+/** What a domain page such as Finance asks for: an API with nothing stored. */
+const emptyDomain = {
+  ...systemRoutes,
+  "/api/v1/headlines": () =>
+    envelope({ items: [], page: { next_cursor: null, limit: 20 }, sources: [] }),
+  "/api/v1/headlines/stats": () =>
+    envelope({
+      start: "2026-12-17T07:30:00Z",
+      end: "2026-12-18T07:30:00Z",
+      stories: 0,
+      articles: 0,
+      outlets: 0,
+      countries: [],
+      bucket_seconds: 3600,
+      buckets: [],
+      latest_seen_at: null,
+    }),
+  "/api/v1/events": () => envelope({ items: [], page: { next_cursor: null, limit: 8 } }),
+  "/api/v1/events/stats": () =>
+    envelope({
+      events_detected: 0,
+      earthquakes: 0,
+      active_weather_alerts: 0,
+      countries_represented: 0,
+      by_category: [],
+      by_source: [],
+      timeline: { bucket_seconds: 3600, buckets: [] },
+    }),
+};
+
 beforeEach(() => {
-  mockApi(systemRoutes);
+  mockApi(emptyDomain);
 });
 
 function sidebar() {
@@ -31,13 +61,8 @@ describe("application shell", () => {
     expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveFocus();
   });
 
-  it("shows an honest coming-soon page for a section that is not built", () => {
-    renderRoutes(routes, "/cyber");
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Cyber Intelligence" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Cyber Intelligence is not available yet")).toBeInTheDocument();
-    expect(screen.getByText(/Phase 6: cybersecurity intelligence/)).toBeInTheDocument();
+  it("has a page for every section in the navigation", () => {
+    expect(SECTIONS.filter((s) => s.status === "coming-soon")).toEqual([]);
   });
 
   it("marks the current section and moves between sections keeping global filters", async () => {
@@ -124,7 +149,7 @@ describe("global search", () => {
 describe("notifications", () => {
   it("reports an enabled provider that is down", async () => {
     mockApi({
-      ...systemRoutes,
+      ...emptyDomain,
       "/api/v1/providers": () =>
         envelope([
           {

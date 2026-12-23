@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, func, literal_column, or_, select, tuple_
+from sqlalchemy import Boolean, func, literal_column, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -86,18 +86,21 @@ class IngestionRunRepository(Repository[IngestionRun]):
         return [(r[0], r[1], r[2]) for r in rows if r[1] is not None and r[2] is not None]
 
     async def unwindowed_until(self) -> dict[uuid.UUID, datetime]:
-        """Sources with finished runs that recorded no full fetch window -> when the last
-        of those runs read the source."""
-        read_at = func.max(func.coalesce(IngestionRun.window_end, IngestionRun.started_at))
+        """Sources with finished runs that recorded no window start -> when the last of those
+        runs read the source. Runs with no window at all say they do not cover events
+        (news headlines, ADR-0044) and are left out."""
+        read_at = func.max(IngestionRun.window_end)
         query = (
             select(IngestionRun.source_id, read_at)
             .where(
                 IngestionRun.status.in_((RunStatus.SUCCEEDED, RunStatus.PARTIAL)),
-                or_(IngestionRun.window_start.is_(None), IngestionRun.window_end.is_(None)),
+                IngestionRun.window_start.is_(None),
+                IngestionRun.window_end.is_not(None),
             )
             .group_by(IngestionRun.source_id)
         )
-        return {row[0]: row[1] for row in await self.session.execute(query)}
+        rows = await self.session.execute(query)
+        return {row[0]: row[1] for row in rows if row[1] is not None}
 
     async def start(
         self,

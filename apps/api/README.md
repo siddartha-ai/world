@@ -56,6 +56,7 @@ tests/
   fixtures/     test data; synthetic_events.py is SYNTHETIC and mock_providers.py
                 holds MOCK providers on example.org, both labelled fixture;
                 <slug>/ holds each provider's fixtures with a README capture
-                note (gdelt-events: recorded; usgs-earthquakes and open-meteo:
+                note (gdelt-events, gdelt-articles, cisa-kev,
+                gdacs-alerts, nws-alerts and nvd-cves: recorded; usgs-earthquakes and open-meteo:
                 labelled SYNTHETIC until recorded)
 ```

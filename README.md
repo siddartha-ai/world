@@ -190,6 +190,11 @@ server-sent event stream are documented in [docs/api](docs/api/sdks.md).
 | [GDELT 2.0 Event Database](docs/data-sources/gdelt-events.md) | Machine-coded world events from news coverage | No key, every 15 minutes |
 | [USGS earthquakes](docs/data-sources/usgs-earthquakes.md) | Real-time earthquakes | No key |
 | [Open-Meteo](docs/data-sources/open-meteo.md) | Weather forecasts | No key, non-commercial use |
+| [CISA Known Exploited Vulnerabilities](docs/data-sources/cisa-kev.md) | Vulnerabilities known to be exploited | No key, public domain |
+| [GDACS](docs/data-sources/gdacs-alerts.md) | Cyclones, floods, droughts, forest fires and volcanoes worldwide | No key |
+| [US National Weather Service](docs/data-sources/nws-alerts.md) | Extreme weather warnings in the United States | No key, public domain |
+| [National Vulnerability Database](docs/data-sources/nvd-cves.md) | New critical vulnerabilities | No key, public domain |
+| [GDELT news headlines](docs/data-sources/gdelt-articles.md) | Headlines by topic for the Geopolitics, Finance, Cyber, Climate, Maritime, Infrastructure and Technology pages | No key, every 15 minutes |
 | [NOAA aurora forecast](docs/data-sources/noaa-aurora.md) | The aurora on the globe | No key |
 | [NASA](docs/data-sources/nasa-iss.md) | The space station and its path on the globe | No key |
 | [Open-Meteo current](docs/data-sources/open-meteo-current.md) | Weather in large cities on the globe | No key, non-commercial use |
@@ -262,9 +267,9 @@ Guides for a VPS and for managed hosting, plus backups, restore and rollback:
 ## 🗺️ Project status
 
 **Phase 1 (walking skeleton) is done; Phase 2 (events core) is in progress.** Everything shown above runs
-today. The domain sections marked "Soon" in the sidebar (finance, cyber,
-maritime and others) come in later phases, each with its own documented data
-sources. See the [roadmap](docs/roadmap.md) for what is done and what is next.
+today. The domain pages (finance, cyber, maritime and others) show headlines and
+events; market prices, ship positions and outage feeds come in later phases, each
+with its own documented data sources. See the [roadmap](docs/roadmap.md) for what is done and what is next.
 
 Deep dives: [canonical events](docs/architecture/canonical-events.md) ·
 [ingestion and providers](docs/providers.md) ·

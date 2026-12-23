@@ -49,6 +49,7 @@ Template: [0000-template.md](0000-template.md).
 | [0041](0041-risk-indicators.md) | Transparent risk indicators | Accepted |
 | [0042](0042-desktop-application.md) | Desktop application with Electron | Accepted |
 | [0043](0043-live-layers.md) | Live layers on the globe: aurora, space station, city weather | Accepted |
+| [0044](0044-news-headlines-and-domain-pages.md) | News headlines and the seven domain pages | Accepted |
 
 To add a decision: copy the template to the next number, fill it in, add a
 row here, and include it in the pull request that implements it.

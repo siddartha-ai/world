@@ -1,5 +1,6 @@
 """Helpers for connector tests: build a real provider against recorded or fixture responses."""
 
+import hashlib
 import json
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -32,6 +33,19 @@ def fixture_bytes(slug: str, name: str) -> bytes:
 
 def fixture_json(slug: str, name: str) -> Any:  # Any: decoded JSON
     return json.loads(fixture_bytes(slug, name))
+
+
+def recorded_headlines(request: httpx2.Request) -> httpx2.Response:
+    """GDELT's bucket with one Global Knowledge Graph file, the recorded excerpt."""
+    content = fixture_bytes("gdelt-articles", "20261218073000.gkg.excerpt.csv.zip")
+    name = "20261218073000.gkg.csv.zip"
+    if request.url.path.endswith("/lastupdate.txt"):
+        digest = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        line = f"{len(content)} {digest} http://data.gdeltproject.org/gdeltv2/{name}\n"
+        return httpx2.Response(200, content=line.encode())
+    if request.url.path.endswith(f"/{name}"):
+        return httpx2.Response(200, content=content)
+    return httpx2.Response(404)
 
 
 async def _no_sleep(_: float) -> None:
@@ -69,6 +83,11 @@ def harness(
         "GDELT_EVENTS",
         "USGS_EARTHQUAKES",
         "OPEN_METEO",
+        "CISA_KEV",
+        "GDELT_ARTICLES",
+        "GDACS_ALERTS",
+        "NWS_ALERTS",
+        "NVD_CVES",
         "NASA_ISS",
         "NOAA_AURORA",
         "OPEN_METEO_CURRENT",

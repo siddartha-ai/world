@@ -16,6 +16,7 @@ import {
   categoryDotClass,
   eventKeys,
   EventDetailDrawer,
+  EventFeed,
   formatNativeSeverity,
   useCategories,
   useEventPoints,
@@ -31,7 +32,6 @@ import { cn } from "@/lib/utils";
 import { BriefingsPanel } from "./briefings-panel";
 import { CategoriesPanel } from "./categories-panel";
 import { CategoryFilter } from "./category-filter";
-import { EventFeed } from "./event-feed";
 import { EventListView } from "./event-list-view";
 import { GlobePanel } from "./globe-panel";
 import { toEventPoints } from "./markers";

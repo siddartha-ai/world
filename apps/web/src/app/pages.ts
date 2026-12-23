@@ -57,6 +57,11 @@ export const ReplayPage = lazy(() =>
   import("@/features/replay").then((m) => ({ default: m.ReplayPage })),
 );
 
+/** One page for the seven domain sections; `section` says which. */
+export const DomainPage = lazy(() =>
+  import("@/features/domains").then((m) => ({ default: m.DomainPage })),
+);
+
 /* The mobile companion (/m): its own layout and pages, one chunk per page. */
 export const MobileShell = lazy(() =>
   import("@/features/mobile").then((m) => ({ default: m.MobileShell })),

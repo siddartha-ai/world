@@ -50,6 +50,8 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/earthquakes",
         "/api/v1/weather",
         "/api/v1/news",
+        "/api/v1/headlines",
+        "/api/v1/headlines/stats",
         "/api/v1/stream/events",
         "/api/v1/admin/usage",
         "/api/v1/admin/workers",

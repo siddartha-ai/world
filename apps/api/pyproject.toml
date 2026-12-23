@@ -25,9 +25,14 @@ dependencies = [
 # External data providers (ADR-0019). The name must equal the provider's slug;
 # each one is reviewed in docs/data-sources/<slug>.md.
 [project.entry-points."worldnexus.providers"]
+cisa-kev = "worldnexus.modules.events.connectors.cisa_kev:CisaKevProvider"
+gdacs-alerts = "worldnexus.modules.events.connectors.gdacs_alerts:GdacsAlertsProvider"
+gdelt-articles = "worldnexus.modules.news.connectors.gdelt_articles:GdeltArticlesProvider"
 gdelt-events = "worldnexus.modules.events.connectors.gdelt_events:GdeltEventsProvider"
 nasa-iss = "worldnexus.modules.live.connectors.nasa_iss:NasaIssProvider"
 noaa-aurora = "worldnexus.modules.live.connectors.noaa_aurora:NoaaAuroraProvider"
+nvd-cves = "worldnexus.modules.events.connectors.nvd_cves:NvdCvesProvider"
+nws-alerts = "worldnexus.modules.events.connectors.nws_alerts:NwsAlertsProvider"
 open-meteo = "worldnexus.modules.events.connectors.open_meteo:OpenMeteoProvider"
 open-meteo-current = "worldnexus.modules.live.connectors.open_meteo_current:OpenMeteoCurrentProvider"
 usgs-earthquakes = "worldnexus.modules.events.connectors.usgs_earthquakes:UsgsEarthquakesProvider"
@@ -71,6 +76,7 @@ select = [
 # Cue tables (one regex per entry, kept on readable lines).
 "src/worldnexus/modules/analysis/classify_rules.py" = ["E501"]
 "src/worldnexus/modules/analysis/entity_rules.py" = ["E501"]
+"src/worldnexus/modules/news/topics.py" = ["E501"]
 # Function words and test sentences in other scripts look like Latin letters (ADR-0039).
 "src/worldnexus/modules/analysis/language.py" = ["RUF001"]
 "tests/unit/analysis/test_language.py" = ["RUF001"]
