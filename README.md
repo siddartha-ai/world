@@ -191,6 +191,9 @@ server-sent event stream are documented in [docs/api](docs/api/sdks.md).
 | [GDELT 2.0 Event Database](docs/data-sources/gdelt-events.md) | Machine-coded world events from news coverage | No key, every 15 minutes |
 | [USGS earthquakes](docs/data-sources/usgs-earthquakes.md) | Real-time earthquakes | No key |
 | [Open-Meteo](docs/data-sources/open-meteo.md) | Weather forecasts | No key, non-commercial use |
+| [NOAA aurora forecast](docs/data-sources/noaa-aurora.md) | The aurora on the globe | No key |
+| [NASA](docs/data-sources/nasa-iss.md) | The space station and its path on the globe | No key |
+| [Open-Meteo current](docs/data-sources/open-meteo-current.md) | Weather in large cities on the globe | No key, non-commercial use |
 
 Every source is documented (license, terms, attribution, rate limits) before
 its connector merges. Want another one? See

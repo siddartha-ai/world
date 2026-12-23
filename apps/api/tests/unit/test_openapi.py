@@ -63,6 +63,9 @@ async def test_openapi_document_describes_v1_endpoints(offline_settings: Setting
         "/api/v1/scenarios/models",
         "/api/v1/scenarios/run",
         "/api/v1/scenarios/{scenario_id}",
+        "/api/v1/live/aurora",
+        "/api/v1/live/station",
+        "/api/v1/live/weather",
     }
     ready = document["paths"]["/api/v1/health/ready"]["get"]["responses"]
     assert {"200", "503", "default"} <= set(ready)

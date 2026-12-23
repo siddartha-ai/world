@@ -22,6 +22,7 @@ So far those modules have `models.py` and `repository.py`, plus:
 | `cyber` | 6 | |
 | `analysis` | 7 | summaries, claims, evidence + repositories |
 | `scenarios` | 7 | Scenario Lab: deterministic models (`engine.py`, `library.py`), `scenarios_scenario`, service and `router.py` (`/scenarios`) ([ADR-0032](../../../../../docs/decisions/0032-scenario-lab.md)) |
+| `live` | 2 | live layers on the globe: three providers, orbit math, snapshots in Redis (no tables), `router.py` (`/live`) ([ADR-0043](../../../../../docs/decisions/0043-live-layers.md)) |
 | `identity` | 8 | `identity_user` + repository; public API keys (`identity_api_key`, service, `python -m worldnexus.apikeys`, ADR-0034) |
 
 Schema reference and ER diagram: [docs/architecture/database.md](../../../../../docs/architecture/database.md).

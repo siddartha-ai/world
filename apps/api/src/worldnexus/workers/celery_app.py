@@ -10,6 +10,8 @@ Tasks are defined with ``shared_task`` in each module's ``tasks.py`` and listed
 in ``TASK_MODULES``. Beat polls each **enabled** event provider every
 ``poll_interval_seconds`` (its metadata, or ``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``).
 Providers are polled only here, in the background, never from API requests.
+The globe's live layers (ADR-0043) are checked every minute by one task, which polls those
+whose interval has passed.
 Beat also runs the intelligence processing pipeline every
 ``ANALYSIS_PIPELINE_INTERVAL_SECONDS`` on the ``analysis`` queue (ADR-0024), and a
 heartbeat task through every queue each minute (workers/heartbeat.py, ADR-0037).
@@ -24,6 +26,7 @@ from pydantic import ValidationError
 from worldnexus.core.logging import configure_logging
 from worldnexus.core.settings import Settings, get_settings
 from worldnexus.modules.events import event_providers
+from worldnexus.modules.live import LIVE_LAYERS, poll_interval
 from worldnexus.modules.sources import load_provider_config
 from worldnexus.workers.heartbeat import (
     HEARTBEAT_INTERVAL_SECONDS,
@@ -36,12 +39,15 @@ TASK_MODULES: Final = (
     "worldnexus.workers.heartbeat",
     "worldnexus.modules.events.tasks",
     "worldnexus.modules.analysis.tasks",
+    "worldnexus.modules.live.tasks",
 )
 INGEST_QUEUE: Final = "ingest"
 ANALYSIS_QUEUE: Final = "analysis"
 ANALYSIS_TASK: Final = "analysis.run_pipeline"
 DEFAULT_QUEUE: Final = "default"
 INGEST_TASK: Final = "events.ingest_provider"
+LIVE_TASK: Final = "live.refresh_due"
+LIVE_CHECK_SECONDS: Final = 60.0
 # A run that cannot finish in this time is stopped (budget waits and timeouts are bounded).
 INGEST_SOFT_TIME_LIMIT_SECONDS: Final = 15 * 60
 
@@ -68,6 +74,12 @@ def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "args": (slug,),
             # A poll that waited longer than one interval is pointless: the next one is due.
             "options": {"queue": INGEST_QUEUE, "expires": float(interval)},
+        }
+    if any(poll_interval(layer, settings) is not None for layer in LIVE_LAYERS):
+        schedule["live:refresh"] = {
+            "task": LIVE_TASK,
+            "schedule": LIVE_CHECK_SECONDS,
+            "options": {"queue": INGEST_QUEUE, "expires": LIVE_CHECK_SECONDS},
         }
     if settings.analysis_pipeline_enabled:
         every = float(settings.analysis_pipeline_interval_seconds)
@@ -96,6 +108,7 @@ def celery_config(settings: Settings) -> dict[str, Any]:
         "task_routes": {
             "events.*": {"queue": INGEST_QUEUE},
             "analysis.*": {"queue": ANALYSIS_QUEUE},
+            "live.*": {"queue": INGEST_QUEUE},
         },
         "task_acks_late": True,
         "task_reject_on_worker_lost": True,

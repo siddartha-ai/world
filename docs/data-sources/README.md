@@ -11,6 +11,9 @@ Integrated sources (all disabled until `PROVIDER_<SLUG>_ENABLED=true`):
 | GDELT 2.0 Event Database | `gdelt-events` | [gdelt-events.md](gdelt-events.md) | protest, conflict and sanctions events coded from news |
 | USGS real-time earthquake feeds | `usgs-earthquakes` | [usgs-earthquakes.md](usgs-earthquakes.md) | earthquakes |
 | Open-Meteo forecast API | `open-meteo` | [open-meteo.md](open-meteo.md) | heavy precipitation and hail-storm forecasts for configured places |
+| NOAA aurora forecast | `noaa-aurora` | [noaa-aurora.md](noaa-aurora.md) | live layer on the globe, no events |
+| NASA space station trajectory | `nasa-iss` | [nasa-iss.md](nasa-iss.md) | live layer on the globe, no events |
+| Open-Meteo current weather | `open-meteo-current` | [open-meteo-current.md](open-meteo-current.md) | live layer on the globe, no events |
 
 Reference data (no connector, read offline):
 

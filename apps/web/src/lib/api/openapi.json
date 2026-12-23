@@ -281,6 +281,22 @@
         "title": "ApiResponse[Answer]",
         "type": "object"
       },
+      "ApiResponse_AuroraLayer_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AuroraLayer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[AuroraLayer]",
+        "type": "object"
+      },
       "ApiResponse_Briefing_": {
         "properties": {
           "data": {
@@ -295,6 +311,22 @@
           "meta"
         ],
         "title": "ApiResponse[Briefing]",
+        "type": "object"
+      },
+      "ApiResponse_CityWeatherLayer_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CityWeatherLayer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[CityWeatherLayer]",
         "type": "object"
       },
       "ApiResponse_CountryOut_": {
@@ -745,6 +777,22 @@
         "title": "ApiResponse[ScenarioRun]",
         "type": "object"
       },
+      "ApiResponse_StationLayer_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StationLayer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "ApiResponse[StationLayer]",
+        "type": "object"
+      },
       "ApiResponse_WeatherPage_": {
         "properties": {
           "data": {
@@ -1010,6 +1058,87 @@
           "license_url"
         ],
         "title": "AttributionOut",
+        "type": "object"
+      },
+      "AuroraForecast": {
+        "description": "NOAA's short-range aurora forecast for the whole Earth.",
+        "properties": {
+          "forecast_at": {
+            "description": "The time the forecast is for",
+            "format": "date-time",
+            "title": "Forecast At",
+            "type": "string"
+          },
+          "observed_at": {
+            "description": "When the solar wind was measured",
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "values": {
+            "description": "Aurora value (0 to 100) per whole degree: rows from latitude -90 to 90, each with longitudes 0 to 359 east",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 65160,
+            "minItems": 65160,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "observed_at",
+          "forecast_at",
+          "values"
+        ],
+        "title": "AuroraForecast",
+        "type": "object"
+      },
+      "AuroraLayer": {
+        "properties": {
+          "aurora": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuroraForecast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credit": {
+            "$ref": "#/components/schemas/LayerCredit"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless `available`",
+            "title": "Fetched At"
+          },
+          "provider": {
+            "description": "Slug of the provider, see `/providers/{slug}`",
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LayerStatus"
+          }
+        },
+        "required": [
+          "status",
+          "provider",
+          "credit",
+          "fetched_at",
+          "aurora"
+        ],
+        "title": "AuroraLayer",
         "type": "object"
       },
       "AuthKind": {
@@ -1540,6 +1669,121 @@
           "instruction_like"
         ],
         "title": "Citation",
+        "type": "object"
+      },
+      "CitiesWeather": {
+        "properties": {
+          "cities": {
+            "items": {
+              "$ref": "#/components/schemas/CityWeather"
+            },
+            "title": "Cities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cities"
+        ],
+        "title": "CitiesWeather",
+        "type": "object"
+      },
+      "CityWeather": {
+        "properties": {
+          "condition": {
+            "description": "The code in words",
+            "title": "Condition",
+            "type": "string"
+          },
+          "is_day": {
+            "title": "Is Day",
+            "type": "boolean"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "observed_at": {
+            "description": "The time these model values are for",
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "temperature_c": {
+            "title": "Temperature C",
+            "type": "number"
+          },
+          "weather_code": {
+            "description": "WMO weather interpretation code",
+            "title": "Weather Code",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "lat",
+          "lon",
+          "observed_at",
+          "temperature_c",
+          "weather_code",
+          "condition",
+          "is_day"
+        ],
+        "title": "CityWeather",
+        "type": "object"
+      },
+      "CityWeatherLayer": {
+        "properties": {
+          "credit": {
+            "$ref": "#/components/schemas/LayerCredit"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless `available`",
+            "title": "Fetched At"
+          },
+          "provider": {
+            "description": "Slug of the provider, see `/providers/{slug}`",
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LayerStatus"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CitiesWeather"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "provider",
+          "credit",
+          "fetched_at",
+          "weather"
+        ],
+        "title": "CityWeatherLayer",
         "type": "object"
       },
       "ClaimHistoryOut": {
@@ -4619,6 +4863,40 @@
         "title": "JobStatus",
         "type": "string"
       },
+      "LayerCredit": {
+        "properties": {
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "text": {
+            "description": "Show this wherever the layer is displayed",
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "format": "uri",
+                "maxLength": 2083,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "text",
+          "url",
+          "license"
+        ],
+        "title": "LayerCredit",
+        "type": "object"
+      },
       "LayerOut": {
         "properties": {
           "categories": {
@@ -4663,6 +4941,15 @@
         ],
         "title": "LayerOut",
         "type": "object"
+      },
+      "LayerStatus": {
+        "enum": [
+          "available",
+          "waiting",
+          "disabled"
+        ],
+        "title": "LayerStatus",
+        "type": "string"
       },
       "Liveness": {
         "properties": {
@@ -7471,6 +7758,70 @@
         "title": "StageStatus",
         "type": "string"
       },
+      "StationLayer": {
+        "properties": {
+          "credit": {
+            "$ref": "#/components/schemas/LayerCredit"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null unless `available`",
+            "title": "Fetched At"
+          },
+          "provider": {
+            "description": "Slug of the provider, see `/providers/{slug}`",
+            "title": "Provider",
+            "type": "string"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StationTrack"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/LayerStatus"
+          }
+        },
+        "required": [
+          "status",
+          "provider",
+          "credit",
+          "fetched_at",
+          "station"
+        ],
+        "title": "StationLayer",
+        "type": "object"
+      },
+      "StationTrack": {
+        "description": "Where the International Space Station is over a stretch of time, one point a minute.",
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrackPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "title": "StationTrack",
+        "type": "object"
+      },
       "StatsTimeline": {
         "properties": {
           "bucket_seconds": {
@@ -7605,6 +7956,35 @@
           "by_category"
         ],
         "title": "TimelineDay",
+        "type": "object"
+      },
+      "TrackPoint": {
+        "properties": {
+          "altitude_km": {
+            "title": "Altitude Km",
+            "type": "number"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "at",
+          "lat",
+          "lon",
+          "altitude_km"
+        ],
+        "title": "TrackPoint",
         "type": "object"
       },
       "TranslationOut": {
@@ -11295,6 +11675,168 @@
         "summary": "Readiness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/live/aurora": {
+      "get": {
+        "description": "NOAA's latest short-range aurora forecast as a one-degree grid. `status` says\nwhether there is one; nothing is estimated when there is not.",
+        "operationId": "get_aurora_api_v1_live_aurora_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AuroraLayer_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Aurora forecast",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/station": {
+      "get": {
+        "description": "The International Space Station's path from 46 minutes ago to 93 minutes ahead, one\npoint a minute, from NASA's predicted trajectory.",
+        "operationId": "get_station_api_v1_live_station_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_StationLayer_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Space station path",
+        "tags": [
+          "live"
+        ]
+      }
+    },
+    "/api/v1/live/weather": {
+      "get": {
+        "description": "Current temperature and conditions in large cities, from Open-Meteo's weather\nmodels (not station measurements).",
+        "operationId": "get_city_weather_api_v1_live_weather_get",
+        "parameters": [
+          {
+            "description": "Optional API key (higher rate limit, usage reported per key)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional API key (higher rate limit, usage reported per key)",
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CityWeatherLayer_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/problem+json": {}
+            },
+            "description": "Error (RFC 9457 Problem Details)"
+          }
+        },
+        "summary": "Current weather in large cities",
+        "tags": [
+          "live"
         ]
       }
     },
