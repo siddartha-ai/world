@@ -10,6 +10,22 @@ note.
 
 ### Added
 
+- **Seven new pages**: Geopolitics, Finance, Cyber Intelligence, Climate &
+  Disasters, Maritime & Trade, Infrastructure and Technology replace their
+  "Soon" placeholders with headlines linked to their outlets, event feeds, the
+  countries mentioned most and the state of each source
+  ([domains.md](docs/frontend/domains.md), ADR-0044).
+- **News headlines** by topic from GDELT's Global Knowledge Graph
+  (`PROVIDER_GDELT_ARTICLES_ENABLED`, `GET /api/v1/headlines` and
+  `/headlines/stats`). Each says which word and theme it is listed for. Run
+  `make migrate`: this adds migration `0015`.
+- **CISA Known Exploited Vulnerabilities** as cybersecurity events
+  (`PROVIDER_CISA_KEV_ENABLED`).
+- **Official alerts**: disasters worldwide from GDACS
+  (`PROVIDER_GDACS_ALERTS_ENABLED`), extreme weather warnings from the US National
+  Weather Service (`PROVIDER_NWS_ALERTS_ENABLED`) and new critical vulnerabilities
+  from the National Vulnerability Database (`PROVIDER_NVD_CVES_ENABLED`). None needs
+  a key.
 - **One-command setup**: `./setup.sh` creates `.env` with a random database
   password and free ports, turns on the data sources that need no key
   (`--no-data` leaves them off), builds, migrates, starts everything and fetches

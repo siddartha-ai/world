@@ -51,6 +51,11 @@ what to do. If yours is not here, ask in
   `PROVIDER_GDELT_EVENTS_ENABLED=true`), then `make ingest SOURCE=gdelt-events`.
   Events appear within the selected time range (default: last 24 hours).
 
+**A domain page (Finance, Technology…) has no headlines**
+: Set `PROVIDER_GDELT_ARTICLES_ENABLED=true` in `.env` and restart, then
+  `make ingest SOURCE=gdelt-articles` to fill it now. After an upgrade run
+  `make migrate` first. The page's Sources panel shows the state of each source.
+
 **`make ingest` reports `connection_error`**
 : The container cannot reach the source. Check your internet connection,
   proxy and firewall. Behind a corporate proxy, pass `HTTPS_PROXY` to the

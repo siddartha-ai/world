@@ -1,7 +1,7 @@
 # e2e: end-to-end tests
 
 Playwright journeys that exercise the whole system: the web app, the API,
-PostGIS and Redis. The ten critical user journeys, the test data and the time
+PostGIS and Redis. The critical user journeys, the test data and the time
 handling are described in [docs/testing.md](../docs/testing.md#critical-user-journeys-end-to-end).
 Tests never call live third-party sources.
 

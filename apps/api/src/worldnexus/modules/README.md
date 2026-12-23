@@ -16,7 +16,7 @@ So far those modules have `models.py` and `repository.py`, plus:
 | `sources` | 2 | tables + repositories; `service.py` with record key ↔ id lookups and provider status; `providers/` framework, `router.py` (`/providers`), `schemas.py` ([ADR-0019](../../../../../docs/decisions/0019-provider-framework.md)) |
 | `events` | 2 | tables + repositories; `schemas.py` (canonical event), `taxonomy.py`, `service.py` (store/load canonical events) |
 | `geo` | 3 | `geo_country` + repository; `service.py` with country code ↔ id lookups |
-| `news` | 3 | |
+| `news` | 3 | `news_article`: headlines by topic, connector, ingestion, `router.py` (`/headlines`) ([ADR-0044](../../../../../docs/decisions/0044-news-headlines-and-domain-pages.md)) |
 | `weather` | 4 | |
 | `markets` | 5 | |
 | `cyber` | 6 | |

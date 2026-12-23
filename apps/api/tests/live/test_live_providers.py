@@ -25,6 +25,7 @@ import pytest
 from worldnexus.core.settings import Settings
 from worldnexus.modules.events import event_providers
 from worldnexus.modules.live import LIVE_LAYERS
+from worldnexus.modules.news import news_providers
 from worldnexus.modules.sources import (
     BaseProvider,
     FetchWindow,
@@ -116,6 +117,7 @@ def _record(slug: str, transport: RecordingTransport, captured_at: datetime) -> 
 
 PROVIDERS: list[type[BaseProvider[Any]]] = [
     *event_providers(),
+    *news_providers(),
     *(layer.provider for layer in LIVE_LAYERS),
 ]
 
@@ -146,7 +148,9 @@ async def test_provider_answers_and_parses(
     async with instance:
         result = await instance.collect(FetchWindow())
 
-    if request.config.getoption("--record-fixtures"):
+    # These answer with megabytes; their fixture folders hold reviewed excerpts.
+    too_large = {"cisa-kev", "gdacs-alerts", "gdelt-articles", "nvd-cves", "nws-alerts"}
+    if request.config.getoption("--record-fixtures") and metadata.slug not in too_large:
         _record(metadata.slug, transport, captured_at)
     # The real response parsed. Empty is allowed (nothing happened); nothing is invented.
     assert result.rejected == [], [r.issues for r in result.rejected][:5]

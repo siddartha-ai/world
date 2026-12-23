@@ -520,6 +520,15 @@ pipeline and never over source or event data:
   foreign keys and no `updated_at`: model output is kept apart from
   observations and rows are never updated.
 
+### news (migration `0015`, ADR-0044)
+
+- `news_article`: a news article's headline, outlet, link, `seen_at` (when the
+  source read it), `published_at` (what the page claims, optional), `topics` and
+  `matches` (JSONB: the theme and headline word behind each topic) and
+  `country_codes` (ISO alpha-2, mentioned). Unique by the link's SHA-256.
+  `title_key` groups copies of one headline. No article text, no link to events;
+  rows are deleted after the provider's retention period (30 days).
+
 ## Delete behaviour at a glance
 
 | Rule | Used for |

@@ -116,7 +116,8 @@ recorded real responses; e2e test covers "open globe → select event → see so
 ## Phase 3: News and geospatial context
 
 - `geo` module: places, administrative boundaries, gazetteer, reverse geocoding. *`geo_country` table exists (ADR-0017), loaded with ISO 3166-1 and used for country normalization (ADR-0021).*
-- `news` module: articles, publishers, article ↔ event linking
+- `news` module: articles, publishers, article ↔ event linking. *Headlines by topic from GDELT's Global Knowledge Graph exist, pulled forward at the project owner's request ([ADR-0044](decisions/0044-news-headlines-and-domain-pages.md)); linking them to events remains.*
+- ✅ The seven domain pages (Geopolitics, Finance, Cyber, Climate & Disasters, Maritime & Trade, Infrastructure, Technology) in a first version: headlines, event feeds and source status ([domains.md](frontend/domains.md)). Their dedicated data arrives with the phases below
 - Candidate sources to evaluate: GDELT DOC article API (the GDELT Event Database already feeds events, ADR-0020), publisher RSS feeds with permissive terms, Natural Earth (boundaries), GeoNames (gazetteer)
 - Globe layers: country boundaries, choropleth by event density
 - Server-side clustering approach decided by measurement (ADR)
@@ -129,7 +130,8 @@ boundary layers render; licensing reviewed for every source.
 ## Phase 4: Weather
 
 - `weather` module: observations, forecasts, official alerts as events
-- Candidate sources: NOAA/NWS APIs, Open-Meteo (its daily forecast already feeds hazard events, ADR-0020), national meteorological services (terms to be reviewed)
+- ✅ Official alerts as events: extreme US weather ([nws-alerts](data-sources/nws-alerts.md)) and disasters worldwide ([gdacs-alerts](data-sources/gdacs-alerts.md)), ADR-0044
+- Candidate sources: Open-Meteo (its daily forecast already feeds hazard events, ADR-0020), national meteorological services (terms to be reviewed)
 - Time-series storage strategy measured and decided (ADR)
 - Globe: alert polygons; panel: forecast for a selected place
 
@@ -152,7 +154,9 @@ no source used in breach of its terms.
 ## Phase 6: Cybersecurity intelligence
 
 - `cyber` module: vulnerabilities (CVE), advisories, known-exploited flags
-- Candidate sources: NVD, CISA Known Exploited Vulnerabilities catalog, vendor advisories
+- ✅ CISA Known Exploited Vulnerabilities catalog as events ([cisa-kev](data-sources/cisa-kev.md), ADR-0044)
+- ✅ New critical vulnerabilities from the National Vulnerability Database as events ([nvd-cves](data-sources/nvd-cves.md)); a searchable CVE store remains
+- Candidate sources: vendor advisories
 - Cyber incidents with geographic attribution shown on the globe only when the source provides a location (never inferred without labelling precision)
 
 **Exit criteria:** vulnerabilities and advisories searchable with source links;

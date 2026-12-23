@@ -7,7 +7,7 @@ Started by the ``worker`` and ``beat`` compose services::
     celery -A worldnexus.workers.celery_app beat
 
 Tasks are defined with ``shared_task`` in each module's ``tasks.py`` and listed
-in ``TASK_MODULES``. Beat polls each **enabled** event provider every
+in ``TASK_MODULES``. Beat polls each **enabled** event and news provider every
 ``poll_interval_seconds`` (its metadata, or ``PROVIDER_<SLUG>_POLL_INTERVAL_SECONDS``).
 Providers are polled only here, in the background, never from API requests.
 The globe's live layers (ADR-0043) are checked every minute by one task, which polls those
@@ -27,7 +27,8 @@ from worldnexus.core.logging import configure_logging
 from worldnexus.core.settings import Settings, get_settings
 from worldnexus.modules.events import event_providers
 from worldnexus.modules.live import LIVE_LAYERS, poll_interval
-from worldnexus.modules.sources import load_provider_config
+from worldnexus.modules.news import news_providers
+from worldnexus.modules.sources import BaseProvider, load_provider_config
 from worldnexus.workers.heartbeat import (
     HEARTBEAT_INTERVAL_SECONDS,
     HEARTBEAT_TASK,
@@ -38,6 +39,7 @@ TASK_MODULES: Final = (
     "worldnexus.workers.tasks",
     "worldnexus.workers.heartbeat",
     "worldnexus.modules.events.tasks",
+    "worldnexus.modules.news.tasks",
     "worldnexus.modules.analysis.tasks",
     "worldnexus.modules.live.tasks",
 )
@@ -46,6 +48,7 @@ ANALYSIS_QUEUE: Final = "analysis"
 ANALYSIS_TASK: Final = "analysis.run_pipeline"
 DEFAULT_QUEUE: Final = "default"
 INGEST_TASK: Final = "events.ingest_provider"
+NEWS_INGEST_TASK: Final = "news.ingest_provider"
 LIVE_TASK: Final = "live.refresh_due"
 LIVE_CHECK_SECONDS: Final = 60.0
 # A run that cannot finish in this time is stopped (budget waits and timeouts are bounded).
@@ -53,13 +56,17 @@ INGEST_SOFT_TIME_LIMIT_SECONDS: Final = 15 * 60
 
 
 def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
-    """One beat entry per enabled event provider that has a poll interval.
+    """One beat entry per enabled event or news provider that has a poll interval.
 
     A provider whose variables are invalid is left out (the status endpoint
     reports why); disabled providers are never scheduled.
     """
     schedule: dict[str, dict[str, Any]] = {}
-    for provider in event_providers():
+    polled: list[tuple[type[BaseProvider[Any]], str]] = [
+        *((provider, INGEST_TASK) for provider in event_providers()),
+        *((provider, NEWS_INGEST_TASK) for provider in news_providers()),
+    ]
+    for provider, task in polled:
         try:
             config = load_provider_config(provider, settings)
         except ValidationError:
@@ -69,7 +76,7 @@ def beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             continue
         slug = provider.metadata.slug
         schedule[f"ingest:{slug}"] = {
-            "task": INGEST_TASK,
+            "task": task,
             "schedule": float(interval),
             "args": (slug,),
             # A poll that waited longer than one interval is pointless: the next one is due.
@@ -107,6 +114,7 @@ def celery_config(settings: Settings) -> dict[str, Any]:
         "task_default_queue": DEFAULT_QUEUE,
         "task_routes": {
             "events.*": {"queue": INGEST_QUEUE},
+            "news.*": {"queue": INGEST_QUEUE},
             "analysis.*": {"queue": ANALYSIS_QUEUE},
             "live.*": {"queue": INGEST_QUEUE},
         },

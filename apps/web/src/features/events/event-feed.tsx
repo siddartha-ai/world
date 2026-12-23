@@ -12,10 +12,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 import { SeverityBadge } from "@/components/severity";
-import { categoryDotClass, eventHeadline, type EventPage } from "@/features/events";
 import { ApiError } from "@/lib/api";
-import { formatDateTime, formatRelative } from "@/lib/format";
+import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { EventPage } from "./api";
+import { categoryDotClass } from "./category-style";
+import { eventHeadline, formatOccurred } from "./news";
 
 interface EventFeedProps {
   title: string;
@@ -99,8 +101,10 @@ export function EventFeed({
                     </span>
                     {detail ? <span className="pl-3.5">{detail(item)}</span> : null}
                     <span className="flex flex-wrap items-center gap-x-2 pl-3.5 type-small text-foreground-subtle">
-                      <time dateTime={item.occurred_at} title={formatDateTime(item.occurred_at)}>
-                        {formatRelative(item.occurred_at)}
+                      <time dateTime={item.occurred_at} title={formatOccurred(item)}>
+                        {item.occurred_on_day_only
+                          ? formatOccurred(item)
+                          : formatRelative(item.occurred_at)}
                       </time>
                       {item.source ? <span>{item.source.name}</span> : null}
                       <SeverityBadge level={item.severity.level} compact />

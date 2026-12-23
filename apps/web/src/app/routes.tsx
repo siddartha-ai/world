@@ -11,6 +11,7 @@ import {
   CountryProfilePage,
   DesktopSettingsPage,
   DevelopersPage,
+  DomainPage,
   EventPage,
   ExplorerPage,
   ImpactGraphPage,
@@ -49,6 +50,13 @@ const PAGES: Partial<Record<string, ReactNode>> = {
   "impact-graph": <ImpactGraphPage />,
   "scenario-lab": <ScenarioLabPage />,
   replay: <ReplayPage />,
+  geopolitics: <DomainPage key="geopolitics" section={sectionById("geopolitics")} />,
+  finance: <DomainPage key="finance" section={sectionById("finance")} />,
+  cyber: <DomainPage key="cyber" section={sectionById("cyber")} />,
+  climate: <DomainPage key="climate" section={sectionById("climate")} />,
+  maritime: <DomainPage key="maritime" section={sectionById("maritime")} />,
+  infrastructure: <DomainPage key="infrastructure" section={sectionById("infrastructure")} />,
+  technology: <DomainPage key="technology" section={sectionById("technology")} />,
 };
 
 function sectionRoute(id: string): RouteObject {
