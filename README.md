@@ -6,7 +6,7 @@
 
 Live world events, an AI analyst that shows its sources, a knowledge graph of
 how events connect, what-if scenarios and history replay, all self-hosted with
-one `make dev`.
+one `./setup.sh`.
 
 [![CI](https://github.com/siddartha-ai/world/actions/workflows/ci.yml/badge.svg)](https://github.com/siddartha-ai/world/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/siddartha-ai/world?include_prereleases)](https://github.com/siddartha-ai/world/releases)
@@ -135,27 +135,26 @@ timelines, each with its sources. Compare up to four side by side.
 
 ## 🚀 Quick start
 
-You need Git, `make` and Docker with Compose v2 (Docker Desktop works,
-including Apple Silicon). Everything else runs in containers.
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+   and start it. On Windows, also install [WSL](https://learn.microsoft.com/windows/wsl/install)
+   and use its Ubuntu terminal for the next step.
+2. Paste this into a terminal:
 
 ```bash
-git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus
-cp -n .env.example .env     # then set your own local password in .env
-make dev                    # builds and starts everything, waits until healthy
-make migrate                # applies database migrations
+git clone https://github.com/siddartha-ai/world.git worldnexus && cd worldnexus && ./setup.sh
 ```
 
-Open **http://localhost:5173** for the app and
-**http://localhost:8000/api/v1/docs** for the interactive API docs.
+The first run takes several minutes. When it finishes, it prints the address to
+open, normally **http://localhost:5173**, and the globe fills up with real events.
 
-Data sources are off until you turn them on. To see the globe fill up with
-real events, set `PROVIDER_GDELT_EVENTS_ENABLED=true` in `.env` and run:
+`setup.sh` writes your settings to `.env` with a random database password, picks
+free ports, turns on the data sources that need no key, and builds and starts
+everything in Docker. Open-Meteo's free weather data is for non-commercial use
+only. Use `./setup.sh --no-data` to leave every source off. It never changes an
+existing `.env`, so run it again whenever you want to start WorldNexus or after
+`git pull`. To stop: `docker compose down` (your data is kept).
 
-```bash
-make ingest SOURCE=gdelt-events
-```
-
-Full guide, ports and troubleshooting: [docs/development.md](docs/development.md).
+Manual steps, ports and troubleshooting: [docs/development.md](docs/development.md).
 
 ## 🧑‍💻 Use it from code and AI assistants
 
@@ -231,6 +230,7 @@ scripts/       Operator scripts (backup, restore)
 
 | Command | What it does |
 |---|---|
+| `./setup.sh` | Set up and start everything; safe to run again ([quick start](#-quick-start)) |
 | `make dev` | Build and start all services |
 | `make dev-lan` | Same as `make dev`, and lets phones on your Wi-Fi open the web app ([how](docs/development.md#opening-the-app-from-a-phone-on-the-same-wi-fi)) |
 | `make test` | Backend (Pytest, real PostGIS + Redis), frontend (Vitest), MCP server and SDK tests |
