@@ -26,7 +26,7 @@
   MD5) and, after a gap, the missed ones up to `MAX_FILES_PER_RUN`.
 - From each row: `<PAGE_TITLE>` → headline, `V2SOURCECOMMONNAME` → outlet,
   `V2DOCUMENTIDENTIFIER` → link, `V1THEMES` and the headline → topics
-  ([ADR-0043](../decisions/0043-news-headlines-and-domain-pages.md)),
+  ([ADR-0044](../decisions/0044-news-headlines-and-domain-pages.md)),
   `V1LOCATIONS` → countries, the file's time → `seen_at`,
   `<PAGE_PRECISEPUBTIMESTAMP>` → `published_at`.
 - Kept: open-web articles with a headline that belong to at least one topic, in

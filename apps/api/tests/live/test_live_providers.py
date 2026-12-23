@@ -24,6 +24,7 @@ import pytest
 
 from worldnexus.core.settings import Settings
 from worldnexus.modules.events import event_providers
+from worldnexus.modules.live import LIVE_LAYERS
 from worldnexus.modules.news import news_providers
 from worldnexus.modules.sources import (
     BaseProvider,
@@ -114,9 +115,14 @@ def _record(slug: str, transport: RecordingTransport, captured_at: datetime) -> 
     return folder
 
 
-@pytest.mark.parametrize(
-    "provider", [*event_providers(), *news_providers()], ids=lambda p: p.metadata.slug
-)
+PROVIDERS: list[type[BaseProvider[Any]]] = [
+    *event_providers(),
+    *news_providers(),
+    *(layer.provider for layer in LIVE_LAYERS),
+]
+
+
+@pytest.mark.parametrize("provider", PROVIDERS, ids=lambda p: p.metadata.slug)
 async def test_provider_answers_and_parses(
     provider: type[BaseProvider[Any]],
     offline_settings: Settings,

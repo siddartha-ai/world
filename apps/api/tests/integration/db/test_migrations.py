@@ -60,7 +60,7 @@ EXPECTED_TABLES = {
     "identity_api_key",
     # Machine translations (0014, ADR-0039).
     "analysis_translation",
-    # News headlines (0015, ADR-0043).
+    # News headlines (0015, ADR-0044).
     "news_article",
 }
 

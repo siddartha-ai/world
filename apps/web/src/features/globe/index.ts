@@ -14,4 +14,5 @@ export {
   type GlobeMarker,
   type GlobeViewProps,
 } from "./globe-view";
+export type { GlobeLive } from "./live";
 export { supportsWebGL } from "./webgl";

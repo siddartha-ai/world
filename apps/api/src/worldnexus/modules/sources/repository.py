@@ -88,7 +88,7 @@ class IngestionRunRepository(Repository[IngestionRun]):
     async def unwindowed_until(self) -> dict[uuid.UUID, datetime]:
         """Sources with finished runs that recorded no window start -> when the last of those
         runs read the source. Runs with no window at all say they do not cover events
-        (news headlines, ADR-0043) and are left out."""
+        (news headlines, ADR-0044) and are left out."""
         read_at = func.max(IngestionRun.window_end)
         query = (
             select(IngestionRun.source_id, read_at)

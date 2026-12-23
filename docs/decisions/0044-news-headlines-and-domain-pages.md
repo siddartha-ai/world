@@ -1,4 +1,4 @@
-# ADR-0043: News headlines and the seven domain pages
+# ADR-0044: News headlines and the seven domain pages
 
 - **Status:** Accepted
 - **Date:** 2026-12-23

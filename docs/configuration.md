@@ -18,6 +18,8 @@ production setting stops the process with a message naming the variable.
 
 ## First run (required)
 
+`./setup.sh` creates `.env` and sets these for you. By hand:
+
 | Variable | What to do |
 |---|---|
 | `POSTGRES_PASSWORD` | Pick your own local password (letters, digits, `-`, `_`, `.`: it goes into a URL) |
@@ -34,7 +36,8 @@ match.
 
 ## Getting data: providers
 
-Every data provider is **off** until enabled. Read the source's terms in
+Every data provider is **off** until enabled; `./setup.sh` enables the ones that
+need no key when it creates `.env` (not with `--no-data`). Read the source's terms in
 [docs/data-sources](data-sources/README.md) first.
 
 | Variable | Source | Notes |
@@ -44,11 +47,15 @@ Every data provider is **off** until enabled. Read the source's terms in
 | `PROVIDER_GDELT_ARTICLES_ENABLED=true` | GDELT news headlines | Every 15 minutes, no key, 3 to 6 MB a run; fills the seven domain pages; `PROVIDER_GDELT_ARTICLES_RETENTION_DAYS` says how long headlines are kept |
 | `PROVIDER_CISA_KEV_ENABLED=true` | CISA Known Exploited Vulnerabilities | Every 6 hours, no key; `PROVIDER_CISA_KEV_MAX_AGE_DAYS` says how far back |
 | `PROVIDER_OPEN_METEO_ENABLED=true` | Open-Meteo forecasts | Hourly, no key, **non-commercial use only**; `PROVIDER_OPEN_METEO_LOCATIONS` picks places |
+| `PROVIDER_NOAA_AURORA_ENABLED=true` | NOAA aurora forecast | Live layer on the globe, every 10 minutes, no key |
+| `PROVIDER_NASA_ISS_ENABLED=true` | NASA space station path | Live layer on the globe, every 6 hours, no key |
+| `PROVIDER_OPEN_METEO_CURRENT_ENABLED=true` | Weather in 42 large cities | Live layer on the globe, every 30 minutes, no key, **non-commercial use only** |
 
 Each provider also accepts `PROVIDER_<SLUG>_TIMEOUT_SECONDS`, `_MAX_RETRIES`,
 `_RATE_LIMITS` and `_POLL_INTERVAL_SECONDS`. After changing them, restart the
-background services: `docker compose up -d worker beat`. To fetch right away:
-`make ingest SOURCE=gdelt-events`.
+background services: `docker compose up -d api worker beat`. To fetch right away:
+`make ingest SOURCE=gdelt-events` (event sources only; live layers fill within a
+minute or two by themselves).
 
 ## Plugins
 

@@ -1,4 +1,4 @@
-"""Reading stored headlines (ADR-0043). No HTTP types, no SQL."""
+"""Reading stored headlines (ADR-0044). No HTTP types, no SQL."""
 
 import base64
 import binascii

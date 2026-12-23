@@ -29,7 +29,7 @@ help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 check-env:
-	@test -f .env || { echo "Missing .env. Run: cp -n .env.example .env  (then set your own local password)"; exit 1; }
+	@test -f .env || { echo "Missing .env. Run ./setup.sh to create it and start everything (it never replaces an existing .env)"; exit 1; }
 
 dev: check-env ## Build and start db, redis, api, worker, analysis-worker, beat and web; wait until all are healthy
 	$(COMPOSE) up --build --detach --wait --renew-anon-volumes || $(UP_HINT)

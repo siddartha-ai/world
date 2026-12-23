@@ -79,6 +79,18 @@ def test_beat_sends_a_heartbeat_through_every_worker_queue(offline_settings: Set
         assert entry["options"] == {"queue": queue, "expires": 60.0}
 
 
+def test_beat_checks_the_live_layers_only_when_one_is_enabled(
+    offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for slug in ("NASA_ISS", "NOAA_AURORA", "OPEN_METEO_CURRENT"):
+        monkeypatch.setenv(f"PROVIDER_{slug}_ENABLED", "false")
+    assert "live:refresh" not in beat_schedule(offline_settings)
+    monkeypatch.setenv("PROVIDER_NASA_ISS_ENABLED", "true")
+    entry = beat_schedule(offline_settings)["live:refresh"]
+    assert entry["task"] == "live.refresh_due"
+    assert entry["options"] == {"queue": INGEST_QUEUE, "expires": 60.0}
+
+
 def test_invalid_provider_configuration_is_not_scheduled(
     offline_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -90,11 +102,17 @@ def test_invalid_provider_configuration_is_not_scheduled(
 def test_celery_app_routes_ingestion_to_its_queue(offline_settings: Settings) -> None:
     app = create_celery_app(offline_settings)
     app.loader.import_default_modules()
-    assert {"events.ingest_provider", "workers.ping", "analysis.run_pipeline"} <= set(app.tasks)
+    assert {
+        "events.ingest_provider",
+        "workers.ping",
+        "analysis.run_pipeline",
+        "live.refresh_due",
+    } <= set(app.tasks)
     assert app.conf.task_routes == {
         "events.*": {"queue": INGEST_QUEUE},
         "news.*": {"queue": INGEST_QUEUE},
         "analysis.*": {"queue": "analysis"},
+        "live.*": {"queue": INGEST_QUEUE},
     }
     assert app.conf.broker_url == "redis://127.0.0.1:1/0"
     assert app.conf.enable_utc is True

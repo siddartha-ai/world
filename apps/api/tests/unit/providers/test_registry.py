@@ -104,7 +104,10 @@ def test_process_registry_loads_the_installed_entry_points() -> None:
             "cisa-kev",
             "gdelt-articles",
             "gdelt-events",
+            "nasa-iss",
+            "noaa-aurora",
             "open-meteo",
+            "open-meteo-current",
             "usgs-earthquakes",
         ]
     finally:

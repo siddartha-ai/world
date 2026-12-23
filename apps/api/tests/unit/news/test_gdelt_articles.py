@@ -21,7 +21,8 @@ STAMP = datetime(2026, 12, 18, 7, 30, tzinfo=UTC)
 
 
 async def _collect(harness: ConnectorHarness, now: datetime = NOW, start: datetime | None = None):  # type: ignore[no-untyped-def]
-    async with harness.build(GdeltArticlesProvider, recorded_headlines, now=now) as provider:
+    harness.now = now
+    async with harness.build(GdeltArticlesProvider, recorded_headlines) as provider:
         return await provider.collect(FetchWindow(start=start))
 
 

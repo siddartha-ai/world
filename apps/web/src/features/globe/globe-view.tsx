@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { placeCallout } from "./callout";
 import type { GlobeScene } from "./globe-scene";
 import type { LabelLayer } from "./label-layer";
+import type { GlobeLive } from "./live";
 import { supportsWebGL } from "./webgl";
 
 /*
@@ -42,6 +43,11 @@ export interface GlobeColors {
   /** Country names and the outline that keeps them readable. */
   label: string;
   labelHalo: string;
+  /** The aurora forecast, from likely to very likely. */
+  aurora: string;
+  auroraStrong: string;
+  /** The space station and its path. */
+  track: string;
 }
 
 export interface FlyTo {
@@ -70,6 +76,8 @@ export interface GlobeViewProps {
   renderTooltip?: (id: string) => ReactNode;
   /** A card joined by a line to the selected marker, hidden while that is out of sight. */
   callout?: ReactNode;
+  /** Live things besides the events: aurora, space station, city weather. */
+  live?: GlobeLive;
   /** Accessible name of the globe region. */
   label: string;
   className?: string;
@@ -110,6 +118,7 @@ export function GlobeView({
   flyTo,
   renderTooltip,
   callout,
+  live,
   label,
   className,
   fallback,
@@ -313,6 +322,20 @@ export function GlobeView({
   useEffect(() => {
     if (ready) globeRef.current?.pointsData([...markers]);
   }, [ready, markers]);
+
+  // Live layers.
+  const { aurora = null, station = null, weather = null } = live ?? {};
+  useEffect(() => {
+    if (ready) sceneRef.current?.setAurora(aurora);
+  }, [ready, aurora]);
+  useEffect(() => {
+    if (!ready) return;
+    sceneRef.current?.setStation(station);
+    labelsRef.current?.setStation(station);
+  }, [ready, station]);
+  useEffect(() => {
+    if (ready) labelsRef.current?.setWeather(weather);
+  }, [ready, weather]);
 
   // Camera moves requested by the page (region filters, selections).
   useEffect(() => {

@@ -1,4 +1,4 @@
-"""The news topics and the rule that decides which articles belong to them (ADR-0043).
+"""The news topics and the rule that decides which articles belong to them (ADR-0044).
 
 A topic is one of the web app's domain sections. An article is listed under a
 topic only when both agree:

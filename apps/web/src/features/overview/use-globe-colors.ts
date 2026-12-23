@@ -21,6 +21,9 @@ function readGlobeColors(theme: string) {
     star: readCssVar("--globe-star", "#cfe0ff"),
     selection: readCssVar("--globe-selection", "#f4849a"),
     label: readCssVar("--globe-label", "#f4f7fb"),
+    aurora: readCssVar("--globe-aurora", "#3ddc6b"),
+    auroraStrong: readCssVar("--globe-aurora-strong", "#ffb347"),
+    track: readCssVar("--globe-track", "#ffe9b8"),
     labelHalo: readCssVar("--globe-label-halo", "#0a0f1a"),
   };
   const cache = new Map<string, string>();

@@ -47,7 +47,7 @@ ALLOWED_JSONB = {
     ("scenarios_scenario", "model_spec"),
     ("scenarios_scenario", "inputs"),
     ("scenarios_scenario", "results"),
-    ("news_article", "matches"),  # which theme and word put it on each topic (ADR-0043)
+    ("news_article", "matches"),  # which theme and word put it on each topic (ADR-0044)
 }
 
 TABLES = sorted(metadata.tables.values(), key=lambda t: t.name)

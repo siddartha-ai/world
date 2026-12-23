@@ -28,7 +28,10 @@ dependencies = [
 cisa-kev = "worldnexus.modules.events.connectors.cisa_kev:CisaKevProvider"
 gdelt-articles = "worldnexus.modules.news.connectors.gdelt_articles:GdeltArticlesProvider"
 gdelt-events = "worldnexus.modules.events.connectors.gdelt_events:GdeltEventsProvider"
+nasa-iss = "worldnexus.modules.live.connectors.nasa_iss:NasaIssProvider"
+noaa-aurora = "worldnexus.modules.live.connectors.noaa_aurora:NoaaAuroraProvider"
 open-meteo = "worldnexus.modules.events.connectors.open_meteo:OpenMeteoProvider"
+open-meteo-current = "worldnexus.modules.live.connectors.open_meteo_current:OpenMeteoCurrentProvider"
 usgs-earthquakes = "worldnexus.modules.events.connectors.usgs_earthquakes:UsgsEarthquakesProvider"
 
 [dependency-groups]
