@@ -46,6 +46,9 @@ need no key when it creates `.env` (not with `--no-data`). Read the source's ter
 | `PROVIDER_USGS_EARTHQUAKES_ENABLED=true` | USGS earthquake feeds | Every 5 minutes, no key; `PROVIDER_USGS_EARTHQUAKES_FEED` picks the feed |
 | `PROVIDER_GDELT_ARTICLES_ENABLED=true` | GDELT news headlines | Every 15 minutes, no key, 3 to 6 MB a run; fills the seven domain pages; `PROVIDER_GDELT_ARTICLES_RETENTION_DAYS` says how long headlines are kept |
 | `PROVIDER_CISA_KEV_ENABLED=true` | CISA Known Exploited Vulnerabilities | Every 6 hours, no key; `PROVIDER_CISA_KEV_MAX_AGE_DAYS` says how far back |
+| `PROVIDER_GDACS_ALERTS_ENABLED=true` | GDACS disaster alerts | Every 10 minutes, no key |
+| `PROVIDER_NWS_ALERTS_ENABLED=true` | US National Weather Service alerts | Every 5 minutes, no key; `PROVIDER_NWS_ALERTS_INCLUDE_SEVERE=true` adds the alerts below "Extreme" |
+| `PROVIDER_NVD_CVES_ENABLED=true` | Critical vulnerabilities from the NVD | Every 2 hours, no key; `PROVIDER_NVD_CVES_LOOKBACK_DAYS` says how many days each run reads |
 | `PROVIDER_OPEN_METEO_ENABLED=true` | Open-Meteo forecasts | Hourly, no key, **non-commercial use only**; `PROVIDER_OPEN_METEO_LOCATIONS` picks places |
 | `PROVIDER_NOAA_AURORA_ENABLED=true` | NOAA aurora forecast | Live layer on the globe, every 10 minutes, no key |
 | `PROVIDER_NASA_ISS_ENABLED=true` | NASA space station path | Live layer on the globe, every 6 hours, no key |

@@ -1,0 +1,978 @@
+{
+ "@context": [
+  "https://geojson.org/geojson-ld/geojson-context.jsonld",
+  {
+   "@version": "1.1",
+   "wx": "https://api.weather.gov/ontology#",
+   "@vocab": "https://api.weather.gov/ontology#"
+  }
+ ],
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7c31836399e94d729a553be3c78c566b7f5d0750.001.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -78.58,
+       33.85
+      ],
+      [
+       -78.52,
+       33.85
+      ],
+      [
+       -78.53,
+       33.86
+      ],
+      [
+       -78.52,
+       33.86
+      ],
+      [
+       -78.51,
+       33.87
+      ],
+      [
+       -78.48,
+       33.87
+      ],
+      [
+       -78.48,
+       33.88
+      ],
+      [
+       -78.39,
+       33.9
+      ],
+      [
+       -78.37,
+       33.9
+      ],
+      [
+       -78.35,
+       33.91
+      ],
+      [
+       -78.4,
+       33.69
+      ],
+      [
+       -78.58,
+       33.72
+      ],
+      [
+       -78.58,
+       33.85
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.7c31836399e94d729a553be3c78c566b7f5d0750.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.7c31836399e94d729a553be3c78c566b7f5d0750.001.1",
+    "areaDesc": "Coastal waters from Cape Fear NC to Little River Inlet SC out 20 NM; Coastal waters from Little River Inlet to Murrells Inlet SC out 20 NM",
+    "geocode": {
+     "SAME": [
+      "075252",
+      "075254"
+     ],
+     "UGC": [
+      "AMZ252",
+      "AMZ254"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/forecast/AMZ252",
+     "https://api.weather.gov/zones/forecast/AMZ254"
+    ],
+    "references": [],
+    "sent": "2026-12-23T17:56:00-05:00",
+    "effective": "2026-12-23T17:56:00-05:00",
+    "onset": "2026-12-23T17:56:00-05:00",
+    "expires": "2026-12-23T18:30:00-05:00",
+    "ends": "2026-12-23T18:30:00-05:00",
+    "status": "Actual",
+    "messageType": "Alert",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Likely",
+    "urgency": "Immediate",
+    "event": "Special Marine Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Wilmington NC",
+    "headline": "Special Marine Warning issued December 23 at 5:56PM EST until December 23 at 6:30PM EST by NWS Wilmington NC",
+    "description": "SMWILM\n\nThe National Weather Service in Wilmington has issued a\n\n* Special Marine Warning for...\nCoastal waters from Cape Fear NC to Little River Inlet SC out 20\nNM...\nCoastal waters from Little River Inlet to Murrells Inlet SC out 20\nNM...\n\n* Until 630 PM EST.\n\n* At 556 PM EST, a severe thunderstorm capable of 40 knot winds and\nwaterspouts was located over Little River Reef, moving north at 30\nknots.\n\nHAZARD...Waterspouts and wind gusts to 40 knots.\n\nSOURCE...Radar indicated.\n\nIMPACT...Waterspouts can easily overturn boats and create locally\nhazardous seas. Small craft could be damaged in briefly\nhigher winds and suddenly higher waves.\n\n* Locations impacted include...\nLittle River Reef, Little River Sea Buoy, Little River Entrance,\nSherman Wreck, Little River Offshore Reef, Ocean Isle Beach and\nShallotte River Inlet Sea Buoy.",
+    "instruction": "Move to safe harbor until hazardous weather passes. If caught on the\nopen water, prepare for deteriorating conditions.\n\nThunderstorms can produce sudden waterspouts. Waterspouts can easily\noverturn boats and create locally hazardous seas. Seek safe harbor\nimmediately.",
+    "response": "Avoid",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "SMWILM"
+     ],
+     "WMOidentifier": [
+      "WHUS52 KILM 232256"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T22:56:00-00:00...storm...187DEG...28KT...33.77,-78.5"
+     ],
+     "maxWindGust": [
+      "40 knots"
+     ],
+     "maxHailSize": [
+      "0.00"
+     ],
+     "waterspoutDetection": [
+      "POSSIBLE"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.NEW.KILM.MA.W.0104.261223T2256Z-261223T2330Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-23T18:30:00-05:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "SMW"
+     ],
+     "NationalWeatherService": [
+      "MAW"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e13e5d006819b71bca37a128cdd9c989e89f73e3.002.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -80.9,
+       33.84
+      ],
+      [
+       -80.83,
+       33.8
+      ],
+      [
+       -80.85,
+       33.77
+      ],
+      [
+       -80.91,
+       33.8
+      ],
+      [
+       -80.9,
+       33.84
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e13e5d006819b71bca37a128cdd9c989e89f73e3.002.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.e13e5d006819b71bca37a128cdd9c989e89f73e3.002.1",
+    "areaDesc": "Calhoun, SC; Richland, SC",
+    "geocode": {
+     "SAME": [
+      "045017",
+      "045079"
+     ],
+     "UGC": [
+      "SCC017",
+      "SCC079"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/county/SCC017",
+     "https://api.weather.gov/zones/county/SCC079"
+    ],
+    "references": [
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.952350beb2b4fc768c5ff01fa0c2c2531545ef11.002.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.952350beb2b4fc768c5ff01fa0c2c2531545ef11.002.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-23T11:18:00-05:00"
+     }
+    ],
+    "sent": "2026-12-23T17:52:00-05:00",
+    "effective": "2026-12-23T17:52:00-05:00",
+    "onset": "2026-12-24T23:30:00-05:00",
+    "expires": "2026-12-24T07:00:00-05:00",
+    "ends": null,
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Observed",
+    "urgency": "Immediate",
+    "event": "Flood Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Columbia SC",
+    "headline": "Flood Warning issued December 23 at 5:52PM EST by NWS Columbia SC",
+    "description": "...The Flood Warning is extended for the following rivers in South\nCarolina...\n\nCongaree River At Carolina Eastman affecting Lexington, Calhoun and\nRichland Counties.\n\n...The Flood Warning continues for the following rivers in South\nCarolina...\n\nCongaree River At Congaree NP Near Gadsden affecting Richland and\nCalhoun Counties.\n\n* WHAT...Minor flooding is forecast.\n\n* WHERE...Congaree River at Congaree NP Near Gadsden.\n\n* WHEN...From Thursday evening until further notice.\n\n* IMPACTS...At 15.0 feet, Flooding begins in the Congaree National\nPark. This will begin to produce flooding of portions of the lower\nboardwalk. At 17.0 feet, The access road to the Sandy Run\nsubdivision becomes flooded. The lower boardwalk in the Congaree\nNational Park becomes flooded by Cedar Creek.\n\n\n* ADDITIONAL DETAILS...\n- At 5:00 PM EST Wednesday the stage was 9.9 feet.\n- Bankfull stage is 14.0 feet.\n- Forecast...The river is expected to rise above flood stage late\ntomorrow evening and continue rising to a crest of 17.0 feet\nSaturday morning.\n- Flood stage is 15.0 feet.\n- http://www.weather.gov/safety/flood",
+    "instruction": "Most flooding deaths occur in vehicles. Never drive through a flooded\nroadway or around barricades. Turn around, don't drown.\n\nMotorists should not attempt to drive around barricades or drive cars\nthrough flooded areas.\n\nCaution is urged when walking near riverbanks.\n\nAdditional information is available at www.weather.gov.\n\nThe next statement will be issued Thursday morning at 700 AM EST.",
+    "response": "Avoid",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "FLSCAE"
+     ],
+     "WMOidentifier": [
+      "WGUS82 KCAE 232252"
+     ],
+     "NWSheadline": [
+      "FLOOD WARNING REMAINS IN EFFECT FROM THURSDAY EVENING UNTIL FURTHER NOTICE"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.CON.KCAE.FL.W.0008.261225T0430Z-000000T0000Z/"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "FLS"
+     ],
+     "NationalWeatherService": [
+      "FLW"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.05a9eba7e839e9b5ac98356b26d5fa8c2e11a79e.001.1",
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -83.15,
+       31.47
+      ],
+      [
+       -83.11,
+       31.48
+      ],
+      [
+       -83.06,
+       31.55
+      ],
+      [
+       -83.06,
+       31.61
+      ],
+      [
+       -83.01,
+       31.64
+      ],
+      [
+       -83.01,
+       31.66
+      ],
+      [
+       -83,
+       31.66
+      ],
+      [
+       -83,
+       31.78
+      ],
+      [
+       -82.98,
+       31.79
+      ],
+      [
+       -82.86,
+       31.78
+      ],
+      [
+       -82.84,
+       31.81
+      ],
+      [
+       -82.79,
+       31.84
+      ],
+      [
+       -82.79,
+       31.85
+      ],
+      [
+       -82.76,
+       31.86
+      ],
+      [
+       -82.73,
+       31.88
+      ],
+      [
+       -82.47,
+       31.71
+      ],
+      [
+       -83.04,
+       31.26
+      ],
+      [
+       -83.03,
+       31.28
+      ],
+      [
+       -83.06,
+       31.33
+      ],
+      [
+       -83.14,
+       31.4
+      ],
+      [
+       -83.15,
+       31.47
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.05a9eba7e839e9b5ac98356b26d5fa8c2e11a79e.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.05a9eba7e839e9b5ac98356b26d5fa8c2e11a79e.001.1",
+    "areaDesc": "Appling, GA; Atkinson, GA; Bacon, GA; Coffee, GA; Jeff Davis, GA",
+    "geocode": {
+     "SAME": [
+      "013001",
+      "013003",
+      "013005",
+      "013069",
+      "013161"
+     ],
+     "UGC": [
+      "GAC001",
+      "GAC003",
+      "GAC005",
+      "GAC069",
+      "GAC161"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/county/GAC001",
+     "https://api.weather.gov/zones/county/GAC003",
+     "https://api.weather.gov/zones/county/GAC005",
+     "https://api.weather.gov/zones/county/GAC069",
+     "https://api.weather.gov/zones/county/GAC161"
+    ],
+    "references": [],
+    "sent": "2026-12-23T17:31:00-05:00",
+    "effective": "2026-12-23T17:31:00-05:00",
+    "onset": "2026-12-23T17:31:00-05:00",
+    "expires": "2026-12-23T18:15:00-05:00",
+    "ends": "2026-12-23T18:15:00-05:00",
+    "status": "Actual",
+    "messageType": "Alert",
+    "category": "Met",
+    "severity": "Severe",
+    "certainty": "Observed",
+    "urgency": "Immediate",
+    "event": "Severe Thunderstorm Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Jacksonville FL",
+    "headline": "Severe Thunderstorm Warning issued December 23 at 5:31PM EST until December 23 at 6:15PM EST by NWS Jacksonville FL",
+    "description": "SVRJAX\n\nThe National Weather Service in Jacksonville has issued a\n\n* Severe Thunderstorm Warning for...\nWest Central Appling County in southeastern Georgia...\nNorthwestern Atkinson County in southeastern Georgia...\nNorthwestern Bacon County in southeastern Georgia...\nCoffee County in southeastern Georgia...\nSouthwestern Jeff Davis County in southeastern Georgia...\n\n* Until 615 PM EST.\n\n* At 531 PM EST, a severe thunderstorm was located near Willacoochee,\nmoving northeast at 40 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nDouglas, Willacoochee, Broxton, Ambrose, West Green, Pridgen,\nSnipesville and Denton.",
+    "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.\n\nA Tornado Watch remains in effect until 700 PM EST Wednesday for a\nportion of southeast Georgia.",
+    "response": "Shelter",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "SVRJAX"
+     ],
+     "WMOidentifier": [
+      "WUUS52 KJAX 232231"
+     ],
+     "eventMotionDescription": [
+      "2026-12-23T22:31:00-00:00...storm...226DEG...47KT...31.35,-83.13"
+     ],
+     "windThreat": [
+      "RADAR INDICATED"
+     ],
+     "maxWindGust": [
+      "60 MPH"
+     ],
+     "hailThreat": [
+      "RADAR INDICATED"
+     ],
+     "maxHailSize": [
+      "0.00"
+     ],
+     "tornadoDetection": [
+      "POSSIBLE"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.NEW.KJAX.SV.W.0279.261223T2231Z-261223T2315Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-23T18:15:00-05:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "SVR"
+     ],
+     "NationalWeatherService": [
+      "SVW"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.703e5876f09b6ece67aa96c4f3e3026aaf9105bb.002.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.703e5876f09b6ece67aa96c4f3e3026aaf9105bb.002.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.703e5876f09b6ece67aa96c4f3e3026aaf9105bb.002.1",
+    "areaDesc": "Cullman, AL; DeKalb, AL; Jackson, AL; Lawrence, AL; Limestone, AL; Madison, AL; Marshall, AL; Morgan, AL; Franklin, TN; Lincoln, TN; Moore, TN",
+    "geocode": {
+     "SAME": [
+      "001043",
+      "001049",
+      "001071",
+      "001079",
+      "001083",
+      "001089",
+      "001095",
+      "001103",
+      "047051",
+      "047103",
+      "047127"
+     ],
+     "UGC": [
+      "ALC043",
+      "ALC049",
+      "ALC071",
+      "ALC079",
+      "ALC083",
+      "ALC089",
+      "ALC095",
+      "ALC103",
+      "TNC051",
+      "TNC103",
+      "TNC127"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/county/ALC043",
+     "https://api.weather.gov/zones/county/ALC049",
+     "https://api.weather.gov/zones/county/ALC071",
+     "https://api.weather.gov/zones/county/ALC079",
+     "https://api.weather.gov/zones/county/ALC083",
+     "https://api.weather.gov/zones/county/ALC089",
+     "https://api.weather.gov/zones/county/ALC095",
+     "https://api.weather.gov/zones/county/ALC103",
+     "https://api.weather.gov/zones/county/TNC051",
+     "https://api.weather.gov/zones/county/TNC103",
+     "https://api.weather.gov/zones/county/TNC127"
+    ],
+    "references": [
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c5a0428329082fac204e854f5f617b2e047e04a2.001.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.c5a0428329082fac204e854f5f617b2e047e04a2.001.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-23T12:20:00-06:00"
+     },
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c0e65b087e8f596b0e49ec7b71464a126eca40f9.002.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.c0e65b087e8f596b0e49ec7b71464a126eca40f9.002.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-23T16:16:00-06:00"
+     }
+    ],
+    "sent": "2026-12-23T16:31:00-06:00",
+    "effective": "2026-12-23T16:31:00-06:00",
+    "onset": "2026-12-23T16:31:00-06:00",
+    "expires": "2026-12-23T20:00:00-06:00",
+    "ends": "2026-12-23T20:00:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Extreme",
+    "certainty": "Possible",
+    "urgency": "Future",
+    "event": "Tornado Watch",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Huntsville AL",
+    "headline": "Tornado Watch issued December 23 at 4:31PM CST until December 23 at 8:00PM CST by NWS Huntsville AL",
+    "description": "TORNADO WATCH 742 REMAINS VALID UNTIL 8 PM CST THIS EVENING FOR\nTHE FOLLOWING AREAS\n\nIN ALABAMA THIS WATCH INCLUDES 8 COUNTIES\n\nIN NORTH CENTRAL ALABAMA\n\nCULLMAN               LIMESTONE             MADISON\nMORGAN\n\nIN NORTHEAST ALABAMA\n\nDEKALB                JACKSON               MARSHALL\n\nIN NORTHWEST ALABAMA\n\nLAWRENCE\n\nIN TENNESSEE THIS WATCH INCLUDES 3 COUNTIES\n\nIN SOUTHERN MIDDLE TENNESSEE\n\nFRANKLIN TN           LINCOLN               MOORE\n\nTHIS INCLUDES THE CITIES OF ALBERTVILLE, ARAB, ATHENS, BOAZ,\nCOWAN, CULLMAN, DECATUR, DECHERD, ESTILL SPRINGS, FAYETTEVILLE,\nFORT PAYNE, GUNTERSVILLE, HUNTSVILLE, LYNCHBURG, MOULTON,\nRAINSVILLE, SCOTTSBORO, SEWANEE, TOWN CREEK, AND WINCHESTER.",
+    "instruction": null,
+    "response": "Monitor",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "WCNHUN"
+     ],
+     "WMOidentifier": [
+      "WWUS64 KHUN 232231"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.CON.KHUN.TO.A.0742.000000T0000Z-261224T0200Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-23T20:00:00-06:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "TOA"
+     ],
+     "NationalWeatherService": [
+      "TOA"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b66b38df8703e967c55b6e801be68a64a90f6668.002.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b66b38df8703e967c55b6e801be68a64a90f6668.002.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.b66b38df8703e967c55b6e801be68a64a90f6668.002.1",
+    "areaDesc": "Allen, KY; Barren, KY; Breckinridge, KY; Bullitt, KY; Cumberland, KY; Edmonson, KY; Grayson, KY; Green, KY; Hardin, KY; Hart, KY; Jefferson, KY; Larue, KY; Meade, KY; Metcalfe, KY; Monroe, KY; Nelson, KY; Simpson, KY; Warren, KY",
+    "geocode": {
+     "SAME": [
+      "021003",
+      "021009",
+      "021027",
+      "021029",
+      "021057",
+      "021061",
+      "021085",
+      "021087",
+      "021093",
+      "021099",
+      "021111",
+      "021123",
+      "021163",
+      "021169",
+      "021171",
+      "021179",
+      "021213",
+      "021227"
+     ],
+     "UGC": [
+      "KYC003",
+      "KYC009",
+      "KYC027",
+      "KYC029",
+      "KYC057",
+      "KYC061",
+      "KYC085",
+      "KYC087",
+      "KYC093",
+      "KYC099",
+      "KYC111",
+      "KYC123",
+      "KYC163",
+      "KYC169",
+      "KYC171",
+      "KYC179",
+      "KYC213",
+      "KYC227"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/county/KYC003",
+     "https://api.weather.gov/zones/county/KYC009",
+     "https://api.weather.gov/zones/county/KYC027",
+     "https://api.weather.gov/zones/county/KYC029",
+     "https://api.weather.gov/zones/county/KYC057",
+     "https://api.weather.gov/zones/county/KYC061",
+     "https://api.weather.gov/zones/county/KYC085",
+     "https://api.weather.gov/zones/county/KYC087",
+     "https://api.weather.gov/zones/county/KYC093",
+     "https://api.weather.gov/zones/county/KYC099",
+     "https://api.weather.gov/zones/county/KYC111",
+     "https://api.weather.gov/zones/county/KYC123",
+     "https://api.weather.gov/zones/county/KYC163",
+     "https://api.weather.gov/zones/county/KYC169",
+     "https://api.weather.gov/zones/county/KYC171",
+     "https://api.weather.gov/zones/county/KYC179",
+     "https://api.weather.gov/zones/county/KYC213",
+     "https://api.weather.gov/zones/county/KYC227"
+    ],
+    "references": [
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.e9c81b808407ca9e3dfb3e95cc8844fe92d7fbf2.001.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.e9c81b808407ca9e3dfb3e95cc8844fe92d7fbf2.001.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-23T13:19:00-05:00"
+     }
+    ],
+    "sent": "2026-12-23T17:29:00-05:00",
+    "effective": "2026-12-23T17:29:00-05:00",
+    "onset": "2026-12-23T17:29:00-05:00",
+    "expires": "2026-12-23T21:00:00-05:00",
+    "ends": "2026-12-23T21:00:00-05:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Extreme",
+    "certainty": "Possible",
+    "urgency": "Future",
+    "event": "Tornado Watch",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Louisville KY",
+    "headline": "Tornado Watch issued December 23 at 5:29PM EST until December 23 at 9:00PM EST by NWS Louisville KY",
+    "description": "TORNADO WATCH 742 REMAINS VALID UNTIL 9 PM EST /8 PM CST/ THIS\nEVENING FOR THE FOLLOWING AREAS\n\nIN KENTUCKY THIS WATCH INCLUDES 18 COUNTIES\n\nIN CENTRAL KENTUCKY\n\nBRECKINRIDGE          BULLITT               GRAYSON\nGREEN                 HARDIN                HART\nJEFFERSON             LARUE                 MEADE\nNELSON\n\nIN SOUTH CENTRAL KENTUCKY\n\nALLEN                 BARREN                CUMBERLAND\nEDMONSON              METCALFE              MONROE\nSIMPSON               WARREN\n\nTHIS INCLUDES THE CITIES OF ALLENDALE, ALVATON, AMANDAVILLE,\nATHERTONVILLE, BARDSTOWN, BARDSTOWN JUNCTION, BEAUMONT,\nBLACK GNAT, BOWLING GREEN, BOYCE, BRANDENBURG, BUFFALO,\nBURKESVILLE, CANMER, CAVE CITY, CECILIA, CLERMONT, COXS CREEK,\nDEATSVILLE, DUBRE, EDMONTON, EIGHTY EIGHT, ELIZABETHTOWN, EXIE,\nFLAHERTY, FLAT ROCK, FOREST SPRINGS, FORT KNOX, FRANKLIN,\nGARFIELD, GASCON, GLASGOW, GLEN DEAN, GREENSBURG, HALFWAY,\nHARDINSBURG, HARDYVILLE, HARNED, HAYWOOD, HESTAND, HIGHGROVE,\nHILLVIEW, HODGENVILLE, HORSE CAVE, KESSINGER, KNOB LICK, LECTA,\nLEITCHFIELD, LOUISVILLE, LUCAS, LYONS, MADRID, MAGNOLIA,\nMARROWBONE, MAYNARD, MCDANIELS, MCQUADY, MOUNT WASHINGTON,\nMUD LICK, MULDRAUGH, MUNFORDVILLE, PAYNEVILLE, PEYTONSBURG,\nPIERCE, PLANO, PRICES MILL, PROVIDENCE, RADCLIFF, REX,\nRICHARDSVILLE, ROCKBRIDGE, SAMUELS, SCOTTSVILLE, SHEPHERDSVILLE,\nSTEPHENSBURG, SUMMER SHADE, SUMMERSVILLE, TOMPKINSVILLE, UNO,\nAND WISDOM.",
+    "instruction": null,
+    "response": "Monitor",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "WCNLMK"
+     ],
+     "WMOidentifier": [
+      "WWUS63 KLMK 232229"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.CON.KLMK.TO.A.0742.000000T0000Z-261224T0200Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-23T21:00:00-05:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "TOA"
+     ],
+     "NationalWeatherService": [
+      "TOA"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6822f2e7266176229f73e8d45343725e925fa55c.001.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6822f2e7266176229f73e8d45343725e925fa55c.001.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.6822f2e7266176229f73e8d45343725e925fa55c.001.1",
+    "areaDesc": "Western Arctic Coast",
+    "geocode": {
+     "SAME": [
+      "002185"
+     ],
+     "UGC": [
+      "AKZ801"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/forecast/AKZ801"
+    ],
+    "references": [
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.993131b9e41d2f019b56004de0aff7bc9e84191a.002.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.993131b9e41d2f019b56004de0aff7bc9e84191a.002.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-22T23:45:00-09:00"
+     }
+    ],
+    "sent": "2026-12-23T13:26:00-09:00",
+    "effective": "2026-12-23T13:26:00-09:00",
+    "onset": "2026-12-23T13:26:00-09:00",
+    "expires": "2026-12-24T07:00:00-09:00",
+    "ends": "2026-12-25T03:00:00-09:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Extreme",
+    "certainty": "Likely",
+    "urgency": "Expected",
+    "event": "Blizzard Warning",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Fairbanks AK",
+    "headline": "Blizzard Warning issued December 23 at 1:26PM AKST until December 25 at 3:00AM AKST by NWS Fairbanks AK",
+    "description": "* WHAT...Blizzard conditions expected. Additional snow accumulations\nup to two inches. Northeast winds gusting as high as 65 mph.\n\n* WHERE...Western Arctic Coast, including Pt. Hope.\n\n* WHEN...Until 3 AM AKST Friday.\n\n* IMPACTS...Travel could be very difficult. Areas of blowing snow\ncould significantly reduce visibility to 1/4 mile or less at times.",
+    "instruction": "Travel should be restricted to emergencies only. If you must travel,\nhave a winter survival kit with you. If you get stranded, stay with\nyour vehicle.",
+    "response": "Prepare",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "WSWNSB"
+     ],
+     "WMOidentifier": [
+      "WWAK41 PAFG 232226"
+     ],
+     "NWSheadline": [
+      "BLIZZARD WARNING REMAINS IN EFFECT UNTIL 3 AM AKST FRIDAY"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.CON.PAFG.BZ.W.0041.000000T0000Z-261225T1200Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-25T03:00:00-09:00"
+     ],
+     "expiredReferences": [
+      "w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.7fad6fd42428de0f13f3ca1965fde98bb05b17f1.001.1,2026-12-22T13:14:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.616d426c0616af770bde7ce799a130c9909c7b2e.002.1,2026-12-22T21:40:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.00fb832492a47667234be19e7e71c96674674bf1.001.1,2026-12-22T06:25:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.c2f2d5c62e1645679a06506031fa496b8c6b456c.001.1,2026-12-21T14:15:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.04e842b7a95bfae3e2212dd25261def8ac4784f0.001.1,2026-12-21T05:43:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.2e45c2ba00fc073b7e2304c42bbb37c1e119d690.001.1,2026-12-20T14:38:00-09:00 w-nws.webmaster@noaa.gov,urn:oid:2.49.0.1.840.0.637d83f069f3fa7dbd6668ad8fc27ea6b4a06403.001.2,2026-12-20T12:08:00-09:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "BZW"
+     ],
+     "NationalWeatherService": [
+      "BZW"
+     ]
+    }
+   }
+  },
+  {
+   "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d561bdceb4da3bda194e45ddba76c5e77a1b34fc.002.1",
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.d561bdceb4da3bda194e45ddba76c5e77a1b34fc.002.1",
+    "@type": "wx:Alert",
+    "id": "urn:oid:2.49.0.1.840.0.d561bdceb4da3bda194e45ddba76c5e77a1b34fc.002.1",
+    "areaDesc": "Bedford, TN; Cannon, TN; Cheatham, TN; Clay, TN; Coffee, TN; Davidson, TN; De Kalb, TN; Giles, TN; Grundy, TN; Jackson, TN; Lawrence, TN; Lewis, TN; Macon, TN; Marshall, TN; Maury, TN; Overton, TN; Putnam, TN; Robertson, TN; Rutherford, TN; Smith, TN; Sumner, TN; Trousdale, TN; Van Buren, TN; Warren, TN; Wayne, TN; White, TN; Williamson, TN; Wilson, TN",
+    "geocode": {
+     "SAME": [
+      "047003",
+      "047015",
+      "047021",
+      "047027",
+      "047031",
+      "047037",
+      "047041",
+      "047055",
+      "047061",
+      "047087",
+      "047099",
+      "047101",
+      "047111",
+      "047117",
+      "047119",
+      "047133",
+      "047141",
+      "047147",
+      "047149",
+      "047159",
+      "047165",
+      "047169",
+      "047175",
+      "047177",
+      "047181",
+      "047185",
+      "047187",
+      "047189"
+     ],
+     "UGC": [
+      "TNC003",
+      "TNC015",
+      "TNC021",
+      "TNC027",
+      "TNC031",
+      "TNC037",
+      "TNC041",
+      "TNC055",
+      "TNC061",
+      "TNC087",
+      "TNC099",
+      "TNC101",
+      "TNC111",
+      "TNC117",
+      "TNC119",
+      "TNC133",
+      "TNC141",
+      "TNC147",
+      "TNC149",
+      "TNC159",
+      "TNC165",
+      "TNC169",
+      "TNC175",
+      "TNC177",
+      "TNC181",
+      "TNC185",
+      "TNC187",
+      "TNC189"
+     ]
+    },
+    "affectedZones": [
+     "https://api.weather.gov/zones/county/TNC003",
+     "https://api.weather.gov/zones/county/TNC015",
+     "https://api.weather.gov/zones/county/TNC021",
+     "https://api.weather.gov/zones/county/TNC027",
+     "https://api.weather.gov/zones/county/TNC031",
+     "https://api.weather.gov/zones/county/TNC037",
+     "https://api.weather.gov/zones/county/TNC041",
+     "https://api.weather.gov/zones/county/TNC055",
+     "https://api.weather.gov/zones/county/TNC061",
+     "https://api.weather.gov/zones/county/TNC087",
+     "https://api.weather.gov/zones/county/TNC099",
+     "https://api.weather.gov/zones/county/TNC101",
+     "https://api.weather.gov/zones/county/TNC111",
+     "https://api.weather.gov/zones/county/TNC117",
+     "https://api.weather.gov/zones/county/TNC119",
+     "https://api.weather.gov/zones/county/TNC133",
+     "https://api.weather.gov/zones/county/TNC141",
+     "https://api.weather.gov/zones/county/TNC147",
+     "https://api.weather.gov/zones/county/TNC149",
+     "https://api.weather.gov/zones/county/TNC159",
+     "https://api.weather.gov/zones/county/TNC165",
+     "https://api.weather.gov/zones/county/TNC169",
+     "https://api.weather.gov/zones/county/TNC175",
+     "https://api.weather.gov/zones/county/TNC177",
+     "https://api.weather.gov/zones/county/TNC181",
+     "https://api.weather.gov/zones/county/TNC185",
+     "https://api.weather.gov/zones/county/TNC187",
+     "https://api.weather.gov/zones/county/TNC189"
+    ],
+    "references": [
+     {
+      "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.6fe2e9fcea0f792a592ece99f436aefa295f3bc8.001.1",
+      "identifier": "urn:oid:2.49.0.1.840.0.6fe2e9fcea0f792a592ece99f436aefa295f3bc8.001.1",
+      "sender": "w-nws.webmaster@noaa.gov",
+      "sent": "2026-12-23T12:21:00-06:00"
+     }
+    ],
+    "sent": "2026-12-23T15:36:00-06:00",
+    "effective": "2026-12-23T15:36:00-06:00",
+    "onset": "2026-12-23T15:36:00-06:00",
+    "expires": "2026-12-23T20:00:00-06:00",
+    "ends": "2026-12-23T20:00:00-06:00",
+    "status": "Actual",
+    "messageType": "Update",
+    "category": "Met",
+    "severity": "Extreme",
+    "certainty": "Possible",
+    "urgency": "Future",
+    "event": "Tornado Watch",
+    "sender": "w-nws.webmaster@noaa.gov",
+    "senderName": "NWS Nashville TN",
+    "headline": "Tornado Watch issued December 23 at 3:36PM CST until December 23 at 8:00PM CST by NWS Nashville TN",
+    "description": "TORNADO WATCH 742 REMAINS VALID UNTIL 8 PM CST THIS EVENING FOR\nTHE FOLLOWING AREAS\n\nIN TENNESSEE THIS WATCH INCLUDES 28 COUNTIES\n\nIN MIDDLE TENNESSEE\n\nBEDFORD               CANNON                CHEATHAM\nCLAY                  COFFEE                DAVIDSON\nDE KALB               GILES                 GRUNDY\nJACKSON               LAWRENCE              LEWIS\nMACON                 MARSHALL              MAURY\nOVERTON               PUTNAM                ROBERTSON\nRUTHERFORD            SMITH                 SUMNER\nTROUSDALE             VAN BUREN             WARREN\nWAYNE                 WHITE                 WILLIAMSON\nWILSON\n\nTHIS INCLUDES THE CITIES OF ALTAMONT, ASHLAND CITY, BRENTWOOD,\nCARTHAGE, CELINA, CLIFTON, COALMONT, COLLINWOOD, COLUMBIA,\nCOOKEVILLE, FRANKLIN, GAINESBORO, GALLATIN, GOODLETTSVILLE,\nGORDONSVILLE, HARTSVILLE, HENDERSONVILLE, HOHENWALD,\nKINGSTON SPRINGS, LA VERGNE, LAFAYETTE, LAWRENCEBURG, LEBANON,\nLEWISBURG, LIVINGSTON, MANCHESTER, MCMINNVILLE, MOUNT JULIET,\nMURFREESBORO, NASHVILLE, PALMER, PEGRAM, PULASKI, SHELBYVILLE,\nSMITHVILLE, SMYRNA, SOUTH CARTHAGE, SPARTA, SPENCER, SPRINGFIELD,\nTULLAHOMA, WAYNESBORO, AND WOODBURY.",
+    "instruction": null,
+    "response": "Monitor",
+    "note": null,
+    "parameters": {
+     "AWIPSidentifier": [
+      "WCNOHX"
+     ],
+     "WMOidentifier": [
+      "WWUS64 KOHX 232136"
+     ],
+     "BLOCKCHANNEL": [
+      "EAS",
+      "NWEM",
+      "CMAS"
+     ],
+     "EAS-ORG": [
+      "WXR"
+     ],
+     "VTEC": [
+      "/O.CON.KOHX.TO.A.0742.000000T0000Z-261224T0200Z/"
+     ],
+     "eventEndingTime": [
+      "2026-12-23T20:00:00-06:00"
+     ]
+    },
+    "scope": "Public",
+    "code": "IPAWSv1.0",
+    "language": "en-US",
+    "web": "http://www.weather.gov",
+    "eventCode": {
+     "SAME": [
+      "TOA"
+     ],
+     "NationalWeatherService": [
+      "TOA"
+     ]
+    }
+   }
+  }
+ ],
+ "title": "Current watches, warnings, and advisories",
+ "updated": "2026-12-23T22:58:01+00:00"
+}

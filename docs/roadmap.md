@@ -130,7 +130,8 @@ boundary layers render; licensing reviewed for every source.
 ## Phase 4: Weather
 
 - `weather` module: observations, forecasts, official alerts as events
-- Candidate sources: NOAA/NWS APIs, Open-Meteo (its daily forecast already feeds hazard events, ADR-0020), national meteorological services (terms to be reviewed)
+- ✅ Official alerts as events: extreme US weather ([nws-alerts](data-sources/nws-alerts.md)) and disasters worldwide ([gdacs-alerts](data-sources/gdacs-alerts.md)), ADR-0044
+- Candidate sources: Open-Meteo (its daily forecast already feeds hazard events, ADR-0020), national meteorological services (terms to be reviewed)
 - Time-series storage strategy measured and decided (ADR)
 - Globe: alert polygons; panel: forecast for a selected place
 
@@ -154,7 +155,8 @@ no source used in breach of its terms.
 
 - `cyber` module: vulnerabilities (CVE), advisories, known-exploited flags
 - ✅ CISA Known Exploited Vulnerabilities catalog as events ([cisa-kev](data-sources/cisa-kev.md), ADR-0044)
-- Candidate sources: NVD, vendor advisories
+- ✅ New critical vulnerabilities from the National Vulnerability Database as events ([nvd-cves](data-sources/nvd-cves.md)); a searchable CVE store remains
+- Candidate sources: vendor advisories
 - Cyber incidents with geographic attribution shown on the globe only when the source provides a location (never inferred without labelling precision)
 
 **Exit criteria:** vulnerabilities and advisories searchable with source links;

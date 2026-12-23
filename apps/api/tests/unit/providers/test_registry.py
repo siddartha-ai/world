@@ -102,10 +102,13 @@ def test_process_registry_loads_the_installed_entry_points() -> None:
     try:
         assert sorted(p.metadata.slug for p in get_provider_registry()) == [
             "cisa-kev",
+            "gdacs-alerts",
             "gdelt-articles",
             "gdelt-events",
             "nasa-iss",
             "noaa-aurora",
+            "nvd-cves",
+            "nws-alerts",
             "open-meteo",
             "open-meteo-current",
             "usgs-earthquakes",

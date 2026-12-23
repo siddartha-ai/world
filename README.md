@@ -191,6 +191,9 @@ server-sent event stream are documented in [docs/api](docs/api/sdks.md).
 | [USGS earthquakes](docs/data-sources/usgs-earthquakes.md) | Real-time earthquakes | No key |
 | [Open-Meteo](docs/data-sources/open-meteo.md) | Weather forecasts | No key, non-commercial use |
 | [CISA Known Exploited Vulnerabilities](docs/data-sources/cisa-kev.md) | Vulnerabilities known to be exploited | No key, public domain |
+| [GDACS](docs/data-sources/gdacs-alerts.md) | Cyclones, floods, droughts, forest fires and volcanoes worldwide | No key |
+| [US National Weather Service](docs/data-sources/nws-alerts.md) | Extreme weather warnings in the United States | No key, public domain |
+| [National Vulnerability Database](docs/data-sources/nvd-cves.md) | New critical vulnerabilities | No key, public domain |
 | [GDELT news headlines](docs/data-sources/gdelt-articles.md) | Headlines by topic for the Geopolitics, Finance, Cyber, Climate, Maritime, Infrastructure and Technology pages | No key, every 15 minutes |
 | [NOAA aurora forecast](docs/data-sources/noaa-aurora.md) | The aurora on the globe | No key |
 | [NASA](docs/data-sources/nasa-iss.md) | The space station and its path on the globe | No key |

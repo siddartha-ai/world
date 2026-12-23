@@ -68,25 +68,37 @@ export const DOMAINS: Record<NewsTopic, Domain> = {
         categories: ["cybersecurity"],
         sources: ["cisa-kev"],
         anyTime: true,
-        limit: 12,
+        limit: 6,
         emptyDescription:
           "The newest entries of CISA's catalog, whatever the time range, appear here when it is on.",
       },
+      {
+        id: "critical",
+        title: "New critical vulnerabilities",
+        categories: ["cybersecurity"],
+        sources: ["nvd-cves"],
+        limit: 8,
+        emptyDescription:
+          "Vulnerabilities published in this time range and rated critical appear here when the National Vulnerability Database is on.",
+      },
     ],
-    providers: ["cisa-kev", HEADLINES_PROVIDER],
+    providers: ["cisa-kev", "nvd-cves", HEADLINES_PROVIDER],
     notConnected:
-      "The list holds only vulnerabilities CISA has confirmed as exploited, not every published one.",
+      "The lists hold vulnerabilities that CISA has confirmed as exploited or that are rated critical, not every published one.",
   },
   climate: {
     topic: "climate",
     categories: ["natural-disaster", "weather"],
     feeds: [
       {
-        id: "hazards",
-        title: "Earthquakes and natural hazards",
-        categories: ["natural-disaster"],
+        id: "alerts",
+        title: "Cyclones, floods and droughts",
+        categories: ["tropical-cyclone", "flood", "drought", "volcanic-eruption", "tsunami"],
+        sources: ["gdacs-alerts"],
+        anyTime: true,
         limit: 8,
-        emptyDescription: "Hazards appear here when an earthquake or disaster source is on.",
+        emptyDescription:
+          "Disasters that GDACS follows, whenever they began, appear here when it is on.",
       },
       {
         id: "weather",
@@ -94,10 +106,19 @@ export const DOMAINS: Record<NewsTopic, Domain> = {
         categories: ["weather"],
         limit: 8,
         emptyDescription:
-          "Heavy or violent weather appears here when a weather source is on and reports it.",
+          "Official warnings and forecasts of violent weather appear here when a weather source is on and reports any.",
+      },
+      {
+        id: "hazards",
+        title: "Earthquakes and natural hazards",
+        categories: ["natural-disaster"],
+        limit: 8,
+        emptyDescription: "Hazards appear here when an earthquake or disaster source is on.",
       },
     ],
-    providers: ["usgs-earthquakes", "open-meteo", HEADLINES_PROVIDER],
+    providers: ["gdacs-alerts", "usgs-earthquakes", "nws-alerts", "open-meteo", HEADLINES_PROVIDER],
+    notConnected:
+      "Official weather warnings cover the United States only; other countries' warning services are not connected.",
   },
   maritime: {
     topic: "maritime",

@@ -16,9 +16,11 @@ providers behind the page and what is not connected.
 | Countries mentioned most | `/headlines/stats` | Choosing one sets the global country filter |
 | Sources for this page | `/providers` | Health, or the `.env` setting that turns a source on |
 
-- The global time range and country apply, except to "Known exploited
-  vulnerabilities": it changes every few days and is not about places, so it
-  always shows the newest entries.
+- The global time range and country apply, with two exceptions that always show
+  the newest entries: "Known exploited vulnerabilities", which changes every few
+  days, and "Cyclones, floods and droughts", which last for weeks or months.
+- Climate & Disasters draws on GDACS, USGS, the US National Weather Service and
+  Open-Meteo; Cyber Intelligence on CISA and the National Vulnerability Database.
 - `?event=<id>` opens the event drawer, so a view can be shared.
 - "Show on the globe" opens the Global Overview with the page's categories. It is
   offered only when the range has events.

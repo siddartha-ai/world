@@ -50,7 +50,16 @@ terms already reviewed for the event data.
    Vulnerabilities catalog becomes a `cybersecurity/vulnerability` event dated the
    day CISA listed it, without a location or severity, because the catalog gives
    neither. It is read from CISA's own GitHub mirror.
-7. **One page component for the seven sections** (`features/domains`), driven by a
+7. **Three more official sources, `gdacs-alerts`, `nws-alerts` and `nvd-cves`**, for
+   the Climate & Disasters and Cyber Intelligence pages. Severity is taken over only
+   where the source itself rates impact: GDACS's alert level and the weather
+   service's CAP severity. A CVSS score rates a flaw, not an occurrence, so it is
+   kept as the native value and the level stays "unknown"; otherwise some five
+   "extreme" events a day would outrank wars and earthquakes in every
+   severity-ordered list. For the same reason only `Extreme` weather alerts are read
+   by default: `Severe` ones numbered about 300 on the day this was written.
+   GDACS's earthquakes are not turned into events, because USGS has them already.
+8. **One page component for the seven sections** (`features/domains`), driven by a
    configuration per topic: headlines, event feeds, countries mentioned, headlines
    over time and the state of the page's sources. Each page says what it does not
    have, such as market prices.
@@ -65,6 +74,9 @@ terms already reviewed for the event data.
   downloaded twice every 15 minutes, once per provider. Providers stay independent;
   sharing a download is worth building only if the traffic becomes a problem.
 - Nothing links an article to an event yet; that stays in roadmap phase 3.
+- GDACS publishes XML, the first source to do so. It is parsed with the standard
+  library, after refusing any document with a type declaration (the way entity
+  expansion attacks start), so there is no new dependency.
 - Market data, sanctions lists, ship positions and outage feeds stay in phases 4
   to 6, each needing a source whose terms allow it.
 
@@ -78,6 +90,8 @@ terms already reviewed for the event data.
   redistribution; each would need its own review.
 - **A language model as classifier:** better recall, but a cost for every article,
   and its reasons cannot be shown as plainly as a matched word.
+- **NASA EONET for natural events:** examined and left out. Of its 35 events in 30
+  days, 19 were planned burns and 12 were icebergs; the cyclone was already in GDACS.
 - **Loosening the topic rule to themes only:** in the two files examined that lists
   about two thirds of all articles (473 of 704, 898 of 1,370) instead of about a
   tenth (68 and 164), with many that only touch a subject.
