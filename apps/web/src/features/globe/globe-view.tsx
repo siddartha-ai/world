@@ -483,7 +483,10 @@ export function GlobeView({
               strokeWidth={1.5}
             />
           </svg>
-          <div ref={calloutRef} className="pointer-events-none invisible absolute top-0 left-0">
+          <div
+            ref={calloutRef}
+            className="pointer-events-none invisible absolute top-0 left-0 z-10"
+          >
             {callout}
           </div>
         </>

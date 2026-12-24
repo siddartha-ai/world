@@ -33,6 +33,7 @@ from typing import Any, Final
 import pycountry
 from pydantic import BaseModel, ConfigDict, Field
 
+from worldnexus.core.text import clean_line
 from worldnexus.modules.events.articles import (
     HEADLINE_ATTRIBUTE,
     MAX_HEADLINE_LENGTH,
@@ -282,7 +283,7 @@ class _Row(BaseModel):
 
 def _headline(page_title: str) -> str | None:
     """The article's title as text, or None. One word ("Deadline") names a site, not a story."""
-    text = " ".join(html.unescape(page_title).split())
+    text = clean_line(html.unescape(page_title))
     if " " not in text:
         return None
     if len(text) > MAX_HEADLINE_LENGTH:
@@ -605,7 +606,7 @@ class GdeltEventsProvider(BaseProvider[CanonicalEvent]):
         if match is None:  # filtered in fetch; kept as a guard for replays
             raise NormalizationError(self.slug, f"CAMEO code {row.EventCode} is not mapped")
         subcategory, label = match
-        place = row.ActionGeo_FullName
+        place = clean_line(row.ActionGeo_FullName) or row.ActionGeo_FullName
         try:
             day = datetime.combine(
                 date(int(row.SQLDATE[:4]), int(row.SQLDATE[4:6]), int(row.SQLDATE[6:])),

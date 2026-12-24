@@ -24,7 +24,7 @@ export function StatTiles({ stats, loading, failed, windowLabel }: StatTilesProp
     {
       label: "Active weather alerts",
       value: (s) => s.active_weather_alerts,
-      hint: "still in effect or forecast",
+      hint: "in effect or forecast",
     },
     {
       label: "Countries represented",

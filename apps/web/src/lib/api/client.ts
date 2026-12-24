@@ -23,13 +23,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
   readonly requestId: string | undefined;
+  /** Seconds the API asked to wait before trying again (429 and 503). */
+  readonly retryAfter: number | undefined;
 
-  constructor(message: string, status: number, code?: string, requestId?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    requestId?: string,
+    retryAfter?: number,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -40,6 +49,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function stringField(value: Record<string, unknown>, key: string): string | undefined {
   const field = value[key];
   return typeof field === "string" ? field : undefined;
+}
+
+/** The Retry-After header in seconds; its date form is not used by this API. */
+function retryAfterSeconds(response: Response): number | undefined {
+  const header = response.headers.get("retry-after");
+  return header !== null && /^\d+$/.test(header) ? Number(header) : undefined;
 }
 
 interface FetchResult<T> {
@@ -73,5 +88,6 @@ export async function unwrap<T>(request: Promise<FetchResult<T>>): Promise<T> {
     response.status,
     stringField(problem, "code"),
     stringField(problem, "request_id") ?? response.headers.get("x-request-id") ?? undefined,
+    retryAfterSeconds(response),
   );
 }

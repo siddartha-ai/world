@@ -16,6 +16,7 @@ import { ApiError } from "@/lib/api";
 import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { EventPage } from "./api";
+import { groupByArticle, moreFromArticle } from "./article-groups";
 import { categoryDotClass } from "./category-style";
 import { eventHeadline, formatOccurred } from "./news";
 
@@ -23,6 +24,8 @@ interface EventFeedProps {
   title: string;
   icon: LucideIcon;
   page: EventPage | undefined;
+  /** Rows to show; events from the same news article share one. */
+  rows?: number;
   loading: boolean;
   error: unknown;
   onRetry: () => void;
@@ -43,6 +46,7 @@ export function EventFeed({
   title,
   icon: Icon,
   page,
+  rows,
   loading,
   error,
   onRetry,
@@ -52,7 +56,7 @@ export function EventFeed({
   emptyDescription,
   detail,
 }: EventFeedProps) {
-  const items = page?.items ?? [];
+  const groups = groupByArticle(page?.items ?? []).slice(0, rows);
   return (
     <Card>
       <CardHeader>
@@ -70,48 +74,56 @@ export function EventFeed({
       </CardHeader>
       <CardContent className="p-0">
         {page ? (
-          items.length === 0 ? (
+          groups.length === 0 ? (
             <EmptyState density="compact" title={emptyTitle} description={emptyDescription} />
           ) : (
             <ul className="divide-y divide-border-subtle">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelect(item.id);
-                    }}
-                    aria-current={selectedId === item.id ? "true" : undefined}
-                    className={cn(
-                      "flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-surface-3 focus-visible:focus-ring",
-                      selectedId === item.id && "bg-surface-3",
-                    )}
-                  >
-                    <span className="flex items-start gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          "mt-1.5 size-2 shrink-0 rounded-xs",
-                          categoryDotClass(item.category.slug),
-                        )}
-                      />
-                      <span className="line-clamp-2 type-body break-words text-foreground">
-                        {eventHeadline(item)}
+              {groups.map((group) => {
+                const item = group.event;
+                const more = moreFromArticle(group);
+                const selected = selectedId !== null && group.ids.includes(selectedId);
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelect(item.id);
+                      }}
+                      aria-current={selected ? "true" : undefined}
+                      className={cn(
+                        "flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-surface-3 focus-visible:focus-ring",
+                        selected && "bg-surface-3",
+                      )}
+                    >
+                      <span className="flex items-start gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "mt-1.5 size-2 shrink-0 rounded-xs",
+                            categoryDotClass(item.category.slug),
+                          )}
+                        />
+                        <span className="line-clamp-2 type-body break-words text-foreground">
+                          {eventHeadline(item)}
+                        </span>
                       </span>
-                    </span>
-                    {detail ? <span className="pl-3.5">{detail(item)}</span> : null}
-                    <span className="flex flex-wrap items-center gap-x-2 pl-3.5 type-small text-foreground-subtle">
-                      <time dateTime={item.occurred_at} title={formatOccurred(item)}>
-                        {item.occurred_on_day_only
-                          ? formatOccurred(item)
-                          : formatRelative(item.occurred_at)}
-                      </time>
-                      {item.source ? <span>{item.source.name}</span> : null}
-                      <SeverityBadge level={item.severity.level} compact />
-                    </span>
-                  </button>
-                </li>
-              ))}
+                      {detail ? <span className="pl-3.5">{detail(item)}</span> : null}
+                      <span className="flex flex-wrap items-center gap-x-2 pl-3.5 type-small text-foreground-subtle">
+                        <time dateTime={item.occurred_at} title={formatOccurred(item)}>
+                          {item.occurred_on_day_only
+                            ? formatOccurred(item)
+                            : formatRelative(item.occurred_at)}
+                        </time>
+                        {item.source ? <span>{item.source.name}</span> : null}
+                        <SeverityBadge level={item.severity.level} compact />
+                      </span>
+                      {more ? (
+                        <span className="pl-3.5 type-small text-foreground-muted">{more}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )
         ) : loading ? (

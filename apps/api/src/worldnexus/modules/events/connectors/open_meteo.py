@@ -67,13 +67,15 @@ HAZARD_CODES: Final[dict[int, tuple[str | None, str]]] = {
 
 
 class ForecastPlace(BaseModel):
-    """A place to forecast: ``name|lat|lon`` in configuration."""
+    """A place to forecast: ``name|lat|lon`` or ``name|lat|lon|country`` in configuration."""
 
     model_config = ConfigDict(frozen=True)
 
     name: str = Field(min_length=1, max_length=100, pattern=r"^[^|;\n]+$")
     lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
     lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    # ISO 3166-1 alpha-2. Without it the event names no country: it is never guessed.
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
 
     @property
     def key(self) -> str:
@@ -84,46 +86,49 @@ class ForecastPlace(BaseModel):
 # continent, so a fresh install shows the pipeline working. Replace with
 # PROVIDER_OPEN_METEO_LOCATIONS. City-centre coordinates, WGS 84.
 DEFAULT_PLACES: Final = (
-    ForecastPlace(name="Tokyo", lat=35.6895, lon=139.6917),
-    ForecastPlace(name="Delhi", lat=28.6139, lon=77.2090),
-    ForecastPlace(name="Shanghai", lat=31.2304, lon=121.4737),
-    ForecastPlace(name="Dhaka", lat=23.8103, lon=90.4125),
-    ForecastPlace(name="Manila", lat=14.5995, lon=120.9842),
-    ForecastPlace(name="Jakarta", lat=-6.2088, lon=106.8456),
-    ForecastPlace(name="Sydney", lat=-33.8688, lon=151.2093),
-    ForecastPlace(name="Cairo", lat=30.0444, lon=31.2357),
-    ForecastPlace(name="Lagos", lat=6.5244, lon=3.3792),
-    ForecastPlace(name="Nairobi", lat=-1.2921, lon=36.8219),
-    ForecastPlace(name="London", lat=51.5074, lon=-0.1278),
-    ForecastPlace(name="Istanbul", lat=41.0082, lon=28.9784),
-    ForecastPlace(name="New York", lat=40.7128, lon=-74.0060),
-    ForecastPlace(name="Houston", lat=29.7604, lon=-95.3698),
-    ForecastPlace(name="Mexico City", lat=19.4326, lon=-99.1332),
-    ForecastPlace(name="São Paulo", lat=-23.5505, lon=-46.6333),
-    ForecastPlace(name="Buenos Aires", lat=-34.6037, lon=-58.3816),
+    ForecastPlace(name="Tokyo", lat=35.6895, lon=139.6917, country="JP"),
+    ForecastPlace(name="Delhi", lat=28.6139, lon=77.2090, country="IN"),
+    ForecastPlace(name="Shanghai", lat=31.2304, lon=121.4737, country="CN"),
+    ForecastPlace(name="Dhaka", lat=23.8103, lon=90.4125, country="BD"),
+    ForecastPlace(name="Manila", lat=14.5995, lon=120.9842, country="PH"),
+    ForecastPlace(name="Jakarta", lat=-6.2088, lon=106.8456, country="ID"),
+    ForecastPlace(name="Sydney", lat=-33.8688, lon=151.2093, country="AU"),
+    ForecastPlace(name="Cairo", lat=30.0444, lon=31.2357, country="EG"),
+    ForecastPlace(name="Lagos", lat=6.5244, lon=3.3792, country="NG"),
+    ForecastPlace(name="Nairobi", lat=-1.2921, lon=36.8219, country="KE"),
+    ForecastPlace(name="London", lat=51.5074, lon=-0.1278, country="GB"),
+    ForecastPlace(name="Istanbul", lat=41.0082, lon=28.9784, country="TR"),
+    ForecastPlace(name="New York", lat=40.7128, lon=-74.0060, country="US"),
+    ForecastPlace(name="Houston", lat=29.7604, lon=-95.3698, country="US"),
+    ForecastPlace(name="Mexico City", lat=19.4326, lon=-99.1332, country="MX"),
+    ForecastPlace(name="São Paulo", lat=-23.5505, lon=-46.6333, country="BR"),
+    ForecastPlace(name="Buenos Aires", lat=-34.6037, lon=-58.3816, country="AR"),
 )
 
 
 def parse_places(value: str) -> tuple[ForecastPlace, ...]:
-    """Parse ``"Tokyo|35.6895|139.6917;Delhi|28.6139|77.2090"``."""
+    """Parse ``"Tokyo|35.6895|139.6917|JP;Delhi|28.6139|77.2090"`` (the country is optional)."""
     places: list[ForecastPlace] = []
     for part in value.split(";"):
         item = part.strip()
         if not item:
             continue
         fields = [field.strip() for field in item.split("|")]
-        if len(fields) != 3:
-            msg = f"place must look like name|lat|lon, got {item!r}"
+        if len(fields) not in {3, 4}:
+            msg = f"place must look like name|lat|lon or name|lat|lon|country, got {item!r}"
             raise ValueError(msg)
-        name, lat, lon = fields
-        places.append(ForecastPlace(name=name, lat=float(lat), lon=float(lon)))
+        name, lat, lon = fields[:3]
+        country = fields[3].upper() if len(fields) == 4 else None
+        places.append(
+            ForecastPlace(name=name, lat=float(lat), lon=float(lon), country=country or None)
+        )
     if not places:
         raise ValueError("list at least one name|lat|lon place")
     return tuple(places)
 
 
 class OpenMeteoSettings(ProviderSettings):
-    # PROVIDER_OPEN_METEO_LOCATIONS: "name|lat|lon;name|lat|lon"
+    # PROVIDER_OPEN_METEO_LOCATIONS: "name|lat|lon|country;name|lat|lon"
     locations: Annotated[tuple[ForecastPlace, ...], NoDecode] = Field(
         default=DEFAULT_PLACES, min_length=1, max_length=MAX_LOCATIONS
     )
@@ -275,7 +280,7 @@ class OpenMeteoProvider(BaseProvider[CanonicalEvent | None]):
                     if key in raw
                 }
                 payload["daily"] = {name: [values[index]] for name, values in daily.items()}
-                payload[REQUEST_KEY] = place.model_dump()
+                payload[REQUEST_KEY] = place.model_dump(exclude_none=True)
                 records.append(
                     RawRecord(
                         external_id=f"{place.key}:{day.isoformat()}",
@@ -321,6 +326,7 @@ class OpenMeteoProvider(BaseProvider[CanonicalEvent | None]):
                     "precision": "city",
                     "place_name": place.name,
                 },
+                "country_code": place.country,
                 "source_records": origin(self.slug, record.external_id),
                 "evidence": [
                     {

@@ -6,6 +6,7 @@ import {
 } from "./explorer-state";
 
 const RANGE_FROM = "2026-12-18T08:00:00.000Z";
+const NOW = "2026-12-19T08:00:00.000Z";
 
 describe("explorer URL state", () => {
   it("defaults to newest first with no filters", () => {
@@ -18,6 +19,7 @@ describe("explorer URL state", () => {
       from: null,
       to: null,
       sort: "newest",
+      upcoming: false,
     });
     expect(hasFilters(state)).toBe(false);
   });
@@ -31,6 +33,7 @@ describe("explorer URL state", () => {
       from: "2026-12-01",
       to: "2026-12-05",
       sort: "oldest" as const,
+      upcoming: true,
     };
     const params = writeExplorerState(new URLSearchParams("country=JP&range=7d"), state);
     expect(params.get("country")).toBe("JP");
@@ -51,18 +54,27 @@ describe("explorer URL state", () => {
 
   it("uses the shell range without dates, and inclusive UTC days with them", () => {
     const base = parseExplorerState(new URLSearchParams("q=a"));
-    expect(toEventFilters(base, "IN", RANGE_FROM)).toMatchObject({
+    expect(toEventFilters(base, "IN", RANGE_FROM, NOW)).toMatchObject({
       q: undefined, // one letter is too short to search
       countries: ["IN"],
       start: RANGE_FROM,
-      end: undefined,
+      end: NOW,
     });
     const dated = parseExplorerState(new URLSearchParams("from=2026-12-01&to=2026-12-31&q=quake"));
-    expect(toEventFilters(dated, null, RANGE_FROM)).toMatchObject({
+    expect(toEventFilters(dated, null, RANGE_FROM, NOW)).toMatchObject({
       q: "quake",
       countries: [],
       start: "2026-12-01T00:00:00.000Z",
       end: "2027-01-01T00:00:00.000Z",
     });
+  });
+
+  it("stops at now unless upcoming events are asked for, searched or dated", () => {
+    const end = (query: string) =>
+      toEventFilters(parseExplorerState(new URLSearchParams(query)), null, RANGE_FROM, NOW).end;
+    expect(end("cat=weather")).toBe(NOW);
+    expect(end("upcoming=1")).toBeUndefined();
+    expect(end("q=forecast")).toBeUndefined();
+    expect(end("from=2026-12-01")).toBeUndefined();
   });
 });

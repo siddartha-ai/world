@@ -139,7 +139,22 @@ def test_places_setting() -> None:
         parse_places("A|1")
     with pytest.raises(ValueError):
         parse_places("A|95|0")
+    assert parse_places("Sydney|-33.8688|151.2093|au")[0].country == "AU"
+    with pytest.raises(ValueError):
+        parse_places("A|1|2|Australia")
     assert len(DEFAULT_PLACES) >= 10
+    assert all(place.country for place in DEFAULT_PLACES)
+
+
+async def test_a_forecast_names_the_configured_places_country(
+    harness: ConnectorHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PROVIDER_OPEN_METEO_LOCATIONS", "FIXTURE A|0.5|-25|BR;FIXTURE B|-40|-120")
+    result = await collect(harness, BODY)
+    events = [i.item for i in result.normalized if i.item is not None]
+    assert {e.country_code for e in events} == {"BR"}
+    assert result.records[0].payload["_worldnexus_request"]["country"] == "BR"
+    assert "country" not in result.records[3].payload["_worldnexus_request"]
 
 
 def test_duplicate_places_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:

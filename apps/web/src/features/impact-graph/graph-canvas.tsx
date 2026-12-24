@@ -21,6 +21,7 @@ import {
 import { Building2, CalendarClock, Factory, Flag, MapPin } from "lucide-react";
 import { useCallback, useMemo, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
+import { borderLine, type Box } from "./edge-ends";
 import type { ImpactEdge } from "./api";
 import type { GraphNode } from "./graph-state";
 import { classStyle, kindLabel, relationLabel } from "./labels";
@@ -79,22 +80,25 @@ function ImpactNodeView({ data, selected }: NodeProps<FlowNode>) {
   );
 }
 
-function center(node: ReturnType<typeof useInternalNode>) {
+function box(node: ReturnType<typeof useInternalNode>): Box | null {
   if (!node) return null;
   const { x, y } = node.internals.positionAbsolute;
-  return { x: x + (node.measured.width ?? 0) / 2, y: y + (node.measured.height ?? 0) / 2 };
+  const { width = 0, height = 0 } = node.measured;
+  return { x: x + width / 2, y: y + height / 2, width, height };
 }
 
-/** A straight line between node centres, patterned by evidence class. */
+/** A straight line between two nodes, patterned by evidence class. */
 function ImpactEdgeView({ source, target, data, selected, markerEnd }: EdgeProps<FlowEdge>) {
-  const from = center(useInternalNode(source));
-  const to = center(useInternalNode(target));
+  const from = box(useInternalNode(source));
+  const to = box(useInternalNode(target));
   if (!from || !to || !data) return null;
+  const line = borderLine(from, to);
+  if (!line) return null;
   const [path] = getStraightPath({
-    sourceX: from.x,
-    sourceY: from.y,
-    targetX: to.x,
-    targetY: to.y,
+    sourceX: line.start.x,
+    sourceY: line.start.y,
+    targetX: line.end.x,
+    targetY: line.end.y,
   });
   const style = classStyle(data.edge.evidence_class);
   const width = 1 + 2 * (data.edge.confidence ?? 0.3);
@@ -193,6 +197,8 @@ export function GraphCanvas({
         nodesDraggable={false}
         nodesConnectable={false}
         zoomOnDoubleClick={false}
+        // Raising the selected node would raise its lines too, over the other nodes.
+        elevateNodesOnSelect={false}
         onlyRenderVisibleElements
         fitView
         fitViewOptions={{ padding: 0.25 }}

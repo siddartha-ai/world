@@ -16,6 +16,7 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import {
   EventDetailDrawer,
   EventFeed,
+  feedFetchSize,
   useEventStats,
   useLatestEvents,
   type EventFilterParams,
@@ -329,6 +330,7 @@ function DomainEventFeed({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  const rows = feed.limit ?? 8;
   // A list shown whatever the time range is not about places either.
   const query = useLatestEvents(
     {
@@ -337,13 +339,14 @@ function DomainEventFeed({
       countries: country && !feed.anyTime ? [country] : [],
       start: feed.anyTime ? undefined : start,
     },
-    feed.limit,
+    feedFetchSize(rows),
   );
   return (
     <EventFeed
       title={feed.title}
       icon={CalendarClock}
       page={query.data}
+      rows={rows}
       loading={query.isPending}
       error={query.error}
       onRetry={() => void query.refetch()}

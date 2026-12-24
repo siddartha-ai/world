@@ -36,7 +36,7 @@ export function CountryRiskCard({ code, className }: { code: string; className?:
             a probability.
           </CardDescription>
         </CardHeading>
-        <div role="group" aria-label="Indicator period" className="flex gap-1">
+        <div role="group" aria-label="Indicator period" className="flex shrink-0 gap-1">
           {WINDOWS.map((w) => (
             <button
               key={w}
@@ -46,7 +46,7 @@ export function CountryRiskCard({ code, className }: { code: string; className?:
                 setDays(w);
               }}
               className={cn(
-                "h-7 rounded-md border px-2 text-xs font-medium focus-visible:focus-ring",
+                "h-7 rounded-md border px-2 text-xs font-medium whitespace-nowrap focus-visible:focus-ring",
                 days === w
                   ? "border-transparent bg-accent-solid text-accent-solid-foreground"
                   : "border-border bg-surface-2 text-foreground hover:border-border-strong",

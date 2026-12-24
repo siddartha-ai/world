@@ -331,6 +331,39 @@ describe("OverviewPage", () => {
     for (const url of feeds) expect(url.searchParams.getAll("country")).toEqual(["JP"]);
   });
 
+  it("keeps forecasts out of the latest events but not out of the weather feed", async () => {
+    const { requested } = setup("/?view=list", points([]));
+    await waitFor(() => {
+      expect(requested.filter((u) => u.pathname === "/api/v1/events")).toHaveLength(3);
+    });
+    const ends = new Map(
+      requested
+        .filter((u) => u.pathname === "/api/v1/events")
+        .map((u) => [u.searchParams.get("category"), u.searchParams.get("end")]),
+    );
+    expect(ends.get(null)).not.toBeNull();
+    expect(ends.get("weather")).toBeNull();
+  });
+
+  it("shows one row for several events coded from the same article", async () => {
+    const coded = (id: string, title: string) => ({
+      ...summary(id, title, "geopolitics"),
+      source_url: "https://example.com/story",
+      article: { headline: "Fixture headline", publisher: "example.com" },
+    });
+    setup("/?view=list", points([]), {
+      "/api/v1/events": (url) =>
+        envelope({
+          items: url.searchParams.has("category")
+            ? []
+            : [coded(EVENT_A, "Fixture talks"), coded(EVENT_B, "Fixture protest")],
+          page: { next_cursor: null, limit: 40 },
+        }),
+    });
+    expect(await screen.findAllByText("Fixture headline")).toHaveLength(1);
+    expect(screen.getByText("+1 more event from this article")).toBeInTheDocument();
+  });
+
   it("opens an event from a feed", async () => {
     const { router } = setup("/?view=list", points([]), {
       "/api/v1/events": () =>

@@ -39,6 +39,9 @@ range so the slice stays in context. "Show whole range" clears it.
 
 ## Resilience
 
+- "Latest events" ends now, so forecasts appear only under weather highlights.
+  Events coded from the same news article share one row.
+- A 429 from the API is retried after its `Retry-After`; other 4xx answers are not.
 - Each feed and the stats are separate queries with their own skeleton,
   empty and error state (with Retry and the request ID). If one fails the
   others still render; a feed that fails after loading keeps its last data

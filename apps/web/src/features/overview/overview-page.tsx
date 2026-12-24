@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   categoryDotClass,
   eventKeys,
+  feedFetchSize,
   EventDetailDrawer,
   EventFeed,
   formatNativeSeverity,
@@ -25,7 +26,7 @@ import {
   type EventFilterParams,
   type EventSource,
 } from "@/features/events";
-import { rangeStart, timeRange, useGlobalFilters } from "@/features/shell";
+import { rangeEnd, rangeStart, timeRange, useGlobalFilters } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 import { formatDateTime, formatInteger, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,8 @@ import { StatTiles } from "./stat-tiles";
 import { Timeline } from "./timeline";
 import { useOverviewState } from "./use-overview-state";
 import { WatchlistsPanel } from "./watchlists-panel";
+
+const LATEST_ROWS = 8;
 
 /**
  * The Global Overview: headline counts, the event globe with a timeline,
@@ -76,7 +79,11 @@ export function OverviewPage() {
   );
   const timelineStats = useEventStats(rangeFilters);
   const stats = useEventStats(filters);
-  const latest = useLatestEvents(filters, 8);
+  // Only what has happened: forecasts have the weather feed, and would fill this one.
+  const latest = useLatestEvents(
+    { ...filters, end: filters.end ?? rangeEnd().toISOString() },
+    feedFetchSize(LATEST_ROWS),
+  );
   const quakes = useLatestEvents({ ...filters, categories: ["earthquake"] }, 5);
   const weather = useLatestEvents({ ...filters, categories: ["weather"] }, 5);
   const query = useEventPoints(filters);
@@ -298,6 +305,7 @@ export function OverviewPage() {
             title="Latest events"
             icon={Newspaper}
             page={latest.data}
+            rows={LATEST_ROWS}
             loading={latest.isPending}
             error={latest.error}
             onRetry={() => void latest.refetch()}

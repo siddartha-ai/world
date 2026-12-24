@@ -78,3 +78,11 @@ export function rangeStart(id: TimeRangeId, now: Date = new Date()): Date {
   const minute = Math.floor(now.getTime() / 60_000) * 60_000;
   return new Date(minute - timeRange(id).ms);
 }
+
+/**
+ * Now, rounded up to the minute for the same reason: the end of a list of what has
+ * already happened. Without an end, forecasts and announced warnings are included.
+ */
+export function rangeEnd(now: Date = new Date()): Date {
+  return new Date(Math.ceil(now.getTime() / 60_000) * 60_000);
+}
