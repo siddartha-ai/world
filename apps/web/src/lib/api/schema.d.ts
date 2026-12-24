@@ -2240,9 +2240,17 @@ export interface components {
          * @description Values the seismic network reported; null when it gave none.
          */
         EarthquakeDetails: {
+            /**
+             * Cdi
+             * @description Maximum intensity people reported ("Did You Feel It?")
+             */
+            cdi?: number | null;
             /** Depth Km */
             depth_km: number | null;
-            /** Felt Reports */
+            /**
+             * Felt Reports
+             * @description Reports people sent to USGS's "Did You Feel It?"; null when there are none
+             */
             felt_reports: number | null;
             /** Magnitude */
             magnitude: number | null;
@@ -2337,6 +2345,8 @@ export interface components {
              * @description The full description
              */
             description: string | null;
+            /** @description What the seismic network reported; null for events that are not earthquakes or whose source gives no measurements */
+            earthquake?: components["schemas"]["EarthquakeDetails"] | null;
             /** Evidence */
             evidence: components["schemas"]["EventEvidenceOut"][];
             /**

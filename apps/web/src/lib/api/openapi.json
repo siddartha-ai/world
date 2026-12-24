@@ -3078,6 +3078,18 @@
       "EarthquakeDetails": {
         "description": "Values the seismic network reported; null when it gave none.",
         "properties": {
+          "cdi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum intensity people reported (\"Did You Feel It?\")",
+            "title": "Cdi"
+          },
           "depth_km": {
             "anyOf": [
               {
@@ -3098,6 +3110,7 @@
                 "type": "null"
               }
             ],
+            "description": "Reports people sent to USGS's \"Did You Feel It?\"; null when there are none",
             "title": "Felt Reports"
           },
           "magnitude": {
@@ -3355,6 +3368,17 @@
             ],
             "description": "The full description",
             "title": "Description"
+          },
+          "earthquake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarthquakeDetails"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the seismic network reported; null for events that are not earthquakes or whose source gives no measurements"
           },
           "evidence": {
             "items": {
