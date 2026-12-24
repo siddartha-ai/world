@@ -21,9 +21,9 @@ one `./setup.sh`.
 
 [Quick start](#-quick-start) · [Features](#-features) · [Use it from code](#-use-it-from-code-and-ai-assistants) · [Architecture](docs/architecture/ARCHITECTURE.md) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
 
-<img src="docs/assets/readme/overview.jpg" alt="WorldNexus Global Overview: a 3D globe with event markers from the GDELT 2.0 Event Database, category counts, a timeline and a latest-events feed" width="100%">
+<img src="docs/assets/readme/overview.jpg" alt="WorldNexus Global Overview: a 3D Earth with event markers, the aurora, the space station's path and city weather, next to category counts, a timeline and a latest-events feed" width="100%">
 
-<sub>The Global Overview running locally on real events ingested from the GDELT 2.0 Event Database.</sub>
+<sub>The Global Overview running locally on real data from the sources listed [below](#-data-sources). Earth imagery: NASA (not live).</sub>
 
 </div>
 
@@ -37,7 +37,7 @@ let an AI make things up. WorldNexus is built the other way round:
 - 🧾 **Every datum is attributable.** Source, link and fetch time travel with every record, all the way to the UI.
 - 🚫 **No invented data.** If a source is not connected, the screen says so. Nothing is simulated or "filled in".
 - 🤖 **AI that cites, or stays quiet.** The analyst answers only from stored records, quotes them, and says what it could not establish. It works without any model at all.
-- 🧱 **Simple to run and change.** One modular monolith, one `docker compose`, strict types end to end, 42 architecture decision records explaining every choice.
+- 🧱 **Simple to run and change.** One modular monolith, one `docker compose`, strict types end to end, 44 architecture decision records explaining every choice.
 
 ## ✨ Features
 
@@ -46,12 +46,14 @@ let an AI make things up. WorldNexus is built the other way round:
 <td width="50%" valign="middle">
 
 ### 🌐 Global Overview
-A WebGL globe of what is happening now: drag to spin it, click a marker for
-the event and its source. Category and severity filters, a clickable
-timeline, saved watchlists and a non-WebGL list view for accessibility.
+A realistic Earth with day and night, and glowing markers for what is
+happening now: drag to spin it, click a marker for the event and its source.
+The aurora forecast, the space station's path and city weather can be switched
+on and off. Category and severity filters, a clickable timeline, saved
+watchlists and a non-WebGL list view for accessibility.
 
 </td>
-<td width="50%"><img src="docs/assets/readme/globe.gif" alt="The WorldNexus globe rotating, with event markers from the GDELT 2.0 Event Database"></td>
+<td width="50%"><img src="docs/assets/readme/globe.gif" alt="The WorldNexus globe turning once: day and night, event markers, the aurora forecast, the space station's path and city weather"></td>
 </tr>
 </table>
 
@@ -76,7 +78,7 @@ a hypothesis.
 </tr>
 <tr>
 <td><img src="docs/assets/readme/ai-analyst.jpg" alt="AI analyst answering with quoted, cited passages"></td>
-<td><img src="docs/assets/readme/impact-graph.jpg" alt="Impact Graph with labelled evidence edges (fixture data)"></td>
+<td><img src="docs/assets/readme/impact-graph.jpg" alt="Impact Graph of a real blizzard warning, with direct and inferred links and the evidence behind one of them"></td>
 </tr>
 <tr>
 <td width="50%" valign="top">
@@ -121,7 +123,22 @@ timelines, each with its sources. Compare up to four side by side.
 </tr>
 </table>
 
-<sub>The Impact Graph screenshot uses labelled `FIXTURE` records from the test suite; the others show real GDELT data.</sub>
+<table>
+<tr>
+<td width="50%" valign="middle">
+
+### 📰 Topic pages
+Geopolitics, Finance, Cyber, Climate & Disasters, Maritime, Infrastructure and
+Technology. Each shows headlines from news outlets worldwide, linked to the
+article and labelled with the word they were listed for, next to official
+alerts and events where a source covers the topic.
+
+</td>
+<td width="50%"><img src="docs/assets/readme/cyber.jpg" alt="Cyber Intelligence page: news headlines beside known exploited vulnerabilities from CISA"></td>
+</tr>
+</table>
+
+<sub>Every screenshot shows the app running on real data from its connected sources, taken on 24 December 2026. The Scenario Lab figures are model output, not data.</sub>
 
 **Also inside:**
 
