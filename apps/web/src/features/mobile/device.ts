@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-
 /*
  * Hints for lower-powered or metered devices. Both are optional browser APIs;
  * when they are missing the app assumes a capable device.
@@ -16,11 +14,4 @@ export function isLowPowerDevice(nav: Navigator = navigator): boolean {
   return typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0
     ? nav.hardwareConcurrency <= 2
     : false;
-}
-
-/** Sets the document title for a mobile page. */
-export function useDocumentTitle(title: string) {
-  useEffect(() => {
-    document.title = `${title} · WorldNexus`;
-  }, [title]);
 }

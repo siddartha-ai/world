@@ -17,6 +17,7 @@ import {
 import {
   PageContainer,
   PageHeader,
+  rangeEnd,
   rangeStart,
   timeRange,
   useGlobalFilters,
@@ -25,7 +26,7 @@ import { ApiError } from "@/lib/api";
 import { formatInteger } from "@/lib/format";
 import { SEVERITY_LABELS, SEVERITY_LEVELS } from "@/lib/severity";
 import { cn } from "@/lib/utils";
-import { hasFilters, toEventFilters } from "./explorer-state";
+import { hasFilters, includesUpcoming, toEventFilters } from "./explorer-state";
 import { useExplorerState } from "./use-explorer-state";
 
 const fieldClass =
@@ -38,9 +39,10 @@ export function ExplorerPage() {
   const categories = useCategories();
   const sources = useEventSources();
   const rangeFrom = rangeStart(range).toISOString();
+  const rangeTo = rangeEnd().toISOString();
   const filters = useMemo(
-    () => toEventFilters(state, country, rangeFrom),
-    [state, country, rangeFrom],
+    () => toEventFilters(state, country, rangeFrom, rangeTo),
+    [state, country, rangeFrom, rangeTo],
   );
   const search = useEventSearch(filters, state.sort);
   const rows = useMemo(() => search.data?.pages.flatMap((p) => p.items) ?? [], [search.data]);
@@ -61,7 +63,7 @@ export function ExplorerPage() {
       header: "Occurred",
       cell: (e) => <span className="type-data">{formatOccurred(e)}</span>,
       sortValue: (e) => e.occurred_at,
-      width: "13rem",
+      width: "11rem",
     },
     {
       id: "title",
@@ -81,6 +83,7 @@ export function ExplorerPage() {
           ) : null}
         </span>
       ),
+      width: "45%",
     },
     {
       id: "category",
@@ -98,7 +101,7 @@ export function ExplorerPage() {
       header: "Where",
       cell: (e) => (
         <span className="flex flex-col">
-          <span className="truncate">{e.location?.place_name ?? e.country?.name ?? "—"}</span>
+          <span className="line-clamp-2">{e.location?.place_name ?? e.country?.name ?? "—"}</span>
           {e.country ? (
             <span className="type-small text-foreground-subtle">{e.country.code}</span>
           ) : null}
@@ -257,6 +260,18 @@ export function ExplorerPage() {
               })}
             </div>
           </fieldset>
+          <Button
+            size="sm"
+            variant={includesUpcoming(state) ? "secondary" : "ghost"}
+            aria-pressed={includesUpcoming(state)}
+            disabled={includesUpcoming(state) && !state.upcoming}
+            title="Forecasts and warnings that have not started yet. A search or dates include them anyway."
+            onClick={() => {
+              update({ upcoming: !state.upcoming });
+            }}
+          >
+            Include upcoming
+          </Button>
         </div>
 
         <ActiveFilters

@@ -5,7 +5,8 @@ import { isSeverityLevel, type SeverityLevel } from "@/lib/severity";
  * The explorer's filters, kept in the URL so a search can be bookmarked and
  * shared: ?q= text, cat= category or subcategory slugs, sev= severities,
  * src= source slugs, from=/to= dates (YYYY-MM-DD, inclusive, UTC) and
- * sort=oldest. Without dates the shell's time range applies. Country comes
+ * sort=oldest. upcoming=1 adds what has not started yet (forecasts, announced
+ * warnings); a text search or dates cover it anyway. Without dates the shell's time range applies. Country comes
  * from the shell (?country=).
  */
 
@@ -17,6 +18,7 @@ export interface ExplorerState {
   from: string | null;
   to: string | null;
   sort: SortOrder;
+  upcoming: boolean;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -40,12 +42,13 @@ export function parseExplorerState(params: URLSearchParams): ExplorerState {
     from,
     to,
     sort: params.get("sort") === "oldest" ? "oldest" : "newest",
+    upcoming: params.get("upcoming") === "1",
   };
 }
 
 export function writeExplorerState(params: URLSearchParams, state: ExplorerState): URLSearchParams {
   const next = new URLSearchParams(params);
-  for (const key of ["q", "cat", "sev", "src", "from", "to", "sort"]) next.delete(key);
+  for (const key of ["q", "cat", "sev", "src", "from", "to", "sort", "upcoming"]) next.delete(key);
   if (state.q) next.set("q", state.q);
   for (const c of state.categories) next.append("cat", c);
   for (const s of state.severities) next.append("sev", s);
@@ -53,6 +56,7 @@ export function writeExplorerState(params: URLSearchParams, state: ExplorerState
   if (state.from) next.set("from", state.from);
   if (state.to) next.set("to", state.to);
   if (state.sort !== "newest") next.set("sort", state.sort);
+  if (state.upcoming) next.set("upcoming", "1");
   return next;
 }
 
@@ -63,11 +67,17 @@ function dayAfter(date: string): string {
   return d.toISOString();
 }
 
-/** API filters for the explorer state, the shell's country and the range start. */
+/** Whether the list goes past now: asked for, or implied by a search or dates. */
+export function includesUpcoming(state: ExplorerState): boolean {
+  return state.upcoming || state.q.length >= 2 || state.from !== null || state.to !== null;
+}
+
+/** API filters for the explorer state, the shell's country, the range start and now. */
 export function toEventFilters(
   state: ExplorerState,
   country: string | null,
   rangeFrom: string,
+  now: string,
 ): EventFilterParams {
   const custom = state.from !== null || state.to !== null;
   return {
@@ -77,7 +87,7 @@ export function toEventFilters(
     sources: state.sources,
     countries: country ? [country] : [],
     start: custom ? (state.from ? `${state.from}T00:00:00.000Z` : undefined) : rangeFrom,
-    end: state.to ? dayAfter(state.to) : undefined,
+    end: state.to ? dayAfter(state.to) : includesUpcoming(state) ? undefined : now,
   };
 }
 

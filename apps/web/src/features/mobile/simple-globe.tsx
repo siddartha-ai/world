@@ -1,21 +1,8 @@
-import {
-  geoDistance,
-  geoGraticule10,
-  geoOrthographic,
-  geoPath,
-  type GeoPermissibleObjects,
-} from "d3-geo";
+import { geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-} from "react";
+import { useMemo, useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useLand } from "@/lib/land";
 import type { SeverityLevel } from "@/lib/severity";
 import { cn } from "@/lib/utils";
 import { clampLatitude, clusterName, wrapLongitude, type Cluster } from "./clusters";
@@ -40,17 +27,6 @@ const SEVERITY_FILL: Record<SeverityLevel, string> = {
   extreme: "fill-severity-extreme",
 };
 
-type Land = GeoPermissibleObjects;
-let landCache: Promise<Land> | null = null;
-
-/** Natural Earth land, downloaded once per visit and only when a globe is shown. */
-function loadLand(): Promise<Land> {
-  landCache ??= Promise.all([import("topojson-client"), import("world-atlas/land-110m.json")]).then(
-    ([topojson, atlas]) => topojson.feature(atlas.default, atlas.default.objects.land),
-  );
-  return landCache;
-}
-
 export interface GlobeCenter {
   lat: number;
   lon: number;
@@ -71,23 +47,9 @@ export function SimpleGlobe({
   onCenterChange: (center: GlobeCenter) => void;
   label: string;
 }) {
-  const [land, setLand] = useState<Land | null>(null);
+  const land = useLand();
   const drag = useRef<{ x: number; y: number; moved: number; center: GlobeCenter } | null>(null);
   const suppressClick = useRef(false);
-
-  useEffect(() => {
-    let live = true;
-    loadLand()
-      .then((value) => {
-        if (live) setLand(value);
-      })
-      .catch(() => {
-        // Without the basemap the circles still show; the list below has every event.
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const { path, projection } = useMemo(() => {
     const p = geoOrthographic()

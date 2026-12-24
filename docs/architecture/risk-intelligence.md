@@ -27,7 +27,8 @@ Windows end at the current hour (so results are stable within an hour) and are
 
 1. Take the counts of the eight previous windows that are *covered*: every
    source that contributed events was polled for at least 80% of the window.
-   Before a source's first stored event it counts as not polled; a source that
+   Before a source's first stored event, or its first recorded poll, it counts as
+   not polled; a source that
    records no polling windows counts as unknown coverage (accepted, reported).
 2. With fewer than four covered windows the state is `insufficient_history`.
    If the current window is not covered the state is `incomplete_coverage`.

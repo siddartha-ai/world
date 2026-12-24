@@ -67,7 +67,16 @@ export function Chip({
 }
 
 /** One event in a mobile list: the whole card is a single link to its details. */
-export function EventCard({ event, now }: { event: EventSummary; now?: Date }) {
+export function EventCard({
+  event,
+  now,
+  more,
+}: {
+  event: EventSummary;
+  now?: Date;
+  /** How many more events share its article ("+3 more events from this article"). */
+  more?: string | null;
+}) {
   const place = event.location?.place_name ?? event.country?.name ?? null;
   return (
     <li className="[content-visibility:auto] [contain-intrinsic-size:auto_7rem]">
@@ -91,6 +100,7 @@ export function EventCard({ event, now }: { event: EventSummary; now?: Date }) {
           {eventHeadline(event)}
         </span>
         {place ? <span className="truncate text-sm text-foreground-muted">{place}</span> : null}
+        {more ? <span className="text-xs text-foreground-muted">{more}</span> : null}
       </Link>
     </li>
   );

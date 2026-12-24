@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { useCountryActivity } from "@/features/countries";
 import { formatInteger, formatRelative } from "@/lib/format";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { MobileHeading, MobilePage } from "./ui";
 
 const ACTIVITY_DAYS = 30;
@@ -64,7 +64,7 @@ export function MobileCountriesPage() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium text-foreground">{c.name}</span>
                   <span className="text-xs text-foreground-muted">
-                    Last event {formatRelative(c.last_seen_at)}
+                    Updated {formatRelative(c.last_seen_at)}
                   </span>
                 </span>
                 <span className="text-sm text-foreground-muted tabular-nums">

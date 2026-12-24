@@ -130,11 +130,20 @@ export function GlobePanel({
         aria-label="How to read the globe"
         className="pointer-events-none absolute bottom-2 left-2 flex flex-col rounded-sm bg-overlay/90 px-2 py-1 type-small text-foreground-muted"
       >
-        <li>Beam height: severity</li>
-        <li>Ripples: past hour, or severe</li>
-        {selected ? <li>Wide rings: selected event</li> : null}
-        <li>Day and night at {formatShortDateTime(time)}</li>
-        <li>Satellite imagery: NASA (not live)</li>
+        <li>
+          <details className="pointer-events-auto">
+            <summary className="cursor-pointer hover:text-foreground focus-visible:focus-ring">
+              What the globe shows
+            </summary>
+            <ul className="pl-3.5">
+              <li>Beam height: severity</li>
+              <li>Ripples: past hour, or severe</li>
+              <li>Wide rings: selected event</li>
+              <li>Day and night at {formatShortDateTime(time)}</li>
+              <li>Satellite imagery: NASA (not live)</li>
+            </ul>
+          </details>
+        </li>
         {at === undefined ? <LiveLayerNotes layers={live.list} /> : null}
       </ul>
       {at === undefined ? (

@@ -1,13 +1,22 @@
-import type { KeyboardEvent } from "react";
+import { geoEquirectangular, geoPath } from "d3-geo";
+import { useMemo, type KeyboardEvent } from "react";
+import { useLand } from "@/lib/land";
 import type { CountryActivity } from "./api";
 import { project } from "./labels";
 
 const WIDTH = 720;
 const HEIGHT = 360;
 
+/** The same projection as `project`, for the outlines of the land. */
+const landPath = geoPath(
+  geoEquirectangular()
+    .scale(WIDTH / (2 * Math.PI))
+    .translate([WIDTH / 2, HEIGHT / 2]),
+);
+
 /**
  * A geographic country selector: each country with located events is a dot at the mean
- * of its events' precise points (equirectangular, no basemap), sized by event count.
+ * of its events' precise points (equirectangular, on Natural Earth land), sized by event count.
  * Dots are keyboard-reachable links; the searchable list beside it covers every country.
  */
 export function ActivityMap({
@@ -17,6 +26,8 @@ export function ActivityMap({
   countries: CountryActivity[];
   onOpen: (code: string) => void;
 }) {
+  const land = useLand();
+  const outline = useMemo(() => (land ? (landPath(land) ?? "") : ""), [land]);
   const located = countries.filter((c) => c.lat !== null && c.lon !== null);
   const max = Math.max(1, ...located.map((c) => c.events));
   return (
@@ -26,6 +37,7 @@ export function ActivityMap({
       aria-label={`Map of ${String(located.length)} countries with located events`}
       className="h-auto w-full rounded-md border border-border bg-surface-1"
     >
+      <path aria-hidden="true" d={outline} className="fill-surface-3" />
       <g aria-hidden="true" className="text-border-subtle">
         {[-60, -30, 0, 30, 60].map((lat) => {
           const { y } = project(lat, 0, WIDTH, HEIGHT);

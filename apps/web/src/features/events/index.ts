@@ -1,5 +1,6 @@
 export {
   eventKeys,
+  feedFetchSize,
   GLOBE_POINT_LIMIT,
   toQuery,
   useCategories,
@@ -24,6 +25,7 @@ export {
   type PointFeature,
   type Severity,
 } from "./api";
+export { groupByArticle, moreFromArticle, type ArticleGroup } from "./article-groups";
 export { eventHeadline, formatOccurred } from "./news";
 export { CategoryBadge } from "./category-badge";
 export { categoryColorVar, categoryDotClass, categorySlot, OTHER_SLOT } from "./category-style";

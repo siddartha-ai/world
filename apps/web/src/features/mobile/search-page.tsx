@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { useEventSearch } from "@/features/events";
 import { useCountries } from "@/features/shell";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { FEED_PAGE_SIZE } from "./feed-page";
 import { EventCard, MobileHeading, MobilePage } from "./ui";
 

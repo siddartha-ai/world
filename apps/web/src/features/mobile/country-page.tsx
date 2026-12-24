@@ -17,7 +17,7 @@ import { CountryRiskCard } from "@/features/risk";
 import { ApiError } from "@/lib/api";
 import { formatInteger, formatRelative } from "@/lib/format";
 import { isSeverityLevel } from "@/lib/severity";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { Chip, ChipRow, MobilePage } from "./ui";
 
 const WINDOWS = [7, 30, 90, 365] as const;

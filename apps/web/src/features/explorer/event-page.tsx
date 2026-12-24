@@ -25,6 +25,7 @@ import {
 import { PageContainer } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 import { formatInteger } from "@/lib/format";
+import { useDocumentTitle } from "@/lib/use-document-title";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,6 +34,7 @@ export function EventPage() {
   const { eventId = "" } = useParams();
   const id = UUID.test(eventId) ? eventId.toLowerCase() : null;
   const event = useEvent(id);
+  useDocumentTitle(event.data ? eventHeadline(event.data) : null);
 
   const back = (
     <Link

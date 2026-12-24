@@ -1,5 +1,5 @@
 import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,9 +54,11 @@ export function AppShell({ sections, searchActions, topBarActions }: AppShellPro
   const mainRef = useRef<HTMLElement>(null);
   const current = sectionForPath(sections, location.pathname);
 
-  useEffect(() => {
+  // A layout effect on every navigation, so a page that knows a better title (an event,
+  // a country; useDocumentTitle) sets its own afterwards.
+  useLayoutEffect(() => {
     document.title = current ? `${current.label} · WorldNexus` : "WorldNexus";
-  }, [current]);
+  }, [current, location.pathname]);
 
   // Move focus to the page on navigation so screen-reader users hear the change.
   const firstRender = useRef(true);

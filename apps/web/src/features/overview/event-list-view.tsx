@@ -1,7 +1,7 @@
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { SeverityBadge } from "@/components/severity";
 import { CategoryBadge, formatCoordinates } from "@/features/events";
-import { formatDateTime } from "@/lib/format";
+import { formatShortDateTime } from "@/lib/format";
 import { SEVERITY_RANK } from "@/lib/severity";
 import type { ReactNode } from "react";
 import type { EventPoint } from "./markers";
@@ -30,15 +30,16 @@ export function EventListView({
     {
       id: "time",
       header: "Occurred",
-      cell: (p) => <span className="type-data">{formatDateTime(p.occurredAt)}</span>,
+      cell: (p) => <span className="type-data">{formatShortDateTime(p.occurredAt)}</span>,
       sortValue: (p) => p.occurredAt,
-      width: "13rem",
+      width: "8rem",
     },
     {
       id: "title",
       header: "Event",
       cell: (p) => <span className="line-clamp-2 break-words text-foreground">{p.title}</span>,
       sortValue: (p) => p.title.toLowerCase(),
+      width: "45%",
     },
     {
       id: "category",
@@ -58,8 +59,8 @@ export function EventListView({
       header: "Location",
       cell: (p) => (
         <span className="flex flex-col">
-          {p.placeName ? <span className="truncate">{p.placeName}</span> : null}
-          <span className="type-data text-foreground-subtle">
+          {p.placeName ? <span className="line-clamp-2">{p.placeName}</span> : null}
+          <span className="type-data text-foreground-subtle max-2xl:hidden">
             {formatCoordinates(p.lat, p.lon)}
           </span>
         </span>
