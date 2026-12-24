@@ -122,6 +122,71 @@ describe("EventPage", () => {
     expect(screen.queryByRole("link", { name: /Read the full article/ })).toBeNull();
   });
 
+  // Shaped like USGS event us7000u82u: open ocean, no felt reports, no estimates.
+  const quake = {
+    ...detail,
+    source: { ...source, slug: "usgs-earthquakes" },
+    severity: { level: "unknown", native: "5.0", unit: "mb" },
+    country: null,
+    location: { lat: 86.0119, lon: 29.3635, precision: "exact", place_name: "Fixture place" },
+    earthquake: {
+      magnitude: 5,
+      magnitude_type: "mb",
+      depth_km: 10,
+      review_status: "reviewed",
+      tsunami_flag: false,
+      felt_reports: null,
+      significance: 385,
+      pager_alert: null,
+      mmi: null,
+      cdi: null,
+    },
+  };
+
+  it("explains an earthquake's values and why some are missing", async () => {
+    setup(`/events/${ID}`, () => envelope(quake));
+    expect(await screen.findByRole("heading", { name: "About this earthquake" })).toBeVisible();
+    expect(screen.getByText(/Type mb: from the first waves to arrive/)).toBeVisible();
+    expect(screen.getByText(/10 km \(shallow\)/)).toBeVisible();
+    expect(screen.getByText(/this may not be exact/)).toBeVisible();
+    expect(screen.getByText("No reports sent to USGS")).toBeVisible();
+    expect(screen.getAllByText("No USGS estimate")).toHaveLength(2);
+    expect(screen.getByText(/for magnitude 5.5 and up/)).toBeVisible();
+    expect(screen.getByText("Not flagged by USGS")).toBeVisible();
+    expect(screen.getByText("Not rated by the source")).toBeVisible();
+    expect(screen.queryByText("Measured")).toBeNull();
+    expect(await screen.findByText("None: this point is at sea")).toBeVisible();
+    expect(await screen.findByText(/km N of Longyearbyen/)).toBeVisible();
+  });
+
+  it("shows felt reports, shaking and expected harm when USGS gives them", async () => {
+    setup(`/events/${ID}`, () =>
+      envelope({
+        ...quake,
+        earthquake: {
+          ...quake.earthquake,
+          felt_reports: 1384,
+          cdi: 4.2,
+          mmi: 7.962,
+          pager_alert: "yellow",
+          tsunami_flag: true,
+        },
+      }),
+    );
+    expect(await screen.findByText(/^1,384 reports sent to USGS/)).toBeVisible();
+    expect(screen.getByText("Strongest shaking reported: Light (intensity IV)")).toBeVisible();
+    expect(screen.getByText(/^Severe \(intensity VIII\)/)).toBeVisible();
+    expect(screen.getByText(/^Yellow alert: some casualties or damage possible/)).toBeVisible();
+    expect(screen.getByText(/The flag doesn’t say whether there is a tsunami/)).toBeVisible();
+  });
+
+  it("does not add USGS explanations to other sources' events", async () => {
+    setup(`/events/${ID}`, () => envelope({ ...detail, earthquake: quake.earthquake }));
+    await screen.findByRole("heading", { name: "Fixture quake detail" });
+    expect(screen.queryByRole("heading", { name: "About this earthquake" })).toBeNull();
+    expect(screen.getByText("Measured")).toBeVisible();
+  });
+
   it("says which language the source's report was in and who translated it", async () => {
     setup(`/events/${ID}`, () =>
       envelope({

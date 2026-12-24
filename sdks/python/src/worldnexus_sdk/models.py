@@ -82,6 +82,19 @@ class Event(Model):
     occurred_on_day_only: bool = False
 
 
+class EarthquakeDetails(Model):
+    magnitude: float | None
+    magnitude_type: str | None
+    depth_km: float | None
+    review_status: str | None
+    tsunami_flag: bool | None
+    felt_reports: int | None
+    significance: int | None
+    pager_alert: str | None
+    mmi: float | None
+    cdi: float | None = None
+
+
 class EventDetail(Event):
     """One event with its locations, evidence and source records."""
 
@@ -96,18 +109,8 @@ class EventDetail(Event):
     original_language: dict[str, Any] | None = None
     # Videos embedded in the source article; not confirmed to show the event.
     article_videos: list[dict[str, Any]] = Field(default_factory=list)
-
-
-class EarthquakeDetails(Model):
-    magnitude: float | None
-    magnitude_type: str | None
-    depth_km: float | None
-    review_status: str | None
-    tsunami_flag: bool | None
-    felt_reports: int | None
-    significance: int | None
-    pager_alert: str | None
-    mmi: float | None
+    # What the seismic network reported; None for anything but a measured earthquake.
+    earthquake: EarthquakeDetails | None = None
 
 
 class Earthquake(Event):
