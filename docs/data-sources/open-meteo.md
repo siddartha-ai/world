@@ -12,7 +12,7 @@
 | Redistribution / display permitted? | Yes, with attribution and an indication of changes (CC BY 4.0) |
 | Attribution required | Yes, "attribution is a requirement under this licence". WorldNexus shows "Weather data by Open-Meteo.com" with a link and the license |
 | Authentication | None on the free API (commercial plans use an API key on another host; not supported yet) |
-| Environment variables | `PROVIDER_OPEN_METEO_ENABLED`, `_LOCATIONS` (`name|lat|lon;...`), `_FORECAST_DAYS` (1–16), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
+| Environment variables | `PROVIDER_OPEN_METEO_ENABLED`, `_LOCATIONS` (`name|lat|lon|country;...`, country optional), `_FORECAST_DAYS` (1–16), `_POLL_INTERVAL_SECONDS`, `_TIMEOUT_SECONDS`, `_MAX_RETRIES`, `_RATE_LIMITS` |
 | Access model | `open`, **non-commercial use only** on the free API |
 | Rate limits | Free tier: under 600 calls a minute, 5,000 an hour, 10,000 a day, 300,000 a month. More than 10 variables or long ranges count as fractional extra calls (6 variables × 7 days is one call). WorldNexus budget: 10 a minute, 100 an hour, 1,000 a day |
 | Polling interval | 1 hour (one request per poll, ~24 calls a day) |
@@ -43,7 +43,8 @@ subscriptions or advertising must buy an Open-Meteo plan before enabling it.
   as data and produces no event. WorldNexus applies no thresholds of its own.
 - Events are titled "Forecast: ..." and described as model forecasts, not
   observations or official warnings. `occurred_at`/`occurred_until` are the UTC day;
-  severity is `unknown`. If a later forecast drops the hazard, the event is retracted.
+  severity is `unknown`. The country is the configured place's; a place listed without
+  one gives events without a country. If a later forecast drops the hazard, the event is retracted.
 
 ## Notes
 

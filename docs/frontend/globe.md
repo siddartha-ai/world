@@ -40,8 +40,8 @@ other pages (dashboard, replay) with different data.
 | Line under a city's name | The temperature and conditions there, from Open-Meteo's weather models. |
 | Stars, atmosphere | Decoration. The stars are a fixed random pattern, not a star catalogue. |
 
-A key in the corner of the globe explains height, ripples, rings and the time
-of the day and night. Nothing that looks like an event or a connection is
+A key in the corner of the globe credits the live layers and, under "What the
+globe shows", explains height, ripples, rings and the time of the day and night. Nothing that looks like an event or a connection is
 decorative: the globe has no invented markers or arcs, and no clouds, which
 would look like current weather.
 

@@ -7,7 +7,7 @@ import { useCategories } from "@/features/events";
 import { useWatchlists } from "@/features/overview";
 import { countLabel } from "./alerts";
 import { useWatchlistAlerts } from "./api";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { describeSearch } from "./filters";
 import { useSeen } from "./use-seen";
 import { MobileHeading, MobilePage } from "./ui";

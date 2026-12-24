@@ -255,6 +255,21 @@ describe("MobileFeedPage", () => {
     expect(screen.getByText("End of the list")).toBeInTheDocument();
   });
 
+  it("lists what has happened, and what is coming on request", async () => {
+    const { requested } = setup("/m");
+    await screen.findByText("Fixture event 1");
+    const latest = requested.findLast((u) => u.pathname === "/api/v1/events");
+    expect(latest?.searchParams.get("sort")).toBe("newest");
+    expect(latest?.searchParams.get("end")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Upcoming" }));
+    expect(await screen.findByRole("heading", { name: "Upcoming events" })).toBeInTheDocument();
+    await waitFor(() => {
+      const upcoming = requested.findLast((u) => u.pathname === "/api/v1/events");
+      expect(upcoming?.searchParams.get("sort")).toBe("oldest");
+      expect(upcoming?.searchParams.get("end")).toBeNull();
+    });
+  });
+
   it("filters through the URL and saves the filters as a watchlist", async () => {
     const user = userEvent.setup();
     const { router } = setup("/m");

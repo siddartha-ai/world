@@ -21,6 +21,7 @@ from typing import Final
 
 from pydantic import Field
 
+from worldnexus.core.text import clean_line
 from worldnexus.modules.geo import resolve_place_country
 from worldnexus.modules.news.schemas import ArticleDraft, ArticleTopic
 from worldnexus.modules.news.topics import match_topics
@@ -222,7 +223,7 @@ class GdeltArticlesProvider(BaseProvider[ArticleDraft]):
             url = fields[DOCUMENT]
             if title is None or fields[COLLECTION] != "1" or not _is_web_address(url):
                 continue
-            headline = " ".join(html.unescape(title[1]).split())
+            headline = clean_line(html.unescape(title[1]))
             themes = [theme for theme in fields[THEMES].split(";") if theme]
             if not match_topics(headline, themes):
                 continue

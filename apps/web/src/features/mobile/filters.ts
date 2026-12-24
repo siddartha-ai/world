@@ -29,7 +29,7 @@ export function parseFeedState(params: URLSearchParams): FeedState {
   };
 }
 
-/** API filters for a feed state; the time range ends now. */
+/** API filters for a feed state: everything since the time range began, forecasts included. */
 export function feedFilters(state: FeedState, now: Date = new Date()): EventFilterParams {
   return {
     categories: state.categories,
@@ -38,6 +38,17 @@ export function feedFilters(state: FeedState, now: Date = new Date()): EventFilt
     bbox: bboxParam(regionById(state.region)),
     start: rangeStart(state.range, now).toISOString(),
   };
+}
+
+/** The feed lists what has happened, or (upcoming) only what has not started yet. */
+export function feedWindow(
+  filters: EventFilterParams,
+  upcoming: boolean,
+  now: Date,
+): EventFilterParams {
+  return upcoming
+    ? { ...filters, start: now.toISOString() }
+    : { ...filters, end: now.toISOString() };
 }
 
 /** Only the parameters a watchlist keeps, without the leading "?". */

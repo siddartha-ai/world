@@ -150,6 +150,27 @@ async def test_windows_without_polling_are_left_out(session: AsyncSession) -> No
     assert storms.activity.usual is None and storms.activity.ratio is None
 
 
+async def test_a_source_first_polled_this_hour_was_not_watching_before(
+    session: AsyncSession,
+) -> None:
+    # A new source can list events that began long ago (GDACS droughts and fires do).
+    events = Events(session)
+    for age in (timedelta(days=300), timedelta(days=2), timedelta(days=1)):
+        await events.add(
+            title=f"FIXTURE: Fire {age.days}",
+            category="natural-disaster",
+            subcategory="wildfire",
+            country_code="UA",
+            occurred_at=END - age,
+        )
+    await events.polled("fixture-risk-feed", END + timedelta(minutes=1), END + timedelta(minutes=2))
+
+    overview = await risk_overview(session, window_days=7, now=END + timedelta(minutes=5))
+
+    assert overview.above_usual == []
+    assert overview.states == {"incomplete_coverage": 1}
+
+
 async def test_overview_lists_pairs_above_their_usual_range(
     session: AsyncSession, world: Events
 ) -> None:

@@ -108,7 +108,12 @@ export function CompareCard({
         ) : a.isPending || b.isPending ? (
           <Skeleton className="h-32 w-full" />
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            role="region"
+            aria-label="Comparison table"
+            tabIndex={0}
+            className="overflow-x-auto focus-visible:focus-ring"
+          >
             <table className="w-full min-w-md border-collapse text-sm">
               <caption className="sr-only">Events by category in two periods</caption>
               <thead>

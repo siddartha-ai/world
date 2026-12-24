@@ -5,6 +5,7 @@ export {
   DEFAULT_TIME_RANGE,
   globalSearchString,
   parseGlobalFilters,
+  rangeEnd,
   rangeStart,
   timeRange,
   TIME_RANGES,

@@ -2,9 +2,9 @@ import { ArrowLeft, Monitor } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/ui/states";
-import { EventDetailView, useEvent } from "@/features/events";
+import { eventHeadline, EventDetailView, useEvent } from "@/features/events";
 import { ApiError } from "@/lib/api";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { MobilePage } from "./ui";
 
 /** One event's details on a phone: the shared detail view, full width, with a back button. */
@@ -13,7 +13,7 @@ export function MobileEventPage() {
   const event = useEvent(eventId);
   const navigate = useNavigate();
   const location = useLocation();
-  useDocumentTitle(event.data?.title ?? "Event");
+  useDocumentTitle(event.data ? eventHeadline(event.data) : "Event");
   const canGoBack = location.key !== "default";
 
   return (

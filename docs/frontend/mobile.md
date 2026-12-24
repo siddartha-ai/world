@@ -13,7 +13,7 @@ Nothing redirects on its own.
 
 | Path | Page | Data |
 |---|---|---|
-| `/m` | **Feed**: newest events first, 20 at a time with "Load more". Time range chips (1H to 30D) and a Filters panel with categories, severities, region, "Clear filters" and "Save as watchlist" | `GET /api/v1/events` (`sort=newest`, `limit=20`, cursor) |
+| `/m` | **Feed**: newest events first, 20 at a time with "Load more". Events from one news article share a card. Time range chips (1H to 30D), "Upcoming" (forecasts and announced warnings, soonest first; `?when=upcoming`) and a Filters panel with categories, severities, region, "Clear filters" and "Save as watchlist" | `GET /api/v1/events` (`sort=newest`, `limit=20`, cursor) |
 | `/m/events/:id` | **Event details**: the same detail view as the desktop event page (facts, description, source records, evidence), full width, with Back and a link to the desktop page for related events and analysis | `GET /api/v1/events/{id}` |
 | `/m/map` | **Simplified globe** (below) with time range chips, "Center on" a region, the busiest areas and a tapped cluster's events | `GET /api/v1/events/points` |
 | `/m/countries` | **Countries** with events in the last 30 days, busiest first, with a name filter | `GET /api/v1/countries/activity` |

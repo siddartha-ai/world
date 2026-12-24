@@ -175,12 +175,14 @@ class _Inputs:
 
 
 async def _inputs(
-    session: AsyncSession, end: datetime, window: timedelta, code: str | None
+    session: AsyncSession, end: datetime, window: timedelta, code: str | None, now: datetime
 ) -> _Inputs:
     windows = BASELINE_WINDOWS + 1
     start = end - window * windows
     rows = await window_counts(session, end=end, window=window, windows=windows, code=code)
-    coverage = {c.slug: c for c in await ingestion_coverage(session, start, end)}
+    # Up to now, not ``end`` (the full hour before it): a source first polled minutes ago
+    # was not watching earlier, which differs from one that never recorded its polling.
+    coverage = {c.slug: c for c in await ingestion_coverage(session, start, now)}
     return _Inputs(_series(rows), coverage, await source_first_occurrences(session), start)
 
 
@@ -191,7 +193,7 @@ async def country_risk(
     country = await get_country(session, code)
     if country is None:
         raise UnknownCountryError(detail=f"No country with ISO code {code!r}.")
-    inputs = await _inputs(session, end, window, country.code)
+    inputs = await _inputs(session, end, window, country.code, now)
     start = inputs.start
     severities: dict[str, dict[str, int]] = defaultdict(dict)
     for category, level, n in await country_severity_counts(
@@ -229,7 +231,7 @@ async def risk_overview(
     session: AsyncSession, *, window_days: int, now: datetime, limit: int = MAX_OVERVIEW_ITEMS
 ) -> RiskOverview:
     end, window = risk_window(window_days, now)
-    inputs = await _inputs(session, end, window, None)
+    inputs = await _inputs(session, end, window, None, now)
     states: dict[str, int] = defaultdict(int)
     above: list[tuple[str, str, Activity]] = []
     for (country, category), (counts, sources) in inputs.series.items():
