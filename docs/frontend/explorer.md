@@ -13,6 +13,9 @@
   (`YYYY-MM-DD`, inclusive days in UTC) and `sort=oldest`. Without dates the
   shell's time range applies; the country comes from the shell's selector.
   Any search can be bookmarked or shared.
+- **Upcoming events** (forecasts, warnings that start later) are left out until
+  "Include upcoming" is pressed (`?upcoming=1`), so the newest rows are things that
+  happened. A text search or dates always include them.
 - **Sorting** is by occurrence time, newest or oldest first (the Sort select
   or the table's "Occurred" header).
 - **Cursor pagination.** "Load more" fetches the next page with the API's

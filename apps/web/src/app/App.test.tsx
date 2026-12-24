@@ -55,6 +55,22 @@ describe("application shell", () => {
     }
   });
 
+  it("styles the icon rail's links, whose tooltips merge class names", () => {
+    renderRoutes(routes, "/finance");
+    for (const link of sidebar().getAllByRole("link")) {
+      expect(link.className).not.toContain("=>");
+    }
+  });
+
+  it("names the tab after the section again when leaving a page with its own title", async () => {
+    const { router } = renderRoutes(routes, "/finance");
+    document.title = "Fixture event · WorldNexus";
+    await router.navigate("/cyber");
+    await waitFor(() => {
+      expect(document.title).toBe("Cyber Intelligence · WorldNexus");
+    });
+  });
+
   it("offers a skip link as the first tab stop", async () => {
     renderRoutes(routes, "/finance");
     await userEvent.tab();

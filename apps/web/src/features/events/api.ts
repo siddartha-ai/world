@@ -116,6 +116,11 @@ export function useLatestEvents(filters: EventFilterParams, limit = 8) {
   });
 }
 
+/** Events to fetch for a feed of `rows` rows, since events from one article share a row. */
+export function feedFetchSize(rows: number): number {
+  return Math.min(rows * 5, 50);
+}
+
 /** Dashboard counts and timeline for the filters, refreshed every minute. */
 export function useEventStats(filters: EventFilterParams) {
   return useQuery({

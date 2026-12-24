@@ -3,12 +3,12 @@ import { useMemo, useState, type SyntheticEvent } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
-import { useCategories, useEventSearch } from "@/features/events";
+import { groupByArticle, moreFromArticle, useCategories, useEventSearch } from "@/features/events";
 import { MAX_NAME_LENGTH, REGIONS, useWatchlists } from "@/features/overview";
 import { TIME_RANGES } from "@/features/shell";
 import { SEVERITY_LABELS, SEVERITY_LEVELS, type SeverityLevel } from "@/lib/severity";
-import { useDocumentTitle } from "./device";
-import { feedFilters, feedSearch, hasNarrowing, parseFeedState } from "./filters";
+import { useDocumentTitle } from "@/lib/use-document-title";
+import { feedFilters, feedSearch, feedWindow, hasNarrowing, parseFeedState } from "./filters";
 import { Chip, ChipRow, EventCard, MobileHeading, MobilePage } from "./ui";
 
 export const FEED_PAGE_SIZE = 20;
@@ -28,14 +28,15 @@ export function MobileFeedPage() {
   // The window ends when the feed was loaded (or refreshed), so paging is stable.
   const [now, setNow] = useState(() => new Date());
   const key = params.toString();
+  const upcoming = params.get("when") === "upcoming";
   const filters = useMemo(
-    () => feedFilters(parseFeedState(new URLSearchParams(key)), now),
-    [key, now],
+    () => feedWindow(feedFilters(parseFeedState(new URLSearchParams(key)), now), upcoming, now),
+    [key, upcoming, now],
   );
-  const search = useEventSearch(filters, "newest", FEED_PAGE_SIZE);
+  const search = useEventSearch(filters, upcoming ? "oldest" : "newest", FEED_PAGE_SIZE);
   const categories = useCategories();
   const [showFilters, setShowFilters] = useState(false);
-  const items = search.data?.pages.flatMap((p) => p.items) ?? [];
+  const groups = groupByArticle(search.data?.pages.flatMap((p) => p.items) ?? []);
 
   function update(mutate: (next: URLSearchParams) => void) {
     const next = new URLSearchParams(params);
@@ -49,8 +50,8 @@ export function MobileFeedPage() {
     <MobilePage>
       <div className="flex items-start justify-between gap-2">
         <MobileHeading
-          title="Latest events"
-          description={`${rangeLabel}${hasNarrowing(state) ? " · filtered" : ""}`}
+          title={upcoming ? "Upcoming events" : "Latest events"}
+          description={`${upcoming ? "Forecasts and announced warnings" : rangeLabel}${hasNarrowing(state) ? " · filtered" : ""}`}
         />
         <Button
           variant="ghost"
@@ -72,16 +73,28 @@ export function MobileFeedPage() {
         {TIME_RANGES.map((r) => (
           <Chip
             key={r.id}
-            pressed={state.range === r.id}
+            pressed={!upcoming && state.range === r.id}
             onClick={() => {
               update((next) => {
                 next.set("range", r.id);
+                next.delete("when");
               });
             }}
           >
             {r.short}
           </Chip>
         ))}
+        <Chip
+          pressed={upcoming}
+          onClick={() => {
+            update((next) => {
+              if (upcoming) next.delete("when");
+              else next.set("when", "upcoming");
+            });
+          }}
+        >
+          Upcoming
+        </Chip>
         <Chip
           pressed={showFilters}
           onClick={() => {
@@ -183,17 +196,22 @@ export function MobileFeedPage() {
             </Button>
           }
         />
-      ) : items.length === 0 ? (
+      ) : groups.length === 0 ? (
         <EmptyState
           kind={hasNarrowing(state) ? "no-results" : "empty"}
-          title="No events in this period"
+          title={upcoming ? "Nothing announced" : "No events in this period"}
           description="Try a longer time range or fewer filters."
         />
       ) : (
         <>
           <ul aria-label="Events" className="flex flex-col gap-2">
-            {items.map((event) => (
-              <EventCard key={event.id} event={event} now={now} />
+            {groups.map((group) => (
+              <EventCard
+                key={group.event.id}
+                event={group.event}
+                now={now}
+                more={moreFromArticle(group)}
+              />
             ))}
           </ul>
           {search.hasNextPage ? (

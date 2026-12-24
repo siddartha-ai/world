@@ -10,6 +10,12 @@ note.
 
 ### Added
 
+- **Upcoming events**: the mobile feed has an "Upcoming" list of forecasts and
+  announced warnings, soonest first, and Live Intelligence has "Include upcoming".
+- The Country Intelligence map draws the world's land behind its dots.
+- Open-Meteo places can carry a country code
+  (`PROVIDER_OPEN_METEO_LOCATIONS=Sydney|-33.8688|151.2093|AU`); the default cities
+  do, so their forecasts now belong to a country.
 - **Earthquake details in plain words**: an earthquake's page and side panel show
   its depth, felt reports, shaking, USGS's estimate of the harm, the tsunami flag,
   whether a person reviewed it and the nearest city, and say why a value is
@@ -95,6 +101,12 @@ note.
 
 ### Changed
 
+- "Latest events" lists only what has happened; forecasts stay in the weather feed.
+  Events that GDELT coded from one article share a row in the feeds ("+4 more events
+  from this article").
+- When the API's request limit is reached, pages wait as long as it asks and load
+  by themselves instead of showing errors.
+- Browser tabs are named after the event or country they show.
 - Saved watchlists now update everywhere they are shown at once (and across
   tabs) when one is added or removed.
 - The analysis classification stage is now version `k3` (it records plugin
@@ -118,6 +130,12 @@ note.
 
 ### Fixed
 
+- "Unusual activity" no longer reports large false spikes during the first hour after
+  a source is turned on.
+- Event tables give the event the most room, Impact Graph lines stop at the boxes
+  instead of crossing their text, the globe's key no longer covers much of the globe
+  or the selected event's card, and the icon sidebar's links are styled as intended.
+- Quotes and dashes that GDELT sends wrongly encoded are repaired in names and headlines.
 - **Source coverage after downtime.** An ingestion run after a gap recorded the
   whole gap as polled although the source reached back only part of it, and
   every source's first run recorded no period at all, so the replay timeline

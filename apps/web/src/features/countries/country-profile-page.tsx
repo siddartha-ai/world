@@ -20,6 +20,7 @@ import { PageContainer, PageHeader } from "@/features/shell";
 import { ApiError } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { isSeverityLevel } from "@/lib/severity";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { safeExternalUrl } from "@/lib/url";
 import {
   useCountryProfile,
@@ -52,6 +53,8 @@ export function CountryProfilePage() {
       }}
     />
   );
+
+  useDocumentTitle(profile.data?.country.name ?? null);
 
   if (profile.isPending) {
     return (

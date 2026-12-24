@@ -55,6 +55,10 @@ events read API.
    usable point locations; the page plots those on an equirectangular SVG with
    a graticule, next to a searchable list of every ISO country. This avoids a
    new boundary dataset and its license; the globe (ADR-0029) remains the map.
+   *Amended 2026-12-24: the map now draws Natural Earth land at 1:110m behind the
+   dots, because positions were unreadable without it. The dataset was already in
+   the app for the mobile globe (ADR-0040), so nothing new is licensed or loaded
+   on other pages.*
 7. **Comparison is client-side**: the compare page fetches up to four
    profiles in parallel and tabulates counts and section statuses.
 8. Routes: `GET /api/v1/countries/{code}/profile?days=` (alpha-2 or alpha-3,

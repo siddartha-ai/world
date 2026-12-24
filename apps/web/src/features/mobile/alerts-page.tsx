@@ -7,7 +7,7 @@ import { useWatchlists } from "@/features/overview";
 import { cn } from "@/lib/utils";
 import { countLabel } from "./alerts";
 import { useWatchlistAlerts } from "./api";
-import { useDocumentTitle } from "./device";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { useDeviceNotifications } from "./notifications";
 import { useDeriveSystemAlerts } from "./system-alerts";
 import { useSeen } from "./use-seen";

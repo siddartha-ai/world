@@ -42,7 +42,7 @@ shows a score, rating or estimate.
 
 ## Pages
 
-- `/countries`: activity map (SVG, no basemap; dots at the mean event location,
+- `/countries`: activity map (SVG on Natural Earth land; dots at the mean event location,
   sized by count, keyboard reachable) and a searchable list of every country,
   with checkboxes to compare up to four.
 - `/countries/:code`: the profile, with evidence and correlation drawers on each
