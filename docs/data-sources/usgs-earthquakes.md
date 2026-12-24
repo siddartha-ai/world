@@ -33,6 +33,23 @@
   `magType`; it is never turned into a score.
 - Location: `[lon, lat, depth km]`, precision `exact`, `elevation_m = -depth × 1000`,
   `place_name` from `place`.
+- `felt`, `cdi`, `mmi`, `alert`, `tsunami` and `status` go to `attributes` and are
+  returned as `earthquake` by `GET /api/v1/events/{id}`.
+
+## What the values mean
+
+The wording in the web app (`features/events/earthquake.ts`) follows USGS's own pages:
+
+- [Event terms](https://earthquake.usgs.gov/data/comcat/data-eventterms.php): `felt`
+  counts "Did You Feel It?" reports; `cdi` is the strongest shaking reported and
+  `mmi` the strongest estimated. `tsunami` marks large events in oceanic regions and
+  does not say whether there is a tsunami; warnings come from <https://www.tsunami.gov/>.
+  Depths of 5, 10 and 33 km are often defaults for a depth the data cannot fix.
+- [Magnitude types](https://www.usgs.gov/programs/earthquake-hazards/magnitude-types) and
+  [depth zones](https://www.usgs.gov/natural-hazards/earthquake-hazards/science/determining-depth-earthquake)
+  (shallow to 70 km, intermediate to 300 km, deep below).
+- [PAGER](https://earthquake.usgs.gov/data/pager/onepager.php) covers magnitude 5.5 and
+  up worldwide, and smaller earthquakes (from about 3.5 to 4.0) in the US.
 
 ## Notes
 

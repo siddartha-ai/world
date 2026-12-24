@@ -8,28 +8,13 @@ show their `attribution` with the data.
 from pydantic import BaseModel, Field
 
 from worldnexus.modules.events.read_schemas import (
+    EarthquakeDetails,
     EventEvidenceOut,
     EventSummary,
     PageInfo,
     SourceOut,
     SourceRecordOut,
 )
-
-
-class EarthquakeDetails(BaseModel):
-    """Values the seismic network reported; null when it gave none."""
-
-    magnitude: float | None
-    magnitude_type: str | None = Field(description="e.g. `mww`, `ml`")
-    depth_km: float | None
-    review_status: str | None = Field(description="`automatic` or `reviewed` (USGS)")
-    tsunami_flag: bool | None = Field(
-        description="The network's tsunami flag: a large ocean event, not a tsunami warning"
-    )
-    felt_reports: int | None
-    significance: int | None
-    pager_alert: str | None = Field(description="USGS PAGER alert level, if issued")
-    mmi: float | None = Field(description="Maximum estimated instrumental intensity")
 
 
 class Earthquake(EventSummary):

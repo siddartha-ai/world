@@ -1,13 +1,15 @@
-import { ExternalLink } from "lucide-react";
-import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { SeverityBadge } from "@/components/severity";
 import { formatDateTime } from "@/lib/format";
+import { isAtSea } from "@/lib/places";
 import { safeExternalUrl } from "@/lib/url";
 import { eventHeadline, formatOccurred, newsArticleLink } from "./news";
 import { videoSearchLinks } from "./video-search";
 import type { EventDetail as EventDetailData, EventSource } from "./api";
 import { CategoryBadge } from "./category-badge";
+import { EarthquakeSection } from "./earthquake-section";
+import { ExternalAnchor, Fact } from "./fact";
 import {
   COUNTRY_METHOD_LABELS,
   formatCoordinates,
@@ -16,30 +18,6 @@ import {
 } from "./format";
 
 const STATUS_LABELS = { active: "Active", resolved: "Resolved", retracted: "Retracted" } as const;
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="contents">
-      <dt className="text-foreground-subtle">{label}</dt>
-      <dd className="min-w-0 break-words text-foreground">{children}</dd>
-    </div>
-  );
-}
-
-function ExternalAnchor({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer noopener"
-      className="inline-flex items-center gap-1 text-accent underline-offset-2 hover:underline focus-visible:focus-ring"
-    >
-      {children}
-      <ExternalLink aria-hidden="true" className="size-3 shrink-0" />
-      <span className="sr-only">(opens in a new tab)</span>
-    </a>
-  );
-}
 
 /** A source's name, license and attribution, linked where the URL is safe. */
 export function SourceAttribution({ source }: { source: EventSource }) {
@@ -56,6 +34,22 @@ export function SourceAttribution({ source }: { source: EventSource }) {
         {terms ? <ExternalAnchor href={terms}>{source.license}</ExternalAnchor> : source.license}
       </span>
     </div>
+  );
+}
+
+/** Why an event has no country: its point is at sea, or nobody named one. */
+function NoCountry({ event }: { event: EventDetailData }) {
+  const point = event.location?.precision === "exact" ? event.location : null;
+  const atSea = useQuery({
+    queryKey: ["places", "at-sea", point?.lat, point?.lon],
+    queryFn: () => (point ? isAtSea(point.lat, point.lon) : false),
+    enabled: point !== null,
+    staleTime: Infinity,
+  });
+  return (
+    <span className="text-foreground-subtle">
+      {atSea.data ? "None: this point is at sea" : "Not named by the source"}
+    </span>
   );
 }
 
@@ -113,6 +107,9 @@ function VideosSection({ event }: { event: EventDetailData }) {
  */
 export function EventDetailView({ event }: { event: EventDetailData }) {
   const native = formatNativeSeverity(event.severity);
+  const rated = event.severity.level !== "unknown";
+  // USGS's flags and estimates need its own explanations; no other source reports them.
+  const quake = event.source?.slug === "usgs-earthquakes" ? event.earthquake : null;
   const primary = event.location;
   const link = newsArticleLink(event);
   return (
@@ -121,7 +118,7 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
         <div className="flex flex-wrap items-center gap-1.5">
           <CategoryBadge slug={event.category.slug} name={event.category.name} />
           {event.subcategory ? <Badge tone="outline">{event.subcategory.name}</Badge> : null}
-          <SeverityBadge level={event.severity.level} />
+          {rated ? <SeverityBadge level={event.severity.level} /> : null}
           {event.status !== "active" ? (
             <Badge tone="neutral">{STATUS_LABELS[event.status]}</Badge>
           ) : null}
@@ -153,7 +150,12 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
             </>
           ) : null}
         </Fact>
-        {native ? <Fact label="Measured">{native}</Fact> : null}
+        {native && !quake ? <Fact label="Measured">{native}</Fact> : null}
+        {rated ? null : (
+          <Fact label="Severity">
+            <span className="text-foreground-subtle">Not rated by the source</span>
+          </Fact>
+        )}
         {primary ? (
           <Fact label="Location">
             {primary.place_name ? <span className="block">{primary.place_name}</span> : null}
@@ -176,7 +178,7 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
               </span>
             </>
           ) : (
-            <span className="text-foreground-subtle">Unknown</span>
+            <NoCountry event={event} />
           )}
         </Fact>
         {event.original_language ? (
@@ -205,6 +207,8 @@ export function EventDetailView({ event }: { event: EventDetailData }) {
           </p>
         </section>
       ) : null}
+
+      {quake ? <EarthquakeSection event={event} quake={quake} /> : null}
 
       <VideosSection event={event} />
 
