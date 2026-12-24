@@ -16,6 +16,12 @@ note.
 - Open-Meteo places can carry a country code
   (`PROVIDER_OPEN_METEO_LOCATIONS=Sydney|-33.8688|151.2093|AU`); the default cities
   do, so their forecasts now belong to a country.
+- **Earthquake details in plain words**: an earthquake's page and side panel show
+  its depth, felt reports, shaking, USGS's estimate of the harm, the tsunami flag,
+  whether a person reviewed it and the nearest city, and say why a value is
+  missing. `GET /api/v1/events/{id}` has them as `earthquake`, with the new `cdi`
+  (strongest shaking people reported) also in `GET /api/v1/earthquakes`. Works for
+  events already stored.
 - **Seven new pages**: Geopolitics, Finance, Cyber Intelligence, Climate &
   Disasters, Maritime & Trade, Infrastructure and Technology replace their
   "Soon" placeholders with headlines linked to their outlets, event feeds, the

@@ -1,5 +1,5 @@
 import { Vector3, type Camera } from "three";
-import rawCities from "./assets/city-labels.json";
+import rawCities from "@/lib/city-labels.json";
 import rawCountries from "./assets/country-labels.json";
 import { direction, facing, GLOBE_RADIUS, scenePointToScreen, toScreen } from "./geometry";
 import { hiddenByGlobe, stationAt, type GlobeCityWeather, type GlobeTrackPoint } from "./live";

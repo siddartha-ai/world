@@ -222,6 +222,27 @@ class VideoLinkOut(BaseModel):
     url: str = Field(description="The video's public page on the platform")
 
 
+class EarthquakeDetails(BaseModel):
+    """Values the seismic network reported; null when it gave none."""
+
+    magnitude: float | None
+    magnitude_type: str | None = Field(description="e.g. `mww`, `ml`")
+    depth_km: float | None
+    review_status: str | None = Field(description="`automatic` or `reviewed` (USGS)")
+    tsunami_flag: bool | None = Field(
+        description="The network's tsunami flag: a large ocean event, not a tsunami warning"
+    )
+    felt_reports: int | None = Field(
+        description='Reports people sent to USGS\'s "Did You Feel It?"; null when there are none'
+    )
+    significance: int | None
+    pager_alert: str | None = Field(description="USGS PAGER alert level, if issued")
+    mmi: float | None = Field(description="Maximum estimated instrumental intensity")
+    cdi: float | None = Field(
+        default=None, description='Maximum intensity people reported ("Did You Feel It?")'
+    )
+
+
 class EventDetail(EventSummary):
     """One event with everything stored about it."""
 
@@ -238,6 +259,11 @@ class EventDetail(EventSummary):
     article_videos: list[VideoLinkOut] = Field(
         description="Videos embedded in the news article the event was coded from, as listed "
         "by the source (GDELT); usually empty. Not confirmed to show the event"
+    )
+    earthquake: EarthquakeDetails | None = Field(
+        default=None,
+        description="What the seismic network reported; null for events that are not "
+        "earthquakes or whose source gives no measurements",
     )
 
 
