@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import httpx2
 import pytest
@@ -71,6 +72,7 @@ async def _seed(session: AsyncSession) -> dict[str, Event]:
                 "felt_reports": 12,
                 "pager_alert": "yellow",
                 "mmi": "not a number",
+                "cdi": 4.2,
             },
         ),
         "small_quake": await make_event(
@@ -138,6 +140,25 @@ async def test_earthquakes_carry_network_values_and_filter_by_magnitude(
     assert (
         await db_api_client.get("/api/v1/earthquakes", params={"min_magnitude": "11"})
     ).status_code == 422
+
+
+async def test_event_detail_carries_network_values_for_measured_earthquakes_only(
+    session: AsyncSession, db_api_client: httpx2.AsyncClient
+) -> None:
+    events = await _seed(session)
+
+    async def details(name: str) -> dict[str, Any] | None:
+        response = await db_api_client.get(f"/api/v1/events/{events[name].id}")
+        assert response.status_code == 200
+        found: dict[str, Any] | None = response.json()["data"]["earthquake"]
+        return found
+
+    big = await details("big_quake")
+    assert big is not None
+    assert (big["depth_km"], big["felt_reports"], big["cdi"], big["mmi"]) == (10.5, 12, 4.2, None)
+    small = await details("small_quake")
+    assert small is not None and small["depth_km"] is None
+    assert await details("storm") is None
 
 
 async def test_weather_marks_forecasts_and_keeps_valid_values_only(
