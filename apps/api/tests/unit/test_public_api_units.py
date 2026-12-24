@@ -9,7 +9,8 @@ import pytest
 
 from worldnexus.api.middleware import _route_template
 from worldnexus.api.usage import UNMATCHED
-from worldnexus.modules.events.feeds import earthquake_details, weather_details
+from worldnexus.modules.events.earthquakes import earthquake_details, measured_earthquake
+from worldnexus.modules.events.feeds import weather_details
 from worldnexus.modules.events.stream import InvalidStreamPositionError, StreamPosition
 from worldnexus.modules.identity.service import _KEY_PATTERN, _hash
 
@@ -31,6 +32,12 @@ def test_earthquake_values_are_type_checked() -> None:
     assert details.felt_reports is None  # a boolean is not a count
     assert details.magnitude_type == "mww"
     assert details.pager_alert is not None and len(details.pager_alert) == 32
+
+
+def test_an_earthquake_nobody_measured_has_no_details() -> None:
+    assert measured_earthquake({"magnitude": "big", "article_headline": "Quake hits"}) is None
+    measured = measured_earthquake({"depth_km": 10})
+    assert measured is not None and measured.magnitude is None
 
 
 def test_weather_keeps_named_numeric_values_only() -> None:

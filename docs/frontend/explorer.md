@@ -30,6 +30,15 @@
   the source's own measure), times, location and precision, country and how
   it was derived, confidence, evidence links and every source record with
   license, attribution and a direct link to the original.
+- **About this earthquake** (`earthquake`, USGS events): magnitude and how it was
+  measured, depth, felt reports, shaking, expected harm (PAGER), tsunami flag and
+  review status in plain words, with the reason where USGS gives no value. The
+  nearest city is measured in the browser from the globe's city list
+  (`lib/places.ts`, towns of 1,000 people or more).
+- **Unrated and unplaced events**: without a severity level the page says "Not
+  rated by the source". Without a country it says "None: this point is at sea"
+  when an exact point is more than about 25 km from land, else "Not named by the
+  source". This never sets the event's country.
 - **News headline**: when the source lists the article an event was coded from
   (`article`, GDELT events), its headline is the event's heading here and in the
   event lists, with the publisher and a "Read the full article" link. The

@@ -5,7 +5,6 @@ from the event's stored ``attributes``. Attributes are provider JSON, so every
 value is type-checked and bounded here; anything unexpected becomes null.
 """
 
-import math
 import re
 import uuid
 from collections.abc import Mapping
@@ -14,9 +13,10 @@ from typing import Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from worldnexus.modules.events.attributes import integer_or_none, number_or_none, text_or_none
+from worldnexus.modules.events.earthquakes import earthquake_details
 from worldnexus.modules.events.feed_schemas import (
     Earthquake,
-    EarthquakeDetails,
     EarthquakePage,
     EventSources,
     MeasuredValue,
@@ -44,43 +44,8 @@ NEWS_NOTE: Final = (
     "WorldNexus stores no article text, and a machine-coded event may misread its article."
 )
 
-_MAX_TEXT: Final = 32
 _MAX_VARIABLES: Final = 30
 _VARIABLE_NAME: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    number = float(value)
-    return number if math.isfinite(number) else None
-
-
-def _integer(value: object) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, int):
-        return None
-    return value
-
-
-def _text(value: object) -> str | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    return value.strip()[:_MAX_TEXT]
-
-
-def earthquake_details(attributes: Mapping[str, object]) -> EarthquakeDetails:
-    tsunami = attributes.get("tsunami_flag")
-    return EarthquakeDetails(
-        magnitude=_number(attributes.get("magnitude")),
-        magnitude_type=_text(attributes.get("magnitude_type")),
-        depth_km=_number(attributes.get("depth_km")),
-        review_status=_text(attributes.get("review_status")),
-        tsunami_flag=tsunami if isinstance(tsunami, bool) else None,
-        felt_reports=_integer(attributes.get("felt_reports")),
-        significance=_integer(attributes.get("significance")),
-        pager_alert=_text(attributes.get("pager_alert")),
-        mmi=_number(attributes.get("mmi")),
-    )
 
 
 def weather_details(attributes: Mapping[str, object]) -> WeatherDetails:
@@ -90,12 +55,12 @@ def weather_details(attributes: Mapping[str, object]) -> WeatherDetails:
             break
         if not _VARIABLE_NAME.fullmatch(name) or not isinstance(entry, Mapping):
             continue
-        value = _number(entry.get("value"))
+        value = number_or_none(entry.get("value"))
         if value is not None:
-            variables[name] = MeasuredValue(value=value, unit=_text(entry.get("unit")))
+            variables[name] = MeasuredValue(value=value, unit=text_or_none(entry.get("unit")))
     return WeatherDetails(
         forecast=attributes.get("forecast") is True,
-        wmo_weather_code=_integer(attributes.get("wmo_weather_code")),
+        wmo_weather_code=integer_or_none(attributes.get("wmo_weather_code")),
         variables=variables,
     )
 

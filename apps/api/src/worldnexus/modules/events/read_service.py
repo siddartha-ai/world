@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from worldnexus.core.errors import AppError
 from worldnexus.modules.events.articles import news_article
+from worldnexus.modules.events.earthquakes import measured_earthquake
 from worldnexus.modules.events.models import CountryMethod, EventSourceRole, SeverityLevel
 from worldnexus.modules.events.read_repository import (
     Cursor,
@@ -413,6 +414,9 @@ async def get_event(session: AsyncSession, event_id: uuid.UUID) -> EventDetail:
         ],
         original_language=original_language(event.attributes),
         article_videos=article_videos(event.attributes),
+        earthquake=measured_earthquake(event.attributes)
+        if row.subcategory_slug == EARTHQUAKE_SLUG
+        else None,
         source_records=[
             SourceRecordOut(
                 role=link.role,
